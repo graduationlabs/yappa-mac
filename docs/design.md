@@ -94,6 +94,18 @@ Words are added in three ways:
 
 Cleanup is given the list, and known misspellings are replaced even when cleanup is off. No name tagging is used: Apple's `NLTagger` missed most names in a small test.
 
+## About and sign-off
+
+`yapper about` shows the version, license and repository.
+
+Every command that displays information ends with this line, including `about`, `--help`, `status`, `doctor`, `stats`, `history` and `words list`:
+
+```
+a [graduation labs.] production
+```
+
+The wordmark follows [graduationlabs.co](https://graduationlabs.co): lowercase, with the period, inside square brackets that are dimmed in the terminal. A terminal cannot set the website's typeface (EB Garamond). The line is left out when output is piped or exported, so it never ends up in data.
+
 ## History
 
 Off unless the user turns it on. Text only, never audio. `keep_days` defaults to 30, and `0` keeps everything.
@@ -179,7 +191,7 @@ stats:
 
 ## Commands
 
-`setup`, `start`, `stop`, `status`, `doctor` (checks permissions, models and shortcut clashes), `uninstall`, `history`, `stats`, `words`, and a command to change the shortcut.
+`setup`, `start`, `stop`, `status`, `doctor` (checks permissions, models and shortcut clashes), `uninstall`, `history`, `stats`, `words`, `about`, and a command to change the shortcut.
 
 ## Later
 
