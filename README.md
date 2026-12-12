@@ -1,4 +1,4 @@
-# Yapper
+# Yapper Mac
 
 Local-first speech-to-text for macOS.
 
