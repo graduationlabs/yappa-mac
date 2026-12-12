@@ -5,6 +5,8 @@ public struct Recording: Sendable {
     public enum Event: Sendable {
         case shortcutDown, shortcutUp
         case escape, cleanupKey, styleKey, otherKey
+        /// Nothing was said for the whole silence timeout.
+        case silence
     }
 
     public enum Action: Equatable, Sendable {
@@ -49,6 +51,10 @@ public struct Recording: Sendable {
             }
             state = .idle
             return short ? .cancel : .finish
+        // While the shortcut is held, silence is just a pause.
+        case (.silence, .latched):
+            state = .idle
+            return .finish
         case (.escape, .held), (.escape, .latched):
             state = .idle
             return .cancel

@@ -28,7 +28,7 @@ public struct Config: Codable, Equatable, Sendable {
         public var key = "right_option"
         public var mode = Mode.auto
         /// Seconds of silence that end a dictation. 0 turns this off.
-        public var silenceTimeout = 10
+        public var silenceTimeout = 7
         public var cleanupKey = "c"
         public var styleKey = "s"
 

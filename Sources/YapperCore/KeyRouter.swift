@@ -48,6 +48,11 @@ public struct KeyRouter: Sendable {
         recording = Recording(mode: config.shortcut.mode)
     }
 
+    /// The silence timeout ran out.
+    public mutating func silence(at time: TimeInterval) -> Recording.Action? {
+        recording.handle(.silence, at: time)
+    }
+
     public mutating func handle(_ input: KeyInput, at time: TimeInterval) -> Result {
         switch input.kind {
         case .modifiersChanged:

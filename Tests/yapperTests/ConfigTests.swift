@@ -12,7 +12,7 @@ import YapperCore
     let config = Config()
     #expect(config.shortcut.key == "right_option")
     #expect(config.shortcut.mode == .auto)
-    #expect(config.shortcut.silenceTimeout == 10)
+    #expect(config.shortcut.silenceTimeout == 7)
     #expect(config.speech.model == .parakeet)
     #expect(config.cleanup.model == .apple)
     #expect(config.cleanup.style == .polished)
