@@ -1,4 +1,4 @@
-.PHONY: hooks build test lint fmt check
+.PHONY: hooks build run br clean test lint fmt check
 
 # Public dependencies need no login, so never ask the keychain for one.
 SWIFTFLAGS = --disable-keychain
@@ -9,6 +9,15 @@ hooks:
 
 build:
 	swift build $(SWIFTFLAGS)
+
+# Arguments go in ARGS, for example: make br ARGS=--help
+run:
+	.build/debug/yapper $(ARGS)
+
+br: build run
+
+clean:
+	rm -rf .build
 
 test:
 	swift test $(SWIFTFLAGS)

@@ -15,6 +15,9 @@ make hooks
 | Command | What it does |
 | --- | --- |
 | `make build` | Build |
+| `make run` | Run the last build (`ARGS=--help` passes arguments) |
+| `make br` | Build and run |
+| `make clean` | Remove all build output |
 | `make test` | Run the tests |
 | `make lint` | Check style and formatting |
 | `make fmt` | Format the code |

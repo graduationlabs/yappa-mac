@@ -14,6 +14,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: make test
+      - name: Build, run and clean
+        run: |
+          make br ARGS=--version
+          make clean
+          test ! -e .build
 
   commits:
     name: commit messages
