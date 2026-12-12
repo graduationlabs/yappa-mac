@@ -34,7 +34,7 @@ Status: agreed. The open points at the end are decided as we build.
 | `tap` | Press to start, press again to stop. Silence also stops it. |
 | `auto` (default) | Hold or tap. |
 
-The silence timeout defaults to 10 seconds and restarts whenever speech is heard. `0` turns it off. A small speech detection (VAD) model detects speech.
+The silence timeout defaults to 7 seconds and restarts whenever speech is heard. `0` turns it off. A small speech detection (VAD) model detects speech.
 
 ## Dictation
 
@@ -165,7 +165,7 @@ YAML. All values below are defaults.
 shortcut:
   key: right_option
   mode: auto            # hold | tap | auto
-  silence_timeout: 10   # seconds, 0 = off
+  silence_timeout: 7    # seconds, 0 = off
   cleanup_key: c        # while recording
   style_key: s          # while recording
 
