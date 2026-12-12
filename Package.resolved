@@ -1,0 +1,15 @@
+{
+  "originHash" : "d4a9b303b5ec627039a8a52f64149c9bafa736c2f4e7eefdb22917206171d8e8",
+  "pins" : [
+    {
+      "identity" : "swift-argument-parser",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-argument-parser",
+      "state" : {
+        "revision" : "6a52f3251125d74daf04fcbd5e6f08a75d074382",
+        "version" : "1.8.2"
+      }
+    }
+  ],
+  "version" : 3
+}
