@@ -4,7 +4,54 @@
   "bump-minor-pre-major": true,
   "packages": {
     ".": {
-      "extra-files": ["Sources/YapperCore/Version.swift"]
+      "extra-files": [
+        "Sources/YapperCore/Version.swift"
+      ],
+      "changelog-path": "CHANGELOG.md"
     }
-  }
+  },
+  "include-v-in-tag": true,
+  "pull-request-title-pattern": "chore(release): bump version to ${version}",
+  "changelog-sections": [
+    {
+      "type": "feat",
+      "section": "Features"
+    },
+    {
+      "type": "fix",
+      "section": "Bug Fixes"
+    },
+    {
+      "type": "perf",
+      "section": "Performance"
+    },
+    {
+      "type": "refactor",
+      "section": "Refactoring"
+    },
+    {
+      "type": "docs",
+      "section": "Documentation"
+    },
+    {
+      "type": "test",
+      "section": "Tests",
+      "hidden": true
+    },
+    {
+      "type": "chore",
+      "section": "Chores",
+      "hidden": true
+    },
+    {
+      "type": "ci",
+      "section": "CI",
+      "hidden": true
+    },
+    {
+      "type": "build",
+      "section": "Build",
+      "hidden": true
+    }
+  ]
 }
