@@ -5,10 +5,46 @@ on:
 
 permissions:
   contents: read
+  checks: read
+
+# A new push stops the run for the one before it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  # A few seconds on Linux, to avoid starting a Mac when no code changed.
+  changes:
+    name: what changed
+    runs-on: ubuntu-latest
+    outputs:
+      test: ${{ steps.scope.outputs.test }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Look only at the new commits if the tests passed just before them, else at the whole pull request.
+          range="$BASE...$HEAD"
+          if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$BEFORE/check-runs?check_name=test" \
+              --jq '.check_runs | length > 0 and all(.conclusion == "success" or .conclusion == "skipped")')
+            if [ "$passed" = "true" ]; then range="$BEFORE..$HEAD"; fi
+          fi
+          if git diff --name-only "$range" | scripts/needs-tests.sh; then test=true; else test=false; fi
+          echo "test=$test" >> "$GITHUB_OUTPUT"
+
   test:
     name: test
+    needs: changes
+    # A skipped job satisfies the branch rule. If the check above fails, run the tests anyway.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.test == 'true') }}
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
@@ -21,7 +57,6 @@ jobs:
 
   commits:
     name: commit messages
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
