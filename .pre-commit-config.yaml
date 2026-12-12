@@ -1,4 +1,3 @@
-# Lint, format and test hooks get added along with the first code.
 default_install_hook_types: [pre-commit, commit-msg]
 
 repos:
@@ -11,9 +10,24 @@ repos:
         types: [text]
         stages: [pre-commit]
 
+      - id: swift-format
+        name: swift lint and format check
+        language: system
+        entry: make lint
+        files: '\.swift$'
+        pass_filenames: false
+        stages: [pre-commit]
+
+      - id: tests
+        name: tests
+        language: system
+        entry: make test
+        files: '\.swift$'
+        pass_filenames: false
+        stages: [pre-commit]
+
       - id: conventional-commit
         name: conventional commit message
-        language: pygrep
-        entry: '\A(feat|fix|docs|chore|refactor|test|build|perf|style|ci|revert)(\([^)]+\))?!?: .+'
-        args: [--multiline, --negate]
+        language: script
+        entry: scripts/check-commit-message.sh --file
         stages: [commit-msg]

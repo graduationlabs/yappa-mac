@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  # The release workflow starts CI for its own pull request with this.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - run: make test
+
+  commits:
+    name: commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check every commit in the pull request
+        env:
+          RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+        run: |
+          git log --no-merges --format=%s "$RANGE" | while IFS= read -r subject; do
+            scripts/check-commit-message.sh "$subject" || exit 1
+          done
+
+  title:
+    name: PR title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The title becomes the commit on main when the pull request is squashed.
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: scripts/check-commit-message.sh "$TITLE"

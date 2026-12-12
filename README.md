@@ -2,15 +2,24 @@
 
 Local-first speech-to-text for macOS.
 
-**Status:** planning. There is no app code yet.
+**Status:** early development. The commands exist but do nothing yet. See the [design](docs/design.md).
 
 ## Development
 
-Run once per clone to install the commit hooks:
+Needs Xcode 26 or later and `pre-commit`. Run once per clone to install the hooks:
 
 ```sh
 make hooks
 ```
+
+| Command | What it does |
+| --- | --- |
+| `make build` | Build |
+| `make test` | Run the tests |
+| `make lint` | Check style and formatting |
+| `make fmt` | Format the code |
+
+Changes reach `main` through pull requests, which are squashed. Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org), from which versions and the changelog are generated.
 
 ## License
 
