@@ -1,0 +1,19 @@
+# Lint, format and test hooks get added along with the first code.
+default_install_hook_types: [pre-commit, commit-msg]
+
+repos:
+  - repo: local
+    hooks:
+      - id: no-trailing-whitespace
+        name: no trailing whitespace
+        language: pygrep
+        entry: '[ \t]+$'
+        types: [text]
+        stages: [pre-commit]
+
+      - id: conventional-commit
+        name: conventional commit message
+        language: pygrep
+        entry: '\A(feat|fix|docs|chore|refactor|test|build|perf|style|ci|revert)(\([^)]+\))?!?: .+'
+        args: [--multiline, --negate]
+        stages: [commit-msg]
