@@ -15,7 +15,8 @@ protocol SpeechEngine: Actor {
 
 func makeSpeechEngine(_ model: Config.Speech.Model) -> any SpeechEngine {
     switch model {
-    case .parakeet: Parakeet(version: .redux)
+    // Not the smaller Redux download: on the Neural Engine it took 1.8 GB of memory and 11 s to load.
+    case .parakeet: Parakeet(version: .ultra)
     case .apple: AppleSpeech()
     }
 }

@@ -39,9 +39,6 @@ struct LocalModelTests {
         try await expectTheSentence(makeSpeechEngine(.apple))
     }
 
-    @Test func largerParakeetTranscribes() async throws {
-        try await expectTheSentence(Parakeet(version: .ultra))
-    }
 }
 
 @Test func aFailedDownloadIsReported() async {
