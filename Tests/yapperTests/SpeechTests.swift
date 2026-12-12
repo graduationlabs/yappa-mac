@@ -50,3 +50,21 @@ struct LocalModelTests {
     await #expect(throws: Offline.self) { try await engine.load() }
     await #expect(throws: Offline.self) { try await engine.start { _ in } }
 }
+
+@Test func loadsThatOverlapDownloadOnce() async {
+    struct Offline: Error {}
+    actor Counter {
+        var value = 0
+        func add() { value += 1 }
+    }
+    let downloads = Counter()
+    let engine = Parakeet {
+        await downloads.add()
+        try await Task.sleep(for: .milliseconds(200))
+        throw Offline()
+    }
+    async let first: Void? = try? engine.load()
+    async let second: Void? = try? engine.load()
+    _ = await (first, second)
+    #expect(await downloads.value == 1)
+}

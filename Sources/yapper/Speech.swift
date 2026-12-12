@@ -27,6 +27,7 @@ actor Parakeet: SpeechEngine {
 
     private let download: Loader
     private var manager: AsrManager?
+    private var loading: Task<Void, any Error>?
     private var samples: [Float] = []
     private var preview: Task<Void, Never>?
 
@@ -38,8 +39,19 @@ actor Parakeet: SpeechEngine {
         self.download = download
     }
 
+    /// A dictation that starts while the model is still loading waits for that same load.
     func load() async throws {
-        guard manager == nil else { return }
+        let task = loading ?? Task { try await self.loadOnce() }
+        loading = task
+        do {
+            try await task.value
+        } catch {
+            loading = nil  // try again next time
+            throw error
+        }
+    }
+
+    private func loadOnce() async throws {
         let manager = AsrManager(config: .default)
         try await manager.loadModels(try await download())
         self.manager = manager
