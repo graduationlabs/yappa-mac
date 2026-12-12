@@ -26,14 +26,14 @@ private let signOff = "graduation labs."
 @Test func everyHelpPageEndsWithTheSignOff() {
     for command in [Yapper.self] + Yapper.configuration.subcommands {
         let help = Yapper.help(for: command, terminal: true)
-        #expect(help.hasSuffix(" production"), "\(command) has no sign-off")
+        #expect(help.hasSuffix(" production, 2026."), "\(command) has no sign-off")
         #expect(help.contains(signOff))
     }
 }
 
 @Test func bracketsAreDimmed() {
     let text = SignOff.appended(to: "text\n", terminal: true)
-    #expect(text == "text\n\na \u{1B}[2m[\u{1B}[0mgraduation labs.\u{1B}[2m]\u{1B}[0m production")
+    #expect(text == "text\n\na \u{1B}[2m[\u{1B}[0mgraduation labs.\u{1B}[2m]\u{1B}[0m production, 2026.")
 }
 
 @Test func pipedOutputHasNoSignOffOrColour() {

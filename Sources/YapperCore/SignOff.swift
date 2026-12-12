@@ -6,7 +6,7 @@ public enum SignOff {
     /// `terminal` is false when output is piped or exported, which gets no sign-off.
     public static func appended(to text: String, terminal: Bool) -> String {
         guard terminal else { return text }
-        let line = "a \(dim)[\(reset)graduation labs.\(dim)]\(reset) production"
+        let line = "a \(dim)[\(reset)graduation labs.\(dim)]\(reset) production, 2026."
         return "\(text.trimmingSuffix(while: \.isNewline))\n\n\(line)"
     }
 }
