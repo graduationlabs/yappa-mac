@@ -1,4 +1,5 @@
 import ArgumentParser
+import Foundation
 import Testing
 import YapperCore
 
@@ -26,14 +27,15 @@ private let signOff = "graduation labs."
 @Test func everyHelpPageEndsWithTheSignOff() {
     for command in [Yapper.self] + Yapper.configuration.subcommands {
         let help = Yapper.help(for: command, terminal: true)
-        #expect(help.hasSuffix(" production"), "\(command) has no sign-off")
+        #expect(help.contains(" production, ") && help.hasSuffix("."), "\(command) has no sign-off")
         #expect(help.contains(signOff))
     }
 }
 
 @Test func bracketsAreDimmed() {
-    let text = SignOff.appended(to: "text\n", terminal: true)
-    #expect(text == "text\n\na \u{1B}[2m[\u{1B}[0mgraduation labs.\u{1B}[2m]\u{1B}[0m production")
+    let date = Date(timeIntervalSince1970: 1_800_000_000)  // in 2027
+    let text = SignOff.appended(to: "text\n", terminal: true, date: date)
+    #expect(text == "text\n\na \u{1B}[2m[\u{1B}[0mgraduation labs.\u{1B}[2m]\u{1B}[0m production, 2027.")
 }
 
 @Test func pipedOutputHasNoSignOffOrColour() {
