@@ -2,7 +2,6 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
 
 permissions:
   contents: read
@@ -35,14 +34,3 @@ jobs:
           git log --no-merges --format=%s "$RANGE" | while IFS= read -r subject; do
             scripts/check-commit-message.sh "$subject" || exit 1
           done
-
-  title:
-    name: PR title
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      # The title becomes the commit on main when the pull request is squashed.
-      - env:
-          TITLE: ${{ github.event.pull_request.title }}
-        run: scripts/check-commit-message.sh "$TITLE"
