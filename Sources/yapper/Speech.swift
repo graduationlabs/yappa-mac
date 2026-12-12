@@ -1,0 +1,197 @@
+import AVFoundation
+import FluidAudio
+import Speech
+import YapperCore
+
+/// One speech model. Audio is 16 kHz mono; a dictation is `start`, `feed`…, then `finish` or `cancel`.
+protocol SpeechEngine: Actor {
+    /// Downloads the model if needed and loads it.
+    func load() async throws
+    func start(onPartial: @escaping @Sendable (String) -> Void) async throws
+    func feed(_ samples: [Float]) async
+    func finish() async throws -> String
+    func cancel() async
+}
+
+func makeSpeechEngine(_ model: Config.Speech.Model) -> any SpeechEngine {
+    switch model {
+    case .parakeet: Parakeet(version: .redux)
+    case .apple: AppleSpeech()
+    }
+}
+
+/// Parakeet on the Neural Engine. It is not a streaming model, but it is fast enough to transcribe
+/// the growing recording again and again for the live text.
+actor Parakeet: SpeechEngine {
+    typealias Loader = @Sendable () async throws -> AsrModels
+
+    private let download: Loader
+    private var manager: AsrManager?
+    private var samples: [Float] = []
+    private var preview: Task<Void, Never>?
+
+    init(version: AsrModelVersion) {
+        download = { try await AsrModels.downloadAndLoad(version: version) }
+    }
+
+    init(download: @escaping Loader) {
+        self.download = download
+    }
+
+    func load() async throws {
+        guard manager == nil else { return }
+        let manager = AsrManager(config: .default)
+        try await manager.loadModels(try await download())
+        self.manager = manager
+        // The first run prepares the model; do it now, not during the first dictation.
+        _ = try await transcribe([Float](repeating: 0, count: 16_000))
+    }
+
+    func start(onPartial: @escaping @Sendable (String) -> Void) async throws {
+        try await load()
+        samples = []
+        preview = Task {
+            var previousCount = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(400))
+                guard !Task.isCancelled, samples.count >= 8_000, samples.count != previousCount else {
+                    continue
+                }
+                previousCount = samples.count
+                if let text = try? await transcribe(samples), !Task.isCancelled, !text.isEmpty {
+                    onPartial(text)
+                }
+            }
+        }
+    }
+
+    func feed(_ samples: [Float]) {
+        self.samples += samples
+    }
+
+    func finish() async throws -> String {
+        await stopPreview()
+        defer { samples = [] }
+        // Under 0.2 s is an accidental press.
+        guard samples.count >= 3_200 else { return "" }
+        return try await transcribe(samples)
+    }
+
+    func cancel() async {
+        await stopPreview()
+        samples = []
+    }
+
+    private func stopPreview() async {
+        preview?.cancel()
+        await preview?.value
+        preview = nil
+    }
+
+    private func transcribe(_ audio: [Float]) async throws -> String {
+        guard let manager else { return "" }
+        // Parakeet needs at least one second of audio.
+        let padded = audio + [Float](repeating: 0, count: max(0, 16_000 - audio.count))
+        var state = try TdtDecoderState()
+        let result = try await manager.transcribe(padded, decoderState: &state)
+        return result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+/// Apple's on-device transcriber, in the Mac's language or else US English.
+actor AppleSpeech: SpeechEngine {
+    private var analyzer: SpeechAnalyzer?
+    private var input: AsyncStream<AnalyzerInput>.Continuation?
+    private var results: Task<String, any Error>?
+    private var converter: AVAudioConverter?
+    private var sampleCount = 0
+
+    private let source = AVAudioFormat(
+        commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
+
+    private func makeTranscriber() async throws -> SpeechTranscriber {
+        var locale = await SpeechTranscriber.supportedLocale(equivalentTo: .current)
+        if locale == nil {
+            locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "en_US"))
+        }
+        guard let locale else { throw ServiceError(description: "Apple speech is not available") }
+        return SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
+    }
+
+    func load() async throws {
+        let transcriber = try await makeTranscriber()
+        if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
+            try await request.downloadAndInstall()
+        }
+    }
+
+    func start(onPartial: @escaping @Sendable (String) -> Void) async throws {
+        let transcriber = try await makeTranscriber()
+        let analyzer = SpeechAnalyzer(modules: [transcriber])
+        guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
+        else { throw ServiceError(description: "Apple's speech model is not installed") }
+        converter = AVAudioConverter(from: source, to: format)
+        converter?.primeMethod = .none
+        sampleCount = 0
+        let (stream, continuation) = AsyncStream<AnalyzerInput>.makeStream()
+        results = Task {
+            var final = ""
+            for try await result in transcriber.results {
+                let text = String(result.text.characters)
+                if result.isFinal {
+                    final += text
+                    onPartial(final)
+                } else {
+                    onPartial(final + text)
+                }
+            }
+            return final.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        try await analyzer.start(inputSequence: stream)
+        self.analyzer = analyzer
+        input = continuation
+    }
+
+    func feed(_ samples: [Float]) {
+        guard let converter, !samples.isEmpty,
+            let buffer = AVAudioPCMBuffer(pcmFormat: source, frameCapacity: AVAudioFrameCount(samples.count))
+        else { return }
+        buffer.frameLength = buffer.frameCapacity
+        samples.withUnsafeBufferPointer {
+            buffer.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count)
+        }
+        let ratio = converter.outputFormat.sampleRate / source.sampleRate
+        let capacity = AVAudioFrameCount(Double(samples.count) * ratio) + 32
+        guard let output = AVAudioPCMBuffer(pcmFormat: converter.outputFormat, frameCapacity: capacity)
+        else { return }
+        nonisolated(unsafe) var pending: AVAudioPCMBuffer? = buffer
+        var error: NSError?
+        converter.convert(to: output, error: &error) { _, status in
+            status.pointee = pending == nil ? .noDataNow : .haveData
+            defer { pending = nil }
+            return pending
+        }
+        guard error == nil, output.frameLength > 0 else { return }
+        sampleCount += samples.count
+        input?.yield(AnalyzerInput(buffer: output))
+    }
+
+    func finish() async throws -> String {
+        if sampleCount < 3_200 {
+            await cancel()
+            return ""
+        }
+        input?.finish()
+        try await analyzer?.finalizeAndFinishThroughEndOfInput()
+        let text = try await results?.value ?? ""
+        analyzer = nil
+        return text
+    }
+
+    func cancel() async {
+        input?.finish()
+        await analyzer?.cancelAndFinishNow()
+        results?.cancel()
+        analyzer = nil
+    }
+}

@@ -32,7 +32,7 @@ import YapperCore
 }
 
 /// Speech made by the Mac's own voice, as 16 kHz mono samples.
-private func spokenSamples() throws -> [Float] {
+func spokenSamples() throws -> [Float] {
     let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).wav")
     defer { try? FileManager.default.removeItem(at: file) }
     let say = Process()
