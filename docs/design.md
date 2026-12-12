@@ -191,7 +191,7 @@ stats:
 
 ## Commands
 
-`setup`, `start`, `stop`, `status`, `doctor` (checks permissions, models and shortcut clashes), `uninstall`, `history`, `stats`, `words`, `about`, and a command to change the shortcut.
+`setup`, `start`, `stop`, `status`, `doctor` (checks permissions, models and shortcut clashes), `disable` (stops Yapper and does not start it at login), `history`, `stats`, `words`, `about`, and a command to change the shortcut.
 
 ## Later
 

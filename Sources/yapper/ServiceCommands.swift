@@ -16,6 +16,7 @@ struct Start: ParsableCommand {
         guard let executable = Bundle.main.executableURL?.resolvingSymlinksInPath().path else {
             throw ServiceError(description: "Cannot find the yapper program.")
         }
+        _ = try Config.load()  // a mistake in the config is reported here, not only in the log
         try Service().start(executable: executable)
         show("Yapper started. It will also start when you log in.")
     }
@@ -38,29 +39,11 @@ struct Status: ParsableCommand {
     }
 }
 
-struct Uninstall: ParsableCommand {
-    static let configuration = CommandConfiguration(abstract: "Remove Yapper from login items.")
+struct Disable: ParsableCommand {
+    static let configuration = CommandConfiguration(abstract: "Stop Yapper and do not start it at login.")
 
     func run() throws {
-        try Service().uninstall()
-        show("Yapper is stopped and will not start at login. Your config is kept.")
-    }
-}
-
-/// The service itself, started by launchd. It only reports its permissions so far.
-struct Run: ParsableCommand {
-    static let configuration = CommandConfiguration(shouldDisplay: false)
-
-    func run() throws {
-        let service = Service()
-        while true {
-            try service.write(
-                ServiceReport(
-                    pid: getpid(),
-                    microphone: AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
-                    accessibility: AXIsProcessTrusted()))
-            // Runs the run loop, so that permission changes are picked up.
-            RunLoop.current.run(until: Date(timeIntervalSinceNow: 2))
-        }
+        try Service().disable()
+        show("Yapper is stopped and will not start at login. `yapper start` turns it back on.")
     }
 }

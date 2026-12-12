@@ -1,0 +1,96 @@
+import Testing
+import YapperCore
+
+private func run(_ mode: Config.Shortcut.Mode, _ events: [(Recording.Event, Double)]) -> [Recording.Action?] {
+    var recording = Recording(mode: mode)
+    return events.map { recording.handle($0.0, at: $0.1) }
+}
+
+@Test func holdRecordsWhileDown() {
+    #expect(run(.hold, [(.shortcutDown, 0), (.shortcutUp, 2)]) == [.start, .finish])
+}
+
+@Test func holdIgnoresAVeryShortPress() {
+    #expect(run(.hold, [(.shortcutDown, 0), (.shortcutUp, 0.1)]) == [.start, .cancel])
+}
+
+@Test func tapStartsAndStopsOnPresses() {
+    let events: [(Recording.Event, Double)] = [
+        (.shortcutDown, 0), (.shortcutUp, 3), (.shortcutDown, 5), (.shortcutUp, 5.1),
+    ]
+    #expect(run(.tap, events) == [.start, nil, .finish, nil])
+}
+
+@Test func autoIsBothHoldAndTap() {
+    #expect(run(.auto, [(.shortcutDown, 0), (.shortcutUp, 2)]) == [.start, .finish])
+    let tapped: [(Recording.Event, Double)] = [(.shortcutDown, 0), (.shortcutUp, 0.1), (.shortcutDown, 5)]
+    #expect(run(.auto, tapped) == [.start, nil, .finish])
+}
+
+@Test(arguments: [Config.Shortcut.Mode.hold, .tap, .auto])
+func keysWhileRecording(mode: Config.Shortcut.Mode) {
+    let events: [(Recording.Event, Double)] = [
+        (.escape, 0), (.shortcutDown, 1), (.cleanupKey, 3), (.styleKey, 4), (.escape, 5), (.cleanupKey, 6),
+    ]
+    #expect(run(mode, events) == [nil, .start, .toggleCleanup, .toggleStyle, .cancel, nil])
+}
+
+@Test func anotherKeyRightAfterTheShortcutMeansTyping() {
+    #expect(run(.auto, [(.shortcutDown, 0), (.otherKey, 0.2)]) == [.start, .cancel])
+    #expect(run(.auto, [(.shortcutDown, 0), (.otherKey, 3)]) == [.start, nil])
+}
+
+private func router(_ key: String) throws -> KeyRouter {
+    var config = Config()
+    config.shortcut.key = key
+    return try KeyRouter(config: config)
+}
+
+@Test func aModifierShortcutIsNotHidden() throws {
+    var keys = try router("right_option")
+    let down = keys.handle(KeyInput(.modifiersChanged, code: 61, pressed: true), at: 0)
+    #expect(down == .init(action: .start))
+    #expect(keys.handle(KeyInput(.down, code: 8), at: 0.5) == .init(action: .toggleCleanup, swallow: true))
+    #expect(keys.handle(KeyInput(.down, code: 8, isRepeat: true), at: 0.6) == .init(swallow: true))
+    #expect(keys.handle(KeyInput(.up, code: 8), at: 0.7) == .init(swallow: true))
+    #expect(keys.handle(KeyInput(.modifiersChanged, code: 61), at: 2) == .init(action: .finish))
+    // The left key is a different key, and C is typed as usual when not recording.
+    #expect(keys.handle(KeyInput(.modifiersChanged, code: 58, pressed: true), at: 3) == .init())
+    #expect(keys.handle(KeyInput(.down, code: 8), at: 4) == .init())
+}
+
+@Test func aCombinationIsHiddenAndNeedsItsModifiers() throws {
+    var keys = try router("control+space")
+    #expect(keys.handle(KeyInput(.down, code: 49), at: 0) == .init())
+    let down = keys.handle(KeyInput(.down, code: 49, modifiers: [.control]), at: 1)
+    #expect(down == .init(action: .start, swallow: true))
+    #expect(keys.handle(KeyInput(.down, code: 0), at: 1.2) == .init(), "typing carries on")
+    #expect(keys.handle(KeyInput(.up, code: 49), at: 3) == .init(action: .finish, swallow: true))
+}
+
+@Test func onlyTheNewShortcutWorks() throws {
+    var keys = try router("f13")
+    #expect(keys.handle(KeyInput(.modifiersChanged, code: 61, pressed: true), at: 0) == .init())
+    #expect(keys.handle(KeyInput(.down, code: 105), at: 1).action == .start)
+}
+
+@Test func shortcutsAreReadAndWritten() throws {
+    for text in ["right_option", "f13", "control+space", "shift+command+d"] {
+        #expect(try KeyCombo(text).text == text)
+    }
+    #expect(try KeyCombo("Command + Shift + D").text == "shift+command+d")
+}
+
+@Test(arguments: ["a", "space", "hyper+a", "control+nothing", "control+right_option", "", "control+"])
+func unusableShortcutsAreRefused(text: String) {
+    #expect(throws: ConfigError.self) { try KeyCombo(text) }
+}
+
+@Test func clashesWithSystemShortcutsAreFound() throws {
+    let system = [try KeyCombo("command+space"), try KeyCombo("control+up")]
+    let chosen = try KeyCombo("command+space")
+    #expect(system.contains(chosen))
+    #expect(chosen.familiarUse == "Spotlight")
+    #expect(!system.contains(try KeyCombo("control+space")))
+    #expect(try KeyCombo("right_option").familiarUse == nil)
+}

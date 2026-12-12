@@ -40,7 +40,7 @@ private func withService(_ body: (Service, FakeLaunchd) throws -> Void) throws {
     }
 }
 
-@Test func startStopAndUninstall() throws {
+@Test func startStopAndDisable() throws {
     try withService { service, launchd in
         let files = FileManager.default
         let wasRunning = try service.stop()
@@ -60,7 +60,7 @@ private func withService(_ body: (Service, FakeLaunchd) throws -> Void) throws {
         #expect(files.fileExists(atPath: service.agentFile.path), "still starts at next login")
 
         try service.start(executable: "/opt/yapper")
-        try service.uninstall()
+        try service.disable()
         #expect(!launchd.loaded)
         #expect(!files.fileExists(atPath: service.agentFile.path))
     }

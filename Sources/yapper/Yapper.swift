@@ -8,7 +8,7 @@ struct Yapper: ParsableCommand {
         abstract: "Local-first dictation for macOS.",
         version: Version.current,
         subcommands: [
-            Setup.self, Start.self, Stop.self, Status.self, Doctor.self, Uninstall.self,
+            Setup.self, Start.self, Stop.self, Status.self, Doctor.self, Disable.self,
             Shortcut.self, Words.self, History.self, Stats.self, About.self,
             Run.self,
         ]
@@ -38,7 +38,6 @@ struct Setup: PlannedCommand { static let configuration = describe("Set up Yappe
 struct Doctor: PlannedCommand {
     static let configuration = describe("Check permissions, models and shortcuts.")
 }
-struct Shortcut: PlannedCommand { static let configuration = describe("Change the dictation shortcut.") }
 struct Words: PlannedCommand { static let configuration = describe("Manage the name dictionary.") }
 struct History: PlannedCommand { static let configuration = describe("Show past transcripts.") }
 struct Stats: PlannedCommand { static let configuration = describe("Show usage statistics.") }

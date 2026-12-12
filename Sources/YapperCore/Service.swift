@@ -91,8 +91,8 @@ public struct Service {
         return true
     }
 
-    /// Stops the service and removes it from login. The config is kept.
-    public func uninstall() throws {
+    /// Stops the service and removes it from login. The program and config are kept.
+    public func disable() throws {
         _ = try stop()
         for file in [agentFile, reportFile] where FileManager.default.fileExists(atPath: file.path) {
             try FileManager.default.removeItem(at: file)

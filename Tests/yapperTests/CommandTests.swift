@@ -5,7 +5,7 @@ import YapperCore
 @testable import yapper
 
 private let commands = [
-    "setup", "start", "stop", "status", "doctor", "uninstall",
+    "setup", "start", "stop", "status", "doctor", "disable",
     "shortcut", "words", "history", "stats", "about",
 ]
 private let signOff = "graduation labs."
