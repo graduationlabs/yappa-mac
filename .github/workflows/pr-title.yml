@@ -1,0 +1,21 @@
+name: pr-title
+
+# The title becomes the commit on main when a pull request is squashed. This is a workflow of its own, so that
+# editing a title checks it again without running the tests again.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: PR title
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The title reaches the script as an environment variable, never as part of a command.
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: scripts/check-commit-message.sh "$TITLE"
