@@ -29,7 +29,7 @@ struct Run: ParsableCommand {
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         Task {
             _ = await AVCaptureDevice.requestAccess(for: .audio)
-            await dictation.loadDetector()
+            await dictation.loadModels()
         }
 
         let service = Service()

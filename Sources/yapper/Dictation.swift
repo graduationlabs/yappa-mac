@@ -1,29 +1,47 @@
-import Foundation
+import AppKit
 import YapperCore
 
-/// Ties the shortcut to the microphone and the silence timeout. There is no transcription yet:
-/// what happens is logged, and the audio is thrown away.
+/// Ties the shortcut to the microphone, the silence timeout and the speech model. Until text can be
+/// typed into fields, it is left on the clipboard.
 @MainActor
 final class Dictation {
+    /// One press-to-finish recording.
+    private final class Session {
+        let audio: AsyncStream<[Float]>.Continuation
+        var cancelled = false
+        var heardSpeech = false
+
+        init(_ audio: AsyncStream<[Float]>.Continuation) {
+            self.audio = audio
+        }
+    }
+
     private var router: KeyRouter
     private let timeout: TimeInterval
+    private let engine: any SpeechEngine
     private let microphone = Microphone()
     private var detector: SpeechDetector?
-    private var audio: AsyncStream<[Float]>.Continuation?
-    private var listening: Task<Void, Never>?
-    private var heardSpeech = false
+    private var session: Session?
+    private var work: Task<Void, Never>?
 
     init(config: Config) throws {
         router = try KeyRouter(config: config)
         timeout = TimeInterval(config.shortcut.silenceTimeout)
+        engine = makeSpeechEngine(config.speech.model)
     }
 
-    func loadDetector() async {
+    func loadModels() async {
         do {
             detector = try await SpeechDetector()
             log("speech detection ready")
         } catch {
             log("speech detection failed to load, so silence will not end a dictation: \(error)")
+        }
+        do {
+            try await engine.load()
+            log("speech model ready")
+        } catch {
+            log("speech model failed to download or load: \(error)")
         }
     }
 
@@ -40,16 +58,15 @@ final class Dictation {
         log("\(action)")
         switch action {
         case .start: start()
-        case .finish:
+        case .finish: stop()
+        case .cancel:
+            session?.cancelled = true
             stop()
-            if detector != nil && !heardSpeech { log("no speech heard") }
-        case .cancel: stop()
         case .toggleCleanup, .toggleStyle: break
         }
     }
 
     private func start() {
-        heardSpeech = false
         let (stream, continuation) = AsyncStream<[Float]>.makeStream()
         do {
             try microphone.start { continuation.yield($0) }
@@ -57,36 +74,61 @@ final class Dictation {
             log("microphone failed to start: \(error)")
             return
         }
-        audio = continuation
+        let session = Session(continuation)
+        self.session = session
         log("microphone on")
         var timer = SilenceTimer(timeout: timeout, start: now)
-        let previous = listening
-        listening = Task {
+        let previous = work
+        work = Task {
+            // The one before may still be transcribing; this one's audio waits in the stream.
             await previous?.value
-            guard let detector else { return }
-            await detector.reset()
-            for await samples in stream {
-                let speech = (try? await detector.hears(samples)) ?? false
-                // A newer dictation may have started while this audio was being checked.
-                if Task.isCancelled { return }
-                if speech {
-                    heardSpeech = true
-                    timer.speech(at: now)
+            do {
+                await detector?.reset()
+                // Partial text will be shown by the pill; it is never logged.
+                try await engine.start { _ in }
+                for await samples in stream {
+                    await engine.feed(samples)
+                    guard let detector, self.session === session else { continue }
+                    if try await detector.hears(samples) {
+                        session.heardSpeech = true
+                        timer.speech(at: now)
+                    }
+                    if self.session === session, timer.expired(at: now), let action = router.silence(at: now)
+                    {
+                        log("\(Int(timeout)) seconds of silence")
+                        perform(action)
+                    }
                 }
-                if timer.expired(at: now), let action = router.silence(at: now) {
-                    log("\(Int(timeout)) seconds of silence")
-                    perform(action)
+                if session.cancelled {
+                    await engine.cancel()
+                } else if detector != nil && !session.heardSpeech {
+                    await engine.cancel()
+                    log("no speech heard")
+                } else {
+                    deliver(try await engine.finish())
                 }
+            } catch {
+                await engine.cancel()
+                log("transcription failed: \(error)")
             }
         }
     }
 
     private func stop() {
         microphone.stop()
-        audio?.finish()
-        audio = nil
-        listening?.cancel()
+        session?.audio.finish()
+        session = nil
         log("microphone off")
+    }
+
+    private func deliver(_ text: String) {
+        guard !text.isEmpty else {
+            log("no text")
+            return
+        }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        log("copied \(text.split(whereSeparator: \.isWhitespace).count) words to the clipboard")
     }
 
     /// Goes to the service log. Audio and text are never logged.
