@@ -104,7 +104,7 @@ Every command that displays information ends with this line, including `about`, 
 a [graduation labs.] production, 2026.
 ```
 
-The wordmark follows [graduationlabs.co](https://graduationlabs.co): lowercase, with the period, inside square brackets that are dimmed in the terminal. A terminal cannot set the website's typeface (EB Garamond). The line is left out when output is piped or exported, so it never ends up in data.
+The year is the current one. The wordmark follows [graduationlabs.co](https://graduationlabs.co): lowercase, with the period, inside square brackets that are dimmed in the terminal. A terminal cannot set the website's typeface (EB Garamond). The line is left out when output is piped or exported, so it never ends up in data.
 
 ## History
 
