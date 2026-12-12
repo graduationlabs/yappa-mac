@@ -12,10 +12,6 @@ Run once per clone to install the commit hooks:
 make hooks
 ```
 
-## Credits
-
-Built by Aadhithya Sankar with [Claude Code](https://claude.com/claude-code).
-
 ## License
 
 [MIT](LICENSE)
