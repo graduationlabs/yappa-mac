@@ -15,7 +15,8 @@ private let signOff = "graduation labs."
     for command in commands {
         #expect(help.contains("\n  \(command) "), "\(command) is missing from help")
     }
-    #expect(Yapper.configuration.subcommands.count == commands.count)
+    let listed = Yapper.configuration.subcommands.filter { $0.configuration.shouldDisplay }
+    #expect(listed.count == commands.count)
 }
 
 @Test func unknownCommandFails() {
