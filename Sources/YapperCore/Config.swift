@@ -1,0 +1,177 @@
+import Foundation
+import Yams
+
+/// A setting that takes one of a fixed set of words.
+public protocol Choice: RawRepresentable<String>, CaseIterable, Codable, Sendable {}
+
+extension Choice {
+    public init(from decoder: any Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        guard let value = Self(rawValue: raw) else {
+            let options = Self.allCases.map(\.rawValue).joined(separator: ", ")
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: decoder.codingPath, debugDescription: "'\(raw)' is not one of: \(options)"))
+        }
+        self = value
+    }
+}
+
+public struct ConfigError: Error, Equatable, CustomStringConvertible {
+    public let description: String
+}
+
+/// The settings in the YAML config file. The defaults are the ones in docs/design.md.
+public struct Config: Codable, Equatable, Sendable {
+    public struct Shortcut: Codable, Equatable, Sendable {
+        public enum Mode: String, Choice { case hold, tap, auto }
+
+        public var key = "right_option"
+        public var mode = Mode.auto
+        /// Seconds of silence that end a dictation. 0 turns this off.
+        public var silenceTimeout = 10
+        public var cleanupKey = "c"
+        public var styleKey = "s"
+
+        enum CodingKeys: String, CodingKey {
+            case key, mode
+            case silenceTimeout = "silence_timeout"
+            case cleanupKey = "cleanup_key"
+            case styleKey = "style_key"
+        }
+    }
+
+    public struct Speech: Codable, Equatable, Sendable {
+        public enum Model: String, Choice { case parakeet, apple }
+
+        public var model = Model.parakeet
+    }
+
+    public struct Cleanup: Codable, Equatable, Sendable {
+        public enum Model: String, Choice { case apple, qwen, gemma }
+        public enum Style: String, Choice { case light, polished }
+
+        public var enabled = true
+        public var model = Model.apple
+        public var style = Style.polished
+        public var formatting = true
+    }
+
+    public struct History: Codable, Equatable, Sendable {
+        public var enabled = false
+        /// 0 keeps everything.
+        public var keepDays = 30
+
+        enum CodingKeys: String, CodingKey {
+            case enabled
+            case keepDays = "keep_days"
+        }
+    }
+
+    public struct Stats: Codable, Equatable, Sendable {
+        public var enabled = true
+        public var typingWPM = 52
+
+        enum CodingKeys: String, CodingKey {
+            case enabled
+            case typingWPM = "typing_wpm"
+        }
+    }
+
+    public var shortcut = Shortcut()
+    public var speech = Speech()
+    public var cleanup = Cleanup()
+    public var review = false
+    public var history = History()
+    public var stats = Stats()
+
+    public init() {}
+
+    public static var defaultFile: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appending(path: ".config/yapper/config.yaml")
+    }
+
+    /// Reads YAML. Settings that are left out keep their defaults; unknown ones are errors, so that a
+    /// typing mistake never silently does nothing.
+    public init(yaml: String) throws {
+        let user: Any?
+        do {
+            user = try Yams.load(yaml: yaml)
+        } catch {
+            throw ConfigError(description: "The config is not valid YAML: \(error)")
+        }
+        let defaults = try Yams.load(yaml: Config().yaml()) as? [String: Any] ?? [:]
+        let merged = try Self.merge(user, over: defaults, path: [])
+        do {
+            self = try YAMLDecoder().decode(Config.self, from: Yams.dump(object: merged))
+        } catch let error as DecodingError {
+            throw ConfigError(description: Self.describe(error))
+        }
+        try validate()
+    }
+
+    public func yaml() throws -> String {
+        try YAMLEncoder().encode(self)
+    }
+
+    /// A missing file means every setting has its default.
+    public static func load(from file: URL = defaultFile) throws -> Config {
+        guard FileManager.default.fileExists(atPath: file.path) else { return Config() }
+        return try Config(yaml: String(contentsOf: file, encoding: .utf8))
+    }
+
+    public func save(to file: URL = defaultFile) throws {
+        try FileManager.default.createDirectory(
+            at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try yaml().write(to: file, atomically: true, encoding: .utf8)
+    }
+
+    private static func merge(_ user: Any?, over defaults: [String: Any], path: [String]) throws -> [String:
+        Any]
+    {
+        guard let user, !(user is NSNull) else { return defaults }
+        guard let user = user as? [String: Any] else {
+            let name = path.isEmpty ? "The config" : "'\(path.joined(separator: "."))'"
+            throw ConfigError(description: "\(name) must hold settings")
+        }
+        var result = defaults
+        for (key, value) in user {
+            let keyPath = path + [key]
+            guard let fallback = defaults[key] else {
+                throw ConfigError(description: "Unknown setting '\(keyPath.joined(separator: "."))'")
+            }
+            if let section = fallback as? [String: Any] {
+                result[key] = try merge(value, over: section, path: keyPath)
+            } else if !(value is NSNull) {
+                result[key] = value
+            }
+        }
+        return result
+    }
+
+    private func validate() throws {
+        let checks = [
+            (!shortcut.key.isEmpty, "'shortcut.key' must not be empty"),
+            (!shortcut.cleanupKey.isEmpty, "'shortcut.cleanup_key' must not be empty"),
+            (!shortcut.styleKey.isEmpty, "'shortcut.style_key' must not be empty"),
+            (shortcut.silenceTimeout >= 0, "'shortcut.silence_timeout' must be 0 or more"),
+            (history.keepDays >= 0, "'history.keep_days' must be 0 or more"),
+            (stats.typingWPM > 0, "'stats.typing_wpm' must be more than 0"),
+        ]
+        if let failed = checks.first(where: { !$0.0 }) {
+            throw ConfigError(description: failed.1)
+        }
+    }
+
+    private static func describe(_ error: DecodingError) -> String {
+        let context: DecodingError.Context
+        switch error {
+        case .typeMismatch(_, let found), .valueNotFound(_, let found), .keyNotFound(_, let found),
+            .dataCorrupted(let found):
+            context = found
+        @unknown default:
+            return "The config has an invalid value"
+        }
+        let path = context.codingPath.map(\.stringValue).joined(separator: ".")
+        return "Invalid value for '\(path)': \(context.debugDescription)"
+    }
+}
