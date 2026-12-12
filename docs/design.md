@@ -60,6 +60,9 @@ The C and S keys can be changed in the config.
 | No speech | Nothing is inserted and cleanup is skipped. |
 | Cleanup fails | The uncleaned text is inserted, with a warning. |
 | No text field | The text is copied to the clipboard. |
+| Cleanup takes too long | As for a failure. The time limit is set when cleanup is built. |
+| Password field | Dictation is refused, with a warning and its own sound. |
+| Very short press in `hold` mode | Ignored. In `tap` and `auto`, a short press starts recording. |
 
 After inserting, the previous clipboard contents are restored.
 
@@ -78,6 +81,18 @@ Qwen and Gemma will be tested against each other, including on nested lists, and
 - **Model:** the recommended one is marked in setup.
 - **Style:** `light` removes fillers and repeats and fixes punctuation, keeping the wording. `polished` also rephrases to be clearer and more concise.
 - **Formatting:** on or off. Turns spoken lists and numbering into structure, including sub-items such as 1.1.
+
+## Name dictionary
+
+In the first version. A list of names and terms, stored as a readable file on the Mac, separate from history. Nobody needs to edit it by hand.
+
+Words are added in three ways:
+
+1. **Select and add:** select the correctly spelled word in any app and press a shortcut. Yapper adds it and matches it to the similar-sounding word in the last dictation.
+2. **From review edits:** when a correction sounds or looks like the word it replaced, and has been made twice, the pill asks before adding it.
+3. **A command:** `yapper words add`, `list` and `remove`.
+
+Cleanup is given the list, and known misspellings are replaced even when cleanup is off. No name tagging is used: Apple's `NLTagger` missed most names in a small test.
 
 ## History
 
@@ -164,12 +179,12 @@ stats:
 
 ## Commands
 
-`setup`, `start`, `stop`, `status`, `uninstall`, `history`, `stats`, and a command to change the shortcut.
+`setup`, `start`, `stop`, `status`, `doctor` (checks permissions, models and shortcut clashes), `uninstall`, `history`, `stats`, `words`, and a command to change the shortcut.
 
 ## Later
 
 - Menu bar menu.
-- A word list for names that are often misheard, passed to cleanup, with suggestions from review edits.
+- Learning names by watching for fixes made in the text field after inserting. Left out because Yapper would be reading field contents.
 - Text appearing directly in the field while talking.
 
 ## Release
