@@ -4,11 +4,11 @@ What was tried in December 2026 ([issue #30](https://github.com/graduationlabs/y
 
 ## Decision
 
-- Cleanup uses [S1-mini](https://huggingface.co/superwhisper/s1-mini) by Superwhisper, asked with `[Styling: semi-formal] [Structure: lists] [Context: general]`.
+- The recommended model is [S1-mini](https://huggingface.co/superwhisper/s1-mini) by Superwhisper, in its [8-bit MLX build](https://huggingface.co/mlx-community/S1-mini-MLX-8bit), asked with `[Styling: semi-formal] [Structure: lists] [Context: general]`.
+- Apple's on-device model is the second choice, with the "lead" prompt. It needs no download, but made 10 critical errors to S1-mini's 4, and no lists.
 - "um", "uh" and "erm" are removed by a plain rule before the model.
 - Long dictations are not split, except above about 1,000 tokens, the model's recommended limit.
 - No model of our own for now.
-- S1-mini is the only cleanup model offered. Apple's built-in model needs no download, but with its most balanced prompt ("lead") it made 10 critical errors to S1-mini's 4, 6 of them wrong self-corrections, and made no lists. Offering it would also bring back a model setting.
 
 ## Test set
 
@@ -28,7 +28,7 @@ VoiceArena scores its dataset with [AMEND](https://github.com/VoiceArenaAI/AMEND
 | --- | --- | --- |
 | Judge model | Claude Opus 5.5, through OpenRouter | **Claude Sonnet 5.5**, through Claude Code |
 | Effort | max | **high** |
-| Calls | one per answer | one session for all 482 distinct answers |
+| Calls | one per answer | one session for 482 distinct answers, and a second for the 33 new ones from the smaller builds |
 
 The prompt and the character count are AMEND's own (commit `69c8b9d`). The judge saw the answers shuffled, without model names, and ran once.
 
@@ -101,6 +101,31 @@ Not run: Fluid Voice's Fluid-1 (the terms of its 0.8B MLX release forbid use out
 
 Splitting at sentence ends made a self-correction come out wrong, changing a figure, added a word that was never said and was no faster. It did the same with fillers removed first.
 
+## Smaller builds of S1-mini
+
+The tables above are for the full-size build. mlx-community's quantized builds were run on the same 191 recordings, with fillers removed first.
+
+| | Full size | **8-bit** | 4-bit |
+| --- | --- | --- | --- |
+| Download | 1.5 GB | **645 MB** | 347 MB |
+| Memory | 1.57 GB | **0.98 GB** | 0.65 GB |
+| Typical answer | 0.23 s | **0.16 s** | 0.16 s |
+| Answers unlike full size, of 191 | | **8** | 62 |
+| Critical errors, of 191 | 4 | **5** | 10 |
+| Minor errors, of 191 | 25 | **25** | 28 |
+| Characters to fix, AMEND-adjacent | 0.91% | **0.98%** | 1.09% |
+| Needed no edit, of 151 | 85 | **84** | 82 |
+| Self-corrections left, of 30 | 7 | **7** | 9 |
+| Lists made, of 18 | 8 | **9** | 4 |
+
+- **8-bit is used.** Its one new critical error is a dropped closing sentence.
+- **4-bit is not.** It changed "1710" to "170", swapped two figures in a budget note, lost half a sentence, and on one recording repeated a phrase until the output limit.
+- The AMEND-adjacent score hides most of that: the repeating answer is not among its clips, and wrong digits barely move a character count.
+
+## Choosing the Apple prompt
+
+"lead" was chosen for the best AMEND-adjacent score of Apple's prompts and for resolving self-corrections. "repeat" made fewer critical errors, 2 to 10, but changes little: it left 28 of 30 self-corrections in. Apple's prompts were tested without the filler rule.
+
 ## Fine-tuning
 
 A LoRA fine-tune of Qwen 3.5 0.8B was started on [handy-dictation-editing](https://huggingface.co/datasets/MagicNoThief/handy-dictation-editing) plus generated list examples, and stopped early to try ready-made models first. No result. It remains the way to get styles and better lists if no model offers them.
@@ -113,4 +138,4 @@ A LoRA fine-tune of Qwen 3.5 0.8B was started on [handy-dictation-editing](https
 
 ## Using S1-mini
 
-It is Apache 2.0 with one more term: wherever it is used, it keeps the name "S1-mini" by "Superwhisper". At full precision the weights are 1.5 GB, and it used about 1.5 GB of memory, with a typical answer in 0.23 s. Smaller quantized builds were not tested.
+It is Apache 2.0 with one more term: wherever it is used, it keeps the name "S1-mini" by "Superwhisper". The 8-bit build is a community conversion, not Superwhisper's own, so the app pins its revision. Superwhisper's own small build is a GGUF, which needs llama.cpp and was not tested.
