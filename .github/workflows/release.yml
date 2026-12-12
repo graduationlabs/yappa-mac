@@ -1,26 +1,48 @@
-name: Release
+name: release
+
+# Releasing is manual.
+#
+#   1. Run this workflow by hand (Actions, release, Run workflow). It opens or updates one release pull request
+#      with the next version, worked out from the commit messages, and the new section of CHANGELOG.md.
+#      Nothing is tagged or released.
+#   2. Merge that pull request when its checks are green. Merging it is the decision to release.
+#   3. The merge makes the tag and the GitHub release.
+#
+# Any other push to main does nothing here. The secret RELEASE_TOKEN lets the release pull request start the
+# checks: a pull request made with the default token does not.
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
 
 permissions:
   contents: write
   pull-requests: write
-  actions: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  release:
+  release-pr:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: googleapis/release-please-action@v5
-        id: release
         with:
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
-      # Pull requests opened with the built-in token do not start CI by themselves.
-      - if: steps.release.outputs.prs_created == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ fromJSON(steps.release.outputs.pr || '{}').headBranchName }}
-        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+          skip-github-release: true
+
+  release:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v5
+        with:
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+          skip-github-pull-request: true
