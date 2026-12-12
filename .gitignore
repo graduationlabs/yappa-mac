@@ -6,3 +6,6 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 .worktrees/
+
+# Local model evaluation: code, downloaded data and results
+eval/

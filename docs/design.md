@@ -15,7 +15,7 @@ Status: agreed. The open points at the end are decided as we build.
 
 1. Grant microphone and Accessibility permissions.
 2. Pick a speech model, which is then downloaded.
-3. Turn cleanup on or off. If on, pick its model, style and formatting.
+3. Turn cleanup on or off. Turning it on downloads its model.
 4. Press the shortcut to use.
 5. Pick the recording mode.
 6. Turn review on or off.
@@ -41,7 +41,7 @@ The silence timeout defaults to 7 seconds and restarts whenever speech is heard.
 1. Click into a text field and press the shortcut. A sound plays and the pill appears at the bottom.
 2. Talk. The text shows live in the pill, which does not take the cursor away from the field.
 3. Stop by releasing, pressing again or staying silent.
-4. Cleanup runs, if on.
+4. Cleanup runs, if on (see [Cleanup](#cleanup)).
 5. With review off (default), the text is inserted. With review on, edit it in the pill and press Return.
 6. A sound plays and the pill disappears.
 
@@ -51,9 +51,8 @@ While recording:
 | --- | --- |
 | Esc | Cancel. |
 | C | Cleanup on or off. |
-| S | Light or polished. |
 
-The C and S keys can be changed in the config.
+The C key can be changed in the config.
 
 | Problem | Result |
 | --- | --- |
@@ -71,16 +70,20 @@ After inserting, the previous clipboard contents are restored.
 | Job | Candidates |
 | --- | --- |
 | Speech | Parakeet (a small variant, on the Neural Engine), Apple's speech model |
-| Cleanup | Apple Foundation Models (default), plus Qwen 3.5 0.8B or Gemma 3 |
+| Cleanup | S1-mini, through MLX |
 
-Qwen and Gemma will be tested against each other, including on nested lists, and the better one kept.
+[How the cleanup model was chosen](cleanup-models.md).
 
-## Cleanup settings
+## Cleanup
 
-- **Enabled:** on or off.
-- **Model:** the recommended one is marked in setup.
-- **Style:** `light` removes fillers and repeats and fixes punctuation, keeping the wording. `polished` also rephrases to be clearer and more concise.
-- **Formatting:** on or off. Turns spoken lists and numbering into structure, including sub-items such as 1.1.
+One setting: on or off.
+
+1. "um", "uh" and "erm" are removed by a plain rule.
+2. [S1-mini](https://huggingface.co/superwhisper/s1-mini) by Superwhisper cleans the text. It is always asked the same way: `[Styling: semi-formal] [Structure: lists] [Context: general]`. It may turn an enumeration of three or more items into a list.
+
+A dictation longer than about 1,000 tokens is split at sentence ends and cleaned in pieces.
+
+S1-mini's license requires that it keeps the name "S1-mini" by "Superwhisper" wherever it is used.
 
 ## Name dictionary
 
@@ -92,7 +95,7 @@ Words are added in three ways:
 2. **From review edits:** when a correction sounds or looks like the word it replaced, and has been made twice, the pill asks before adding it.
 3. **A command:** `yapper words add`, `list` and `remove`.
 
-Cleanup is given the list, and known misspellings are replaced even when cleanup is off. No name tagging is used: Apple's `NLTagger` missed most names in a small test.
+Known misspellings are replaced by Yapper itself, with cleanup on or off. S1-mini takes no word list, so cleanup is not given one. No name tagging is used: Apple's `NLTagger` missed most names in a small test.
 
 ## About and sign-off
 
@@ -128,9 +131,7 @@ One record, after unlocking:
   "raw": "um send the report to priya on friday no thursday",
   "cleanup": {
     "status": "ok",
-    "model": "apple",
-    "style": "polished",
-    "formatting": true,
+    "model": "s1-mini",
     "text": "Send the report to Priya on Thursday."
   },
   "edited": null
@@ -167,16 +168,12 @@ shortcut:
   mode: auto            # hold | tap | auto
   silence_timeout: 7    # seconds, 0 = off
   cleanup_key: c        # while recording
-  style_key: s          # while recording
 
 speech:
   model: parakeet       # parakeet | apple
 
 cleanup:
   enabled: true
-  model: apple
-  style: polished       # light | polished
-  formatting: true
 
 review: false
 
@@ -195,6 +192,7 @@ stats:
 
 ## Later
 
+- Cleanup styles (light or polished), turning list formatting on or off, and a choice of cleanup model. These wait for a better model, or for time to fine-tune our own.
 - Menu bar menu.
 - Learning names by watching for fixes made in the text field after inserting. Left out because Yapper would be reading field contents.
 - Text appearing directly in the field while talking.
