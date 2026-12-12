@@ -10,6 +10,7 @@ struct Yapper: ParsableCommand {
         subcommands: [
             Setup.self, Start.self, Stop.self, Status.self, Doctor.self, Uninstall.self,
             Shortcut.self, Words.self, History.self, Stats.self, About.self,
+            Run.self,
         ]
     )
 
@@ -34,13 +35,9 @@ private func describe(_ abstract: String) -> CommandConfiguration {
 }
 
 struct Setup: PlannedCommand { static let configuration = describe("Set up Yapper.") }
-struct Start: PlannedCommand { static let configuration = describe("Start the background service.") }
-struct Stop: PlannedCommand { static let configuration = describe("Stop the background service.") }
-struct Status: PlannedCommand { static let configuration = describe("Show whether Yapper is running.") }
 struct Doctor: PlannedCommand {
     static let configuration = describe("Check permissions, models and shortcuts.")
 }
-struct Uninstall: PlannedCommand { static let configuration = describe("Remove Yapper from login items.") }
 struct Shortcut: PlannedCommand { static let configuration = describe("Change the dictation shortcut.") }
 struct Words: PlannedCommand { static let configuration = describe("Manage the name dictionary.") }
 struct History: PlannedCommand { static let configuration = describe("Show past transcripts.") }
