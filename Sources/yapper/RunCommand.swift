@@ -23,6 +23,12 @@ struct Run: ParsableCommand {
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
 
         let service = Service()
+        if !AXIsProcessTrusted() {
+            log(
+                "waiting for Accessibility: System Settings, Privacy & Security, Accessibility. "
+                    + "If yapper is already switched on there, remove it with − and run `yapper start` again."
+            )
+        }
         while true {
             if tap == nil, AXIsProcessTrusted() {
                 tap = KeyTap { input in
