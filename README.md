@@ -12,6 +12,8 @@ Needs Xcode 26 or later and `pre-commit`. Run once per clone to install the hook
 make hooks
 ```
 
+Local builds are signed with your Apple Development certificate if you have one (or set `SIGN_IDENTITY`), so macOS keeps the Accessibility permission after a rebuild. Without one, you have to grant it again each time.
+
 | Command | What it does |
 | --- | --- |
 | `make build` | Build |

@@ -149,10 +149,11 @@ public struct Config: Codable, Equatable, Sendable {
     }
 
     private func validate() throws {
+        _ = try KeyCombo(shortcut.key)
+        for name in [shortcut.cleanupKey, shortcut.styleKey] where KeyCombo.code(for: name) == nil {
+            throw ConfigError(description: "'\(name)' is not a known key")
+        }
         let checks = [
-            (!shortcut.key.isEmpty, "'shortcut.key' must not be empty"),
-            (!shortcut.cleanupKey.isEmpty, "'shortcut.cleanup_key' must not be empty"),
-            (!shortcut.styleKey.isEmpty, "'shortcut.style_key' must not be empty"),
             (shortcut.silenceTimeout >= 0, "'shortcut.silence_timeout' must be 0 or more"),
             (history.keepDays >= 0, "'history.keep_days' must be 0 or more"),
             (stats.typingWPM > 0, "'stats.typing_wpm' must be more than 0"),

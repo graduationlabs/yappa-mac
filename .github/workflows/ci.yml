@@ -52,6 +52,7 @@ jobs:
       - name: Build, run and clean
         run: |
           make br ARGS=--version
+          codesign -dv .build/debug/yapper 2>&1 | grep -q '^Identifier=co.graduationlabs.yapper$'
           make clean
           test ! -e .build
 
