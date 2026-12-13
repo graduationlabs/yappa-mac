@@ -228,10 +228,13 @@ struct MenuContent: View {
     private var settings: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Settings").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-            value("Cleanup", model.config.cleanup.enabled ? "On" : "Off")
-            value("Review Before Inserting", model.config.review ? "On" : "Off")
-            value("Numbers as Digits", model.config.numbers ? "On" : "Off")
-            value("Pill Position", model.config.pill.position.rawValue.capitalized)
+            value(
+                "Cleanup", model.config.cleanup.enabled ? "On" : "Off", key: model.config.shortcut.cleanupKey)
+            value(
+                "Review Before Inserting", model.config.review ? "On" : "Off",
+                key: model.config.shortcut.reviewKey)
+            value("Format Numbers", model.config.numbers ? "On" : "Off")
+            value("Dictation Pill", model.config.pill.position.rawValue.capitalized)
             Button {
                 dismiss()
                 // Without this the window opens behind the app in front.
@@ -247,9 +250,10 @@ struct MenuContent: View {
         .padding(.horizontal, 14)
     }
 
-    private func value(_ name: String, _ value: String) -> some View {
+    private func value(_ name: String, _ value: String, key: String? = nil) -> some View {
         HStack {
             Text(name)
+            if let key { KeyHint(key: key) }
             Spacer()
             Text(value).foregroundStyle(.secondary)
         }

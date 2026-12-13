@@ -78,9 +78,7 @@ func problemsAreReported(yaml: String, message: String) {
 }
 
 @Test func theAppSettingsHaveDefaultsAndCanBeSet() throws {
-    #expect(Config().app.appearance == .dark)
     #expect(Config().app.startAtLogin)
-    let config = try Config(yaml: "app:\n  appearance: system\n  start_at_login: false")
-    #expect(config.app.appearance == .system)
+    let config = try Config(yaml: "app:\n  start_at_login: false")
     #expect(!config.app.startAtLogin)
 }

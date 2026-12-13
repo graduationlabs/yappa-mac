@@ -97,13 +97,9 @@ public struct Config: Codable, Equatable, Sendable {
 
     /// The app itself, apart from dictation.
     public struct App: Codable, Equatable, Sendable {
-        public enum Appearance: String, Choice { case dark, light, system }
-
-        public var appearance = Appearance.dark
         public var startAtLogin = true
 
         enum CodingKeys: String, CodingKey {
-            case appearance
             case startAtLogin = "start_at_login"
         }
     }

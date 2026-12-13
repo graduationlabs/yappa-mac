@@ -17,30 +17,31 @@ struct SettingsView: View {
             } else if let problem = model.problem {
                 Text("Not saved: \(problem)").foregroundStyle(.orange)
             }
-            Section("Pill") {
+            Section("Dictation Pill") {
                 PillChoices(model: model)
             }
             Section {
-                Toggle("Cleanup", isOn: model.binding(\.cleanup.enabled))
-                Toggle("Review Before Inserting", isOn: model.binding(\.review))
-                Toggle("Numbers as Digits", isOn: model.binding(\.numbers))
+                Toggle(isOn: model.binding(\.cleanup.enabled)) {
+                    HStack {
+                        Text("Cleanup")
+                        KeyHint(key: model.config.shortcut.cleanupKey)
+                    }
+                }
+                Toggle(isOn: model.binding(\.review)) {
+                    HStack {
+                        Text("Review Before Inserting")
+                        KeyHint(key: model.config.shortcut.reviewKey)
+                    }
+                }
+                Toggle("Format Numbers", isOn: model.binding(\.numbers))
             } header: {
                 Text("Dictation")
             } footer: {
-                Text("Numbers are written as digits in English, German, Spanish and French only.")
+                Text(
+                    "Press a key shown here while dictating to switch it for that dictation. Format Numbers "
+                        + "writes “twenty five” as “25”, in English, German, Spanish and French only.")
             }
             shortcuts
-            Section("Appearance") {
-                Picker("Appearance", selection: model.binding(\.app.appearance)) {
-                    Text("Dark").tag(Config.App.Appearance.dark)
-                    Text("Light").tag(Config.App.Appearance.light)
-                    Text("System").tag(Config.App.Appearance.system)
-                }
-                .selector()
-                .labelsHidden()
-                // Spans the row, as in Sage.
-                .buttonSizing(.flexible)
-            }
             Section("App") {
                 Toggle("Start at Login", isOn: model.binding(\.app.startAtLogin))
                 Toggle("Start, Finish and Alert Sounds", isOn: model.binding(\.sounds))
@@ -279,13 +280,19 @@ extension View {
     }
 }
 
-extension Config.App.Appearance {
-    /// Nil follows the system.
-    var system: NSAppearance? {
-        switch self {
-        case .dark: NSAppearance(named: .darkAqua)
-        case .light: NSAppearance(named: .aqua)
-        case .system: nil
+/// The key that switches something while dictating, drawn as a key.
+struct KeyHint: View {
+    let key: String
+
+    var body: some View {
+        Group {
+            if key.count == 1 {
+                Image(systemName: "\(key.lowercased()).square")
+            } else {
+                Text(key.capitalized)
+            }
         }
+        .foregroundStyle(.secondary)
+        .accessibilityLabel("Press \(key) while dictating")
     }
 }

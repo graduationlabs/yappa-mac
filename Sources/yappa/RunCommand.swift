@@ -27,7 +27,7 @@ struct Run: ParsableCommand {
         // No Dock icon: the menu bar and the pill are all there is to see.
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
-        app.appearance = config.app.appearance.system
+        app.appearance = NSAppearance(named: .darkAqua)
         let speaker = Speaker()
         let pill = PillPanel(
             position: config.pill.position, palette: config.pill.color)
@@ -47,7 +47,6 @@ struct Run: ParsableCommand {
         var startsAtLogin = config.app.startAtLogin
         menu.onChange = { config in
             dictation.apply(config)
-            NSApp.appearance = config.app.appearance.system
             guard config.app.startAtLogin != startsAtLogin,
                 let executable = Bundle.main.executableURL?.resolvingSymlinksInPath().path
             else { return }
