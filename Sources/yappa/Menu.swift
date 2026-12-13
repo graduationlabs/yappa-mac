@@ -3,7 +3,7 @@ import Observation
 import SwiftUI
 import YappaCore
 
-/// What the menu shows and changes. The config file stays the source of truth.
+/// What the menu shows, and what settings change. The config file stays the source of truth.
 @Observable @MainActor
 final class MenuModel {
     static var shared: MenuModel?
@@ -22,6 +22,12 @@ final class MenuModel {
         self.config = config
         self.file = file
         changed = Self.modified(file)
+    }
+
+    /// Green when ready, yellow on the way there, orange when something needs doing.
+    var indicator: Color {
+        if broken || !listening { return .orange }
+        return loaded ? .green : .yellow
     }
 
     var status: String {
@@ -70,54 +76,81 @@ final class MenuModel {
     }
 }
 
-/// The menu bar item and its menu, all standard system controls.
+/// The menu bar item and its panel, laid out like the system's own, such as Focus.
 struct MenuApp: App {
     var body: some Scene {
         MenuBarExtra("Yappa", systemImage: "text.bubble") {
             if let model = MenuModel.shared { MenuContent(model: model) }
         }
-        .menuBarExtraStyle(.menu)
+        .menuBarExtraStyle(.window)
     }
 }
 
-private struct MenuContent: View {
+struct MenuContent: View {
     let model: MenuModel
+    var bear = Self.bundledBear
+    @Environment(\.dismiss) private var dismiss
 
     private static let website = URL(string: "https://graduationlabs.co")!
 
     var body: some View {
-        Text(model.status)
-        Text("Press \(Self.name(of: model.config.shortcut.key)) and talk")
-        Divider()
-        Toggle("Cleanup", isOn: setting(\.cleanup.enabled))
-        Toggle("Review Before Inserting", isOn: setting(\.review))
-        Toggle("Numbers as Digits", isOn: setting(\.numbers))
-        Divider()
-        Picker("Pill Position", selection: setting(\.pill.position)) {
-            Text("Top").tag(Config.Pill.Position.top)
-            Text("Bottom").tag(Config.Pill.Position.bottom)
-            Text("Floating").tag(Config.Pill.Position.floating)
-        }
-        .pickerStyle(.inline)
-        Divider()
-        Button("Paste Last Dictation") { model.pasteLast() }
-        // The settings window is still to come.
-        Button("Open Config File…") { openConfig() }
-        Button("About Yappa") { about() }
-        Divider()
-        Button("Quit Yappa") { quit() }
-        if let bear = Self.bear {
-            Divider()
-            Button {
-                NSWorkspace.shared.open(Self.website)
-            } label: {
-                Image(nsImage: bear).accessibilityLabel("graduationlabs.co")
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            separator
+            row("Paste Last Dictation") {
+                // Once the panel is gone, so that the text goes to the app underneath.
+                Task {
+                    try? await Task.sleep(for: .milliseconds(200))
+                    model.pasteLast()
+                }
+            }
+            // The settings window is still to come.
+            row("Open Config File…", action: openConfig)
+            row("About Yappa", action: about)
+            row("Quit Yappa", action: quit)
+            if let bear {
+                separator
+                Button {
+                    dismiss()
+                    NSWorkspace.shared.open(Self.website)
+                } label: {
+                    Image(nsImage: bear).renderingMode(.template).foregroundStyle(.primary.opacity(0.75))
+                }
+                .buttonStyle(.plain)
+                .help("graduationlabs.co")
+                .accessibilityLabel("graduationlabs.co")
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
             }
         }
+        .padding(.vertical, 8)
+        .frame(width: 260)
     }
 
-    private func setting<Value: Equatable>(_ key: WritableKeyPath<Config, Value>) -> Binding<Value> {
-        Binding(get: { model.config[keyPath: key] }, set: { model.set(key, to: $0) })
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                Circle().fill(model.indicator).frame(width: 8, height: 8).accessibilityHidden(true)
+                Text(model.status).font(.headline)
+            }
+            Text("Press \(Self.name(of: model.config.shortcut.key)) and talk")
+                .font(.subheadline).foregroundStyle(.secondary)
+                .padding(.leading, 16)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 4)
+    }
+
+    private var separator: some View {
+        Divider().padding(.horizontal, 14).padding(.vertical, 5)
+    }
+
+    private func row(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title) {
+            dismiss()
+            action()
+        }
+        .buttonStyle(MenuRowStyle())
     }
 
     /// "right_option" as it is written on a Mac: "Right Option".
@@ -126,13 +159,13 @@ private struct MenuContent: View {
             .joined(separator: " ")
     }
 
-    /// Graduation Labs' bear, drawn in the menu's own text color.
-    private static let bear: NSImage? = {
+    /// Graduation Labs' bear, to be drawn in one of the panel's own colors.
+    private static let bundledBear: NSImage? = {
         guard let url = Bundle.main.url(forResource: "bear-white", withExtension: "svg"),
             let image = NSImage(contentsOf: url)
         else { return nil }
         image.isTemplate = true
-        image.size = NSSize(width: 22, height: 19)
+        image.size = NSSize(width: 32, height: 27)
         return image
     }()
 
@@ -156,5 +189,31 @@ private struct MenuContent: View {
         // Unloads the service, so that launchd does not keep waiting for it.
         _ = try? Service().stop()
         NSApp.terminate(nil)
+    }
+}
+
+/// A row that lights up under the pointer, as in the system's panels. SwiftUI has no style for this.
+private struct MenuRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Row(configuration: configuration)
+    }
+
+    private struct Row: View {
+        let configuration: Configuration
+        @State private var hovered = false
+
+        var body: some View {
+            configuration.label
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(
+                    .primary.opacity(configuration.isPressed ? 0.18 : hovered ? 0.1 : 0),
+                    in: .rect(cornerRadius: 6)
+                )
+                .contentShape(.rect)
+                .onHover { hovered = $0 }
+                .padding(.horizontal, 6)
+        }
     }
 }
