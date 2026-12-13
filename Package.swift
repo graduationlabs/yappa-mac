@@ -9,6 +9,7 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.8.0"),
         .package(url: "https://github.com/jpsim/Yams", from: "6.0.0"),
         .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.18.6", traits: []),
+        .package(url: "https://github.com/tuist/Noora", .upToNextMinor(from: "0.57.9")),
     ],
     targets: [
         // The number converter, built by numbers/build.sh and kept on a release of this repository.
@@ -24,6 +25,7 @@ let package = Package(
                 "YappaCore",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "FluidAudio", package: "FluidAudio"),
+                .product(name: "Noora", package: "Noora"),
             ],
             exclude: ["Info.plist"],
             // A bare program has no Info.plist of its own, and macOS kills one that opens the microphone

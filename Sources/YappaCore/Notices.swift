@@ -52,6 +52,26 @@ public enum Notices {
             license: "Apache 2.0",
             link: "https://github.com/apple/swift-argument-parser"),
         Notice(
+            name: "Noora",
+            author: "Tuist",
+            license: "MIT",
+            link: "https://github.com/tuist/Noora"),
+        Notice(
+            name: "Rainbow",
+            author: "Wei Wang",
+            license: "MIT",
+            link: "https://github.com/onevcat/Rainbow"),
+        Notice(
+            name: "swift-log",
+            author: "Apple",
+            license: "Apache 2.0",
+            link: "https://github.com/apple/swift-log"),
+        Notice(
+            name: "path",
+            author: "Tuist",
+            license: "MIT",
+            link: "https://github.com/tuist/path"),
+        Notice(
             name: "Yams",
             author: "JP Simard; its LibYAML by Kirill Simonov and Ingy döt Net",
             license: "MIT",
