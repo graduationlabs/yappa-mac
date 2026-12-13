@@ -166,10 +166,14 @@ private struct PillBody: View, Animatable {
                 onDone: model.onDraft
             )
             .frame(width: model.textWidth, height: CGFloat(shown) * PillLayout.lineHeight)
-            Text("\(Image(systemName: "return")) insert   Esc discard")
-                .font(Font(PillModel.smallFont))
-                .foregroundStyle(Self.dim)
-                .frame(width: model.textWidth, height: PillLayout.hintHeight, alignment: .bottomTrailing)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                // At full size the symbol stands taller than the capitals and looks raised.
+                Image(systemName: "return").imageScale(.small).offset(y: 0.5)
+                Text("insert   Esc discard")
+            }
+            .font(Font(PillModel.smallFont))
+            .foregroundStyle(Self.dim)
+            .frame(width: model.textWidth, height: PillLayout.hintHeight, alignment: .bottomTrailing)
         }
     }
 
