@@ -19,7 +19,9 @@ final class Dictation {
     private var router: KeyRouter
     private let timeout: TimeInterval
     private let engine: any SpeechEngine
-    private let microphone = Microphone()
+    private let microphone: any Listening
+    private let sounds: Bool
+    private let player: @MainActor (Sound) -> Void
     private let pill: PillPanel
     private var detector: SpeechDetector?
     private var session: Session?
@@ -30,12 +32,20 @@ final class Dictation {
     /// The newest words, to be pasted again if they did not arrive. In memory only: never saved or logged.
     var lastText: String?
 
-    init(config: Config, pill: PillPanel, inserter: Inserter = Inserter()) throws {
+    /// `play` has no default, so that nothing makes a noise unless it is meant to.
+    init(
+        config: Config, pill: PillPanel, inserter: Inserter = Inserter(),
+        microphone: any Listening = Microphone(), engine: (any SpeechEngine)? = nil,
+        play: @escaping @MainActor (Sound) -> Void
+    ) throws {
         self.pill = pill
         self.inserter = inserter
+        self.microphone = microphone
+        sounds = config.sounds
+        player = play
         router = try KeyRouter(config: config)
         timeout = TimeInterval(config.shortcut.silenceTimeout)
-        engine = makeSpeechEngine(config.speech.model)
+        self.engine = engine ?? makeSpeechEngine(config.speech.model)
     }
 
     func loadModels() async {
@@ -82,6 +92,7 @@ final class Dictation {
         if inserter.target() == .password {
             router.reset()
             pill.say(.password)
+            play(.refused)
             log("password field, not recording")
             return
         }
@@ -101,6 +112,7 @@ final class Dictation {
         self.session = session
         latest = session
         pill.open()
+        play(.start)
         log("microphone on")
         var timer = SilenceTimer(timeout: timeout, start: now)
         let previous = work
@@ -167,6 +179,7 @@ final class Dictation {
     private func pasteLast() {
         if inserter.target() == .password {
             pill.say(.password)
+            play(.refused)
             log("password field, not pasting")
             return
         }
@@ -180,13 +193,19 @@ final class Dictation {
         }
     }
 
-    /// Puts the words in and says in the pill how that went, unless a newer dictation is using it.
+    /// Puts the words in and says how that went, unless a newer dictation has taken the pill.
     private func insert(_ text: String, for session: Session?) async {
         let words = text.split(whereSeparator: \.isWhitespace).count
         await inserter.insert(text) { inserted in
             log(inserted ? "inserted \(words) words" : "left \(words) words on the clipboard")
-            if latest === session { pill.say(inserted ? .inserted : .copied) }
+            guard latest === session else { return }
+            pill.say(inserted ? .inserted : .copied)
+            play(.finish)
         }
+    }
+
+    private func play(_ sound: Sound) {
+        if sounds { player(sound) }
     }
 
     /// Closes the pill, unless a newer dictation is using it.

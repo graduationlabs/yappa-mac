@@ -26,7 +26,7 @@ func theTargetIsReadCautiously(
 
 /// A private clipboard holding a link, and an app that may or may not read it when told to paste.
 @MainActor
-private final class Desk {
+final class Desk {
     let pasteboard = NSPasteboard.withUniqueName()
     var pasted: [String] = []
     var meanwhile: String?
@@ -125,31 +125,39 @@ func withoutAFieldTheWordsAreOnlyCopied(target: InsertionTarget) async {
     let panel = PillPanel(position: .bottom) { true }
     var inserter = Inserter()
     inserter.target = { .password }
-    let dictation = try Dictation(config: Config(), pill: panel, inserter: inserter)
+    var played: [Sound] = []
+    let dictation = try Dictation(config: Config(), pill: panel, inserter: inserter) { played.append($0) }
 
     let pressed = KeyInput(.modifiersChanged, code: 61, pressed: true)
     #expect(dictation.handle(pressed) == false)
     #expect(panel.message == .password)
     #expect(!dictation.isRecording)
+    #expect(played == [.refused])
     panel.close()
 }
 
 /// Presses the paste-last shortcut, with `words` as the last dictation, and waits for what it does.
 @MainActor
-private func pasteLast(_ words: String?, into target: InsertionTarget) async throws -> (Desk, PillPanel) {
+private func pasteLast(
+    _ words: String?, into target: InsertionTarget
+) async throws -> (Desk, PillPanel, [Sound]) {
     _ = NSApplication.shared
     let desk = Desk()
     let panel = PillPanel(position: .bottom) { true }
-    let dictation = try Dictation(config: Config(), pill: panel, inserter: desk.inserter(into: target))
+    var played: [Sound] = []
+    let dictation = try Dictation(config: Config(), pill: panel, inserter: desk.inserter(into: target)) {
+        played.append($0)
+    }
     dictation.lastText = words
     let pressed = KeyInput(.down, code: 9, modifiers: [.control, .command])
     #expect(dictation.handle(pressed), "the app in front does not see the shortcut")
     await dictation.work?.value
-    return (desk, panel)
+    return (desk, panel, played)
 }
 
 @MainActor @Test func theLastDictationCanBePastedAgain() async throws {
-    let (desk, panel) = try await pasteLast("see you Friday", into: .textField)
+    let (desk, panel, played) = try await pasteLast("see you Friday", into: .textField)
+    #expect(played == [.finish])
     #expect(desk.pasted == ["see you Friday"])
     #expect(desk.held == "a link")
     #expect(panel.message == .inserted)
@@ -157,13 +165,15 @@ private func pasteLast(_ words: String?, into target: InsertionTarget) async thr
 }
 
 @MainActor @Test func beforeAnyDictationThereIsNothingToPaste() async throws {
-    let (desk, panel) = try await pasteLast(nil, into: .textField)
+    let (desk, panel, played) = try await pasteLast(nil, into: .textField)
+    #expect(played.isEmpty)
     #expect(desk.pasted.isEmpty && desk.held == "a link")
     #expect(panel.message == nil)
 }
 
 @MainActor @Test func theLastDictationIsNotPastedIntoAPasswordField() async throws {
-    let (desk, panel) = try await pasteLast("see you Friday", into: .password)
+    let (desk, panel, played) = try await pasteLast("see you Friday", into: .password)
+    #expect(played == [.refused])
     #expect(desk.pasted.isEmpty && desk.held == "a link")
     #expect(panel.message == .password)
     panel.close()

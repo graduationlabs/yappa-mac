@@ -91,6 +91,16 @@ Not every app can be read this way. [What was measured](pasting.md), and why the
 
 A password field is one macOS marks as secure, or one it says nothing about while secure input is on.
 
+**Sounds.** Three soft, low swells of about 0.6 seconds that fade to silence. Yappa makes them itself, and plays them through whatever the Mac is playing through.
+
+| Sound | Plays when |
+| --- | --- |
+| Start | Recording starts. |
+| Finish | The pill says "Inserted" or "Copied to clipboard", also after pasting the last dictation again. It is left out if a newer dictation has started by then. |
+| Refusal | Dictating or pasting is tried in a password field. |
+
+Cancelling, hearing no speech and failures are silent. `sounds: false` turns all three off.
+
 ## Pill
 
 The pill is a small black panel over other apps. It shows what is being said and never takes the cursor away from the field.
@@ -310,6 +320,8 @@ cleanup:
 
 review: false
 
+sounds: true
+
 pill:
   position: top         # top | bottom
   color: gl-blue        # gl-blue | pastel-blue | pastel-ochre | pastel-sienna
@@ -341,5 +353,4 @@ stats:
 
 ## Still to decide
 
-- The start and finish sounds: low-pitched, soft and calm.
 - Signing: the Graduation Labs certificate and how to set it up.
