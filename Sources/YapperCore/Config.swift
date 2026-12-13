@@ -56,6 +56,12 @@ public struct Config: Codable, Equatable, Sendable {
         public var formatting = true
     }
 
+    public struct Pill: Codable, Equatable, Sendable {
+        public enum Position: String, Choice { case top, bottom }
+
+        public var position = Position.top
+    }
+
     public struct History: Codable, Equatable, Sendable {
         public var enabled = false
         /// 0 keeps everything.
@@ -81,6 +87,7 @@ public struct Config: Codable, Equatable, Sendable {
     public var speech = Speech()
     public var cleanup = Cleanup()
     public var review = false
+    public var pill = Pill()
     public var history = History()
     public var stats = Stats()
 
