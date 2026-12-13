@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var failures: [Diagnosis.Check] = []
     @State private var checking = true
     @State private var noticesShown = false
+    @State private var namesShown = false
 
     var body: some View {
         Form {
@@ -21,6 +22,11 @@ struct SettingsView: View {
                 PillChoices(model: model)
             }
             Section {
+                Picker("Speech Model", selection: model.binding(\.speech.model)) {
+                    Text("Parakeet").tag(Config.Speech.Model.parakeet)
+                    Text("Apple").tag(Config.Speech.Model.apple)
+                }
+                .selector()
                 Toggle(isOn: model.binding(\.cleanup.enabled)) {
                     HStack {
                         Text("Cleanup")
@@ -41,6 +47,14 @@ struct SettingsView: View {
                     "Press a key shown here while dictating to switch it for that dictation. Format Numbers "
                         + "writes “twenty five” as “25”, in English, German, Spanish and French only.")
             }
+            Section("Names") {
+                LabeledContent {
+                    Button("Edit…") { namesShown = true }
+                } label: {
+                    Text("Name Dictionary")
+                    Text("Names and terms Yappa should spell your way.")
+                }
+            }
             shortcuts
             Section("App") {
                 Toggle("Start at Login", isOn: model.binding(\.app.startAtLogin))
@@ -51,6 +65,7 @@ struct SettingsView: View {
                 permission("Accessibility", granted: model.accessibility, pane: "Privacy_Accessibility")
             }
             checks
+            CommandsSection()
             about
             Section {
                 Signature()
@@ -69,6 +84,7 @@ struct SettingsView: View {
         .onDisappear { model.stopRecording() }
         .task { await check() }
         .sheet(isPresented: $noticesShown) { notices }
+        .sheet(isPresented: $namesShown) { NamesSheet() }
     }
 
     private var shortcuts: some View {

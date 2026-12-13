@@ -40,7 +40,15 @@ struct Run: ParsableCommand {
             }
         }
         let dictation = try Dictation(
-            config: config, pill: pill, cleanupModel: AppleCleanup(), record: record, remember: rememberFocus,
+            config: config, pill: pill, cleanupModel: AppleCleanup(), record: record,
+            names: {
+                do {
+                    return try NameDictionary.load()
+                } catch {
+                    FileHandle.standardError.write(Data("the name dictionary could not be read\n".utf8))
+                    return NameDictionary()
+                }
+            }, remember: rememberFocus,
             play: { speaker.play($0) })
         Task { await pill.rehearse() }
         let menu = MenuModel(config: config)
