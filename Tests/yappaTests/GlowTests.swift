@@ -39,6 +39,6 @@ func eachPatchDriftsBackAndForth(index: Int) {
 @Test func theColorsMatchTheDesign() {
     typealias Palette = Config.Pill.Palette
     #expect(Palette.allCases.map(\.strength) == [0.6, 0.5, 0.35, 0.4])
-    #expect(Palette.allCases.map { $0.gradient.0 } == [0x3B5998, 0x9DB5F2, 0xF2DFB4, 0xF2C6B2])
-    #expect(Palette.allCases.map { $0.gradient.1 } == [0x5C7FD6, 0x6F92E6, 0xE6C68C, 0xE2A88F])
+    #expect(Palette.allCases.map { $0.gradient.0 } == [0x3B5998, 0x9DB5F2, 0xF2DFB4, 0xEE9672])
+    #expect(Palette.allCases.map { $0.gradient.1 } == [0x5C7FD6, 0x6F92E6, 0xE6C68C, 0xD36F4C])
 }

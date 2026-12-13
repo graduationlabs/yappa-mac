@@ -125,7 +125,7 @@ With Reduce Motion on in macOS, nothing moves: the pill appears, grows and disap
 | gl blue (default), after [Graduation Labs](https://graduationlabs.co) | `gl-blue` | `#3B5998` to `#5C7FD6` | 0.60 |
 | pastel blue | `pastel-blue` | `#9DB5F2` to `#6F92E6` | 0.50 |
 | pastel ochre | `pastel-ochre` | `#F2DFB4` to `#E6C68C` | 0.35 |
-| pastel sienna | `pastel-sienna` | `#F2C6B2` to `#E2A88F` | 0.40 |
+| pastel sienna | `pastel-sienna` | `#EE9672` to `#D36F4C` | 0.40 |
 
 ## Models
 

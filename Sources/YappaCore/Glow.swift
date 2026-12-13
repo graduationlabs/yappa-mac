@@ -49,7 +49,7 @@ extension Config.Pill.Palette {
         case .glBlue: (0x3B5998, 0x5C7FD6)
         case .pastelBlue: (0x9DB5F2, 0x6F92E6)
         case .pastelOchre: (0xF2DFB4, 0xE6C68C)
-        case .pastelSienna: (0xF2C6B2, 0xE2A88F)
+        case .pastelSienna: (0xEE9672, 0xD36F4C)
         }
     }
 
