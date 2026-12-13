@@ -48,8 +48,9 @@ struct SettingsView: View {
             .formStyle(.grouped)
             .navigationTitle(page.rawValue)
         }
-        // Large controls are the capsule ones; at the usual size macOS draws rounded rectangles.
-        .controlSize(.large)
+        // Switches and selectors as in Sage on the Mac; capsule buttons to go with them.
+        .toggleStyle(.switch)
+        .buttonBorderShape(.capsule)
         .frame(minWidth: 680, minHeight: 480)
         .background(DockWhileOpen())
     }
@@ -71,6 +72,10 @@ struct SettingsView: View {
                 Text("Bottom").tag(Config.Pill.Position.bottom)
                 Text("Floating").tag(Config.Pill.Position.floating)
             }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+        } header: {
+            Text("Position")
         }
     }
 }
@@ -81,13 +86,16 @@ private struct GeneralPage: View {
     @State private var checking = false
 
     var body: some View {
-        Section("App") {
+        Section("Appearance") {
             Picker("Appearance", selection: model.binding(\.app.appearance)) {
                 Text("Dark").tag(Config.App.Appearance.dark)
                 Text("Light").tag(Config.App.Appearance.light)
                 Text("System").tag(Config.App.Appearance.system)
             }
             .pickerStyle(.segmented)
+            .labelsHidden()
+        }
+        Section("App") {
             Toggle("Start at Login", isOn: model.binding(\.app.startAtLogin))
             Toggle("Start, Finish and Alert Sounds", isOn: model.binding(\.sounds))
         }
