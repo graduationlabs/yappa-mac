@@ -220,7 +220,9 @@ struct Signature: View {
                 }
                 .font(.system(size: 12))
             }
-            .foregroundStyle(.secondary)
+            // One solid color for the words and the marks: a see-through one draws the marks dimmer.
+            // The app is always dark, so a fixed gray does.
+            .foregroundStyle(Color(white: 0.64))
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain)
@@ -234,8 +236,6 @@ struct Signature: View {
         if let url = resources?.appending(path: "\(name).svg"), let image = NSImage(contentsOf: url) {
             Image(nsImage: image).resizable().renderingMode(.template).scaledToFit()
                 .frame(width: width, height: height)
-                // In the secondary style a drawn mark comes out much dimmer than the text beside it.
-                .foregroundStyle(.primary.opacity(0.6))
         }
     }
 }
