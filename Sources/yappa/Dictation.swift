@@ -38,7 +38,10 @@ final class Dictation {
 
     private var router: KeyRouter
     private var timeout: TimeInterval
-    private let engine: any SpeechEngine
+    private var engine: any SpeechEngine
+    private var speechModel: Config.Speech.Model
+    /// The name dictionary, read for each dictation so that changes to it apply at once.
+    private let names: @MainActor () -> NameDictionary
     private let microphone: any Listening
     private var sounds: Bool
     private var numbers: Bool
@@ -67,6 +70,7 @@ final class Dictation {
         microphone: any Listening = Microphone(), engine: (any SpeechEngine)? = nil,
         cleanupModel: (any CleanupModel)? = nil, cleanupLimit: Duration = Cleanup.limit,
         record: @escaping @MainActor (StatsEntry) -> Void = { _ in },
+        names: @escaping @MainActor () -> NameDictionary = { NameDictionary() },
         frontApp: @escaping @MainActor () -> String? = {
             NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         },
@@ -86,13 +90,15 @@ final class Dictation {
         cleanup = cleanupModel.map { Cleanup(model: $0, limit: cleanupLimit) }
         player = play
         self.record = record
+        self.names = names
+        speechModel = config.speech.model
         self.frontApp = frontApp
         router = try KeyRouter(config: config)
         timeout = TimeInterval(config.shortcut.silenceTimeout)
         self.engine = engine ?? makeSpeechEngine(config.speech.model)
     }
 
-    /// Takes on settings changed while running. A change of speech model needs a restart.
+    /// Takes on settings changed while running.
     func apply(_ config: Config) {
         sounds = config.sounds
         numbers = config.numbers
@@ -102,6 +108,11 @@ final class Dictation {
         // Not in the middle of a dictation, whose key would then be forgotten.
         if !router.isRecording, let router = try? KeyRouter(config: config) { self.router = router }
         pill.move(to: config.pill.position, palette: config.pill.color)
+        if config.speech.model != speechModel, !router.isRecording {
+            speechModel = config.speech.model
+            engine = makeSpeechEngine(speechModel)
+            Task { await loadEngine() }
+        }
     }
 
     func loadModels() async {
@@ -111,6 +122,10 @@ final class Dictation {
         } catch {
             log("speech detection failed to load, so silence will not end a dictation: \(error)")
         }
+        await loadEngine()
+    }
+
+    private func loadEngine() async {
         do {
             try await engine.load()
             log("speech model ready")
@@ -289,6 +304,8 @@ final class Dictation {
             written = edited
             await session.goBack()
         }
+        // After cleanup, which may have changed a spelling.
+        written = names().replace(in: written)
         lastText = written
         entry.words = written.split(whereSeparator: \.isWhitespace).count
         record(entry)

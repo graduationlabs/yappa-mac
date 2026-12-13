@@ -17,8 +17,10 @@ struct Start: ParsableCommand {
             throw ServiceError(description: "Cannot find the yappa program.")
         }
         let config = try Config.load()  // a mistake in the config is reported here, not only in the log
-        try Service().start(executable: executable)
-        show("Yappa started. It will also start when you log in.\n" + Numbers.notice(enabled: config.numbers))
+        try Service().start(executable: executable, atLogin: config.app.startAtLogin)
+        let login =
+            config.app.startAtLogin ? " It will also start when you log in." : " Start at login is off."
+        show("Yappa started.\(login)\n" + Numbers.notice(enabled: config.numbers))
     }
 }
 

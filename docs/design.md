@@ -14,11 +14,11 @@ Status: agreed. The open points at the end are decided as we build.
 
 ## App
 
-Status: agreed from mockups. The bundle and the menu are built, and a first settings window with the everyday switches. The walkthrough and the settings tabs are not, and until they are About is macOS's own panel.
+Status: agreed from mockups. The bundle, the menu and the settings page are built. The walkthrough is not, nor are adding names by selection and from review edits; the menu's About still opens macOS's own panel.
 
-- **Native components only.** SwiftUI's own menu panel, sidebar, switches, pickers and buttons, with the system's Liquid Glass, unrestyled, and no new UI dependency. Only the pill, the walkthrough's glow, the pill previews and the highlight of the menu panel's rows are drawn by Yappa.
-- **Menu bar only:** no Dock icon and no main window.
-- **Dark by default.** Settings offers Dark, Light or System.
+- **Native components only.** SwiftUI's own menu panel, forms, switches, pickers and buttons, with the system's Liquid Glass, unrestyled, and no new UI dependency. Only the pill, the walkthrough's glow, the pill previews, its color swatches and the highlight of the menu panel's rows are drawn by Yappa.
+- **Menu bar only:** no Dock icon and no main window. While the settings window is open the icon is in the Dock and the window can go full screen; closing it removes the icon.
+- **Always dark.** There is no appearance setting.
 - The config file stays the source of truth: the app, the command line and editing it by hand all work on it.
 
 **Menu.** A panel like the system's own menu bar items, such as Focus: whether Yappa is ready, with a green, yellow or orange dot, and which key to press; paste last dictation, with its shortcut; the everyday settings, to read only, above a prominent Open Settings button; About and Quit; and a small Graduation Labs bear and wordmark, centered at the foot. It has no switches: settings are changed in the settings window.
@@ -31,20 +31,11 @@ Status: agreed from mockups. The bundle and the menu are built, and a first sett
 4. Pill position and color, with animated previews of each position in its real shape.
 5. A test dictation, and start at login.
 
-**Settings,** with a sidebar:
-
-| Tab | Holds |
-| --- | --- |
-| General | Appearance, start at login, shortcuts, sounds, permissions, the doctor's checks |
-| Dictation | Speech model, cleanup, review, numbers |
-| Pill | Position and color, as in the walkthrough |
-| Names | The [name dictionary](#name-dictionary) |
-| Commands | Install the `yappa` command; each command with a button to copy it |
-| About | Version, license, links, notices |
+**Settings,** one page of sections, the most often changed first: the pill (position, from moving previews, and color, from swatches), dictation (cleanup, review, numbers), shortcuts, app (start at login, sounds), permissions, checks and about (version, license, source, notices). The checks show one line when they all pass, and only the failures otherwise. Also the speech model, the [name dictionary](#name-dictionary) as one row with its count, opening a sheet with a table of the names, and installing the `yappa` command with the commands to copy. Selectors, switches and buttons are the system's: tabs-style pickers, switches and glass buttons.
 
 **Command line.** `yappa` keeps `start`, `stop`, `status`, `doctor`, `stats` and the rest. Stats and history are shown there only, for now.
 
-**Graduation Labs.** The walkthrough shows the bear and wordmark, side by side, at the bottom center. Every settings tab, About included, ends with the bear and under it "a [graduation labs.] production, <year>." with the real wordmark, set in EB Garamond at weight 500. The menu has the bear and wordmark, small. Each leads to [graduationlabs.co](https://graduationlabs.co). The logo files are Graduation Labs' marks and are **not** covered by the MIT license. The app ships EB Garamond (SIL Open Font License), credited in the notices.
+**Graduation Labs.** The walkthrough shows the bear and wordmark, side by side, at the bottom center. The settings page ends with the bear and under it "a [graduation labs.] production, <year>.", with the real wordmark in place of the name. The menu has the bear and wordmark, small. Each leads to [graduationlabs.co](https://graduationlabs.co). The logo files are Graduation Labs' marks and are **not** covered by the MIT license.
 
 The app icon is a speech bubble with a waveform, with default and dark appearances, kept as an Icon Composer file in `Resources/yappa.icon`. The menu bar shows the same bubble with the waves cut out, in one color (`Resources/menubar.svg`).
 
@@ -374,6 +365,9 @@ shortcut:
   cleanup_key: c        # while recording
   review_key: r         # while recording
   paste_last_key: control+command+v
+
+app:
+  start_at_login: true
 
 speech:
   model: parakeet       # parakeet | apple

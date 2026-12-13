@@ -95,6 +95,16 @@ public struct Config: Codable, Equatable, Sendable {
         }
     }
 
+    /// The app itself, apart from dictation.
+    public struct App: Codable, Equatable, Sendable {
+        public var startAtLogin = true
+
+        enum CodingKeys: String, CodingKey {
+            case startAtLogin = "start_at_login"
+        }
+    }
+
+    public var app = App()
     public var shortcut = Shortcut()
     public var speech = Speech()
     public var cleanup = Cleanup()

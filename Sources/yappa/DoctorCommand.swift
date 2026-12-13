@@ -8,8 +8,15 @@ struct Doctor: ParsableCommand {
 
     /// Only reads: it asks for no permission, downloads nothing and changes nothing.
     func run() throws {
+        let diagnosis = Self.diagnosis()
+        print(SignOff.appended(to: diagnosis.report, terminal: isatty(STDOUT_FILENO) == 1))
+        if diagnosis.hasProblems { throw ExitCode.failure }
+    }
+
+    /// Also shown in the app's settings. It waits for answers from macOS, so keep it off the main thread.
+    static func diagnosis() -> Diagnosis {
         let service = Service()
-        let diagnosis = Diagnosis(
+        return Diagnosis(
             config: Result { try Config.load() },
             configPath: Config.defaultFile.path,
             service: try? service.state(),
@@ -21,11 +28,9 @@ struct Doctor: ParsableCommand {
                     atPath: MLModelConfigurationUtils.defaultModelsDirectory(for: .vad)
                         .appending(path: ModelNames.VAD.sileroVadFile).path)
             })
-        print(SignOff.appended(to: diagnosis.report, terminal: isatty(STDOUT_FILENO) == 1))
-        if diagnosis.hasProblems { throw ExitCode.failure }
     }
 
-    private func isDownloaded(_ model: Config.Speech.Model) -> Bool {
+    private static func isDownloaded(_ model: Config.Speech.Model) -> Bool {
         switch model {
         case .parakeet:
             return AsrModels.modelsExist(

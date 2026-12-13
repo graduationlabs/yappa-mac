@@ -12,6 +12,13 @@ final class MenuModel {
     /// Whether the file cannot be read, in which case the menu must not overwrite it.
     private(set) var broken = false
     var listening = false
+    var microphone = false
+    var accessibility = false
+    /// Why the last change was not saved.
+    private(set) var problem: String?
+    /// The shortcut waiting for keys to be pressed.
+    private(set) var recording: WritableKeyPath<Config, String>?
+    @ObservationIgnored private var capture = KeyCapture()
     var loaded = false
     @ObservationIgnored var onChange: (Config) -> Void = { _ in }
     @ObservationIgnored var pasteLast: () -> Void = {}
@@ -25,6 +32,10 @@ final class MenuModel {
     }
 
     /// Green when ready, yellow on the way there, orange when something needs doing.
+    func binding<Value: Equatable>(_ key: WritableKeyPath<Config, Value>) -> Binding<Value> {
+        Binding(get: { self.config[keyPath: key] }, set: { self.set(key, to: $0) })
+    }
+
     var indicator: Color {
         if broken || !listening { return .orange }
         return loaded ? .green : .yellow
@@ -48,7 +59,17 @@ final class MenuModel {
     func set<Value: Equatable>(_ key: WritableKeyPath<Config, Value>, to value: Value) {
         read()
         guard !broken, config[keyPath: key] != value else { return }
-        config[keyPath: key] = value
+        var next = config
+        next[keyPath: key] = value
+        do {
+            // Never save a config that Yappa would refuse to load.
+            _ = try Config(yaml: next.yaml())
+        } catch {
+            problem = "\(error)"
+            return
+        }
+        problem = nil
+        config = next
         do {
             try config.save(to: file)
             changed = Self.modified(file)
@@ -56,6 +77,25 @@ final class MenuModel {
         } catch {
             FileHandle.standardError.write(Data("could not save the config: \(error)\n".utf8))
         }
+    }
+
+    func startRecording(_ shortcut: WritableKeyPath<Config, String>) {
+        capture = KeyCapture()
+        problem = nil
+        recording = shortcut
+    }
+
+    func stopRecording() {
+        recording = nil
+    }
+
+    /// Takes a key press while a shortcut is being recorded. Nil means the key is for dictation.
+    func record(_ input: KeyInput) -> Bool? {
+        guard let shortcut = recording else { return nil }
+        let result = capture.handle(input)
+        if result.outcome != .waiting { recording = nil }
+        if case .captured(let combo) = result.outcome { set(shortcut, to: combo.text) }
+        return result.swallow
     }
 
     private func read() {
@@ -78,6 +118,8 @@ final class MenuModel {
 
 /// The menu bar item and its panel, laid out like the system's own, such as Focus.
 struct MenuApp: App {
+    static let settings = "settings"
+
     /// The app icon's bubble and waves in one color, which macOS picks to suit the menu bar.
     private static let icon: NSImage? = {
         guard let url = Bundle.main.url(forResource: "menubar", withExtension: "svg"),
@@ -101,9 +143,31 @@ struct MenuApp: App {
             }
         }
         .menuBarExtraStyle(.window)
-        Settings {
+        // A normal window rather than a `Settings` scene, which cannot be resized or maximized.
+        Window("Yappa Settings", id: Self.settings) {
             if let model = MenuModel.shared { SettingsView(model: model) }
         }
+        .windowResizability(.contentMinSize)
+        .defaultSize(width: 900, height: 640)
+        // Opened from the menu only, never at login.
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        .commands {
+            CommandGroup(replacing: .appSettings) { SettingsCommand() }
+        }
+    }
+}
+
+/// Command-Comma opens the settings window, as in any Mac app.
+private struct SettingsCommand: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Settings…") {
+            openWindow(id: MenuApp.settings)
+            SettingsWindow.bringForward()
+        }
+        .keyboardShortcut(",")
     }
 }
 
@@ -111,7 +175,7 @@ struct MenuContent: View {
     let model: MenuModel
     var mark = Self.bundledMark
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openSettings) private var openSettings
+    @Environment(\.openWindow) private var openWindow
 
     private static let website = URL(string: "https://graduationlabs.co")!
 
@@ -156,7 +220,7 @@ struct MenuContent: View {
                 Circle().fill(model.indicator).frame(width: 8, height: 8).accessibilityHidden(true)
                 Text(model.status).font(.headline)
             }
-            Text("Press \(Self.name(of: model.config.shortcut.key)) and talk")
+            Text("Press \(Self.label(for: model.config.shortcut.key)) and talk")
                 .font(.subheadline).foregroundStyle(.secondary)
                 .padding(.leading, 16)
         }
@@ -168,15 +232,19 @@ struct MenuContent: View {
     private var settings: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Settings").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-            value("Cleanup", model.config.cleanup.enabled ? "On" : "Off")
-            value("Review Before Inserting", model.config.review ? "On" : "Off")
-            value("Numbers as Digits", model.config.numbers ? "On" : "Off")
-            value("Pill Position", model.config.pill.position.rawValue.capitalized)
+            value(
+                "Cleanup", model.config.cleanup.enabled ? "On" : "Off", key: model.config.shortcut.cleanupKey)
+            value(
+                "Review Before Inserting", model.config.review ? "On" : "Off",
+                key: model.config.shortcut.reviewKey)
+            value("Format Numbers", model.config.numbers ? "On" : "Off")
+            value("Dictation Pill", model.config.pill.position.rawValue.capitalized)
             Button {
                 dismiss()
                 // Without this the window opens behind the app in front.
                 NSApp.activate()
-                openSettings()
+                openWindow(id: MenuApp.settings)
+                SettingsWindow.bringForward()
             } label: {
                 Label("Open Settings…", systemImage: "gearshape").frame(maxWidth: .infinity)
             }
@@ -187,9 +255,10 @@ struct MenuContent: View {
         .padding(.horizontal, 14)
     }
 
-    private func value(_ name: String, _ value: String) -> some View {
-        HStack {
+    private func value(_ name: String, _ value: String, key: String? = nil) -> some View {
+        HStack(alignment: .firstTextBaseline) {
             Text(name)
+            if let key { KeyHint(key: key) }
             Spacer()
             Text(value).foregroundStyle(.secondary)
         }
@@ -214,10 +283,10 @@ struct MenuContent: View {
         .buttonStyle(MenuRowStyle())
     }
 
-    /// "right_option" as it is written on a Mac: "Right Option".
-    private static func name(of shortcut: String) -> String {
-        shortcut.split(separator: "+").map { $0.replacingOccurrences(of: "_", with: " ").capitalized }
-            .joined(separator: " ")
+    /// A shortcut as people read it: "Right Option", or "⌃⌘V" for a combination.
+    static func label(for shortcut: String) -> String {
+        if shortcut.contains("+") { return symbols(for: shortcut) }
+        return shortcut.replacingOccurrences(of: "_", with: " ").capitalized
     }
 
     /// "control+command+v" as macOS writes it in menus: "⌃⌘V".

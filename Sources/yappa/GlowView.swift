@@ -25,8 +25,8 @@ struct GlowView: View {
     }
 
     private func draw(_ context: inout GraphicsContext, _ size: CGSize, at time: TimeInterval) {
-        let first = color(palette.gradient.0)
-        let second = color(palette.gradient.1)
+        let first = Color(hex: palette.gradient.0)
+        let second = Color(hex: palette.gradient.1)
         let width = size.width
         let bottom = size.height
 
@@ -66,11 +66,5 @@ struct GlowView: View {
                     Gradient(colors: [.clear, first, second, .clear, first, second, .clear]),
                     startPoint: CGPoint(x: start, y: 0), endPoint: CGPoint(x: start + 2 * width, y: 0)))
         }
-    }
-
-    private func color(_ hex: UInt32) -> Color {
-        Color(
-            red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255,
-            blue: Double(hex & 0xFF) / 255)
     }
 }

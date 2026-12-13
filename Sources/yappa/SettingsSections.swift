@@ -1,0 +1,141 @@
+import AppKit
+import SwiftUI
+import YappaCore
+
+/// The name dictionary, in a sheet on the settings window: a list that can grow long stays off the page.
+struct NamesSheet: View {
+    var file = NameDictionary.defaultFile
+    @Environment(\.dismiss) private var dismiss
+    @State private var names = NameDictionary()
+    /// The row being changed, or nil while a new name is typed.
+    @State private var selected: NameDictionary.Entry.ID?
+    @State private var spelled = ""
+    @State private var heard = ""
+    @State private var problem: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Name Dictionary").font(.headline)
+                Text("Names and terms Yappa should spell your way.").foregroundStyle(.secondary)
+            }
+            Table(names.entries, selection: $selected) {
+                TableColumn("Your Spelling", value: \.spelled)
+                TableColumn("Heard As") { Text($0.heard ?? "").foregroundStyle(.secondary) }
+            }
+            HStack {
+                TextField("Your spelling", text: $spelled)
+                TextField("Heard as (optional)", text: $heard)
+                Button(selected == nil ? "Add" : "Save") { save() }
+                    .disabled(spelled.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .textFieldStyle(.roundedBorder)
+            .onSubmit(save)
+            if let problem { Text(problem).foregroundStyle(.orange) }
+            HStack {
+                Button("Remove") { remove() }.disabled(selected == nil)
+                Spacer()
+                Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 560, height: 420)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
+        .onAppear { change { _ in } }
+        // A chosen row is put in the fields to be changed.
+        .onChange(of: selected) {
+            spelled = selected?.spelled ?? ""
+            heard = selected?.heard ?? ""
+        }
+    }
+
+    private func save() {
+        guard !spelled.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        change {
+            if let selected { $0.remove(selected) }
+            $0.add(spelled, heard: heard)
+        }
+        selected = nil
+        spelled = ""
+        heard = ""
+    }
+
+    private func remove() {
+        guard let entry = selected else { return }
+        change { $0.remove(entry) }
+        selected = nil
+    }
+
+    /// Changes the file, on top of whatever was added to it in the meantime.
+    private func change(_ edit: (inout NameDictionary) -> Void) {
+        do {
+            var next = try NameDictionary.load(from: file)
+            let before = next
+            edit(&next)
+            if next != before { try next.save(to: file) }
+            names = next
+            problem = nil
+        } catch {
+            problem = "The names could not be read or saved: \(error)"
+        }
+    }
+}
+
+/// Installing the `yappa` command, and its commands to copy.
+struct CommandsSection: View {
+    @State private var installed: URL?
+    @State private var problem: String?
+
+    private static let commands = [
+        ("yappa status", "Whether it is running, and its permissions"),
+        ("yappa start", "Start the background service"),
+        ("yappa stop", "Stop it until the next login"),
+        ("yappa doctor", "Check permissions, models and shortcuts"),
+        ("yappa stats", "Your dictation numbers"),
+        ("yappa words list", "The name dictionary"),
+        ("yappa shortcut", "Change the dictation shortcut"),
+    ]
+
+    private var executable: String? { Bundle.main.executableURL?.resolvingSymlinksInPath().path }
+
+    var body: some View {
+        Section("Command Line") {
+            LabeledContent {
+                Button(installed == nil ? "Install" : "Reinstall") { install() }
+            } label: {
+                Text("The yappa command")
+                if let installed { Text("Installed at \(installed.path)") }
+                if let problem { Text(problem).foregroundStyle(.orange) }
+            }
+            DisclosureGroup("Commands") {
+                ForEach(Self.commands, id: \.0) { command, what in
+                    LabeledContent {
+                        Button("Copy", systemImage: "doc.on.doc") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(command, forType: .string)
+                        }
+                        .labelStyle(.iconOnly)
+                        .help("Copy \(command)")
+                    } label: {
+                        Text(command).monospaced()
+                        Text(what)
+                    }
+                }
+            }
+        }
+        .onAppear { installed = executable.flatMap { CommandInstall.installed(executable: $0) } }
+    }
+
+    private func install() {
+        guard let executable else { return }
+        do {
+            let link = try CommandInstall.install(executable: executable)
+            installed = link
+            problem =
+                link.path.contains("/.local/bin/") ? "Add ~/.local/bin to your PATH to use it." : nil
+        } catch {
+            problem = "\(error)"
+        }
+    }
+}

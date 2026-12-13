@@ -40,11 +40,31 @@ struct Run: ParsableCommand {
             }
         }
         let dictation = try Dictation(
-            config: config, pill: pill, cleanupModel: AppleCleanup(), record: record, remember: rememberFocus,
+            config: config, pill: pill, cleanupModel: AppleCleanup(), record: record,
+            names: {
+                do {
+                    return try NameDictionary.load()
+                } catch {
+                    FileHandle.standardError.write(Data("the name dictionary could not be read\n".utf8))
+                    return NameDictionary()
+                }
+            }, remember: rememberFocus,
             play: { speaker.play($0) })
         Task { await pill.rehearse() }
         let menu = MenuModel(config: config)
-        menu.onChange = { dictation.apply($0) }
+        var startsAtLogin = config.app.startAtLogin
+        menu.onChange = { config in
+            dictation.apply(config)
+            guard config.app.startAtLogin != startsAtLogin,
+                let executable = Bundle.main.executableURL?.resolvingSymlinksInPath().path
+            else { return }
+            startsAtLogin = config.app.startAtLogin
+            do {
+                try Service().setStartsAtLogin(startsAtLogin, executable: executable)
+            } catch {
+                dictation.log("could not change start at login: \(error)")
+            }
+        }
         menu.pasteLast = { dictation.pasteLast() }
         MenuModel.shared = menu
         // The literal value of kAXTrustedCheckOptionPrompt, which Swift 6 cannot read safely.
@@ -66,10 +86,18 @@ struct Run: ParsableCommand {
             var tap: KeyTap?
             while true {
                 if tap == nil, AXIsProcessTrusted() {
-                    tap = KeyTap { input in MainActor.assumeIsolated { dictation.handle(input) } }
+                    tap = KeyTap { input in
+                        MainActor.assumeIsolated {
+                            // Keys pressed elsewhere are not meant for a shortcut being recorded.
+                            if !NSApp.isActive { menu.stopRecording() }
+                            return menu.record(input) ?? dictation.handle(input)
+                        }
+                    }
                     if tap != nil { dictation.log("listening for \(menu.config.shortcut.key)") }
                 }
                 menu.listening = tap != nil
+                menu.microphone = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+                menu.accessibility = AXIsProcessTrusted()
                 // So that editing the file by hand works like using the menu.
                 menu.reload()
                 do {

@@ -103,3 +103,18 @@ private func withService(_ body: (Service, FakeLaunchd) throws -> Void) throws {
         #expect(newer == .running(pid: 43, report: nil), "an old report is ignored")
     }
 }
+
+@Test func withoutStartAtLoginTheAgentIsNotWhereLaunchdLooks() throws {
+    try withService { service, launchd in
+        let files = FileManager.default
+        try service.start(executable: "/opt/yappa", atLogin: false)
+        #expect(launchd.loaded)
+        #expect(!files.fileExists(atPath: service.agentFile.path))
+
+        try service.setStartsAtLogin(true, executable: "/opt/yappa")
+        #expect(files.fileExists(atPath: service.agentFile.path))
+        try service.setStartsAtLogin(false, executable: "/opt/yappa")
+        #expect(!files.fileExists(atPath: service.agentFile.path))
+        #expect(launchd.loaded, "the running service is left alone")
+    }
+}
