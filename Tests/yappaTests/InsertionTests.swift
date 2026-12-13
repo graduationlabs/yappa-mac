@@ -39,8 +39,7 @@ private final class Desk {
         pasteboard.writeObjects([item])
     }
 
-    /// Returns whether Yappa reported the words as taken.
-    func insert(into target: InsertionTarget, reads: Bool = true) async -> Bool? {
+    func inserter(into target: InsertionTarget, reads: Bool = true) -> Inserter {
         var inserter = Inserter()
         inserter.pasteboard = pasteboard
         inserter.target = { target }
@@ -53,8 +52,13 @@ private final class Desk {
         }
         inserter.patience = .zero
         inserter.settle = .zero
+        return inserter
+    }
+
+    /// Returns whether Yappa reported the words as taken.
+    func insert(into target: InsertionTarget, reads: Bool = true) async -> Bool? {
         var taken: Bool?
-        await inserter.insert("see you Friday") { taken = $0 }
+        await inserter(into: target, reads: reads).insert("see you Friday") { taken = $0 }
         return taken
     }
 
@@ -127,5 +131,40 @@ func withoutAFieldTheWordsAreOnlyCopied(target: InsertionTarget) async {
     #expect(dictation.handle(pressed) == false)
     #expect(panel.message == .password)
     #expect(!dictation.isRecording)
+    panel.close()
+}
+
+/// Presses the paste-last shortcut, with `words` as the last dictation, and waits for what it does.
+@MainActor
+private func pasteLast(_ words: String?, into target: InsertionTarget) async throws -> (Desk, PillPanel) {
+    _ = NSApplication.shared
+    let desk = Desk()
+    let panel = PillPanel(position: .bottom) { true }
+    let dictation = try Dictation(config: Config(), pill: panel, inserter: desk.inserter(into: target))
+    dictation.lastText = words
+    let pressed = KeyInput(.down, code: 9, modifiers: [.control, .command])
+    #expect(dictation.handle(pressed), "the app in front does not see the shortcut")
+    await dictation.work?.value
+    return (desk, panel)
+}
+
+@MainActor @Test func theLastDictationCanBePastedAgain() async throws {
+    let (desk, panel) = try await pasteLast("see you Friday", into: .textField)
+    #expect(desk.pasted == ["see you Friday"])
+    #expect(desk.held == "a link")
+    #expect(panel.message == .inserted)
+    panel.close()
+}
+
+@MainActor @Test func beforeAnyDictationThereIsNothingToPaste() async throws {
+    let (desk, panel) = try await pasteLast(nil, into: .textField)
+    #expect(desk.pasted.isEmpty && desk.held == "a link")
+    #expect(panel.message == nil)
+}
+
+@MainActor @Test func theLastDictationIsNotPastedIntoAPasswordField() async throws {
+    let (desk, panel) = try await pasteLast("see you Friday", into: .password)
+    #expect(desk.pasted.isEmpty && desk.held == "a link")
+    #expect(panel.message == .password)
     panel.close()
 }

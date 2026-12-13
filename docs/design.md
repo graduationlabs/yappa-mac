@@ -44,6 +44,7 @@ A section command changes only its own settings, and the running service picks t
 
 - Any single key or combination.
 - There is only one dictation shortcut. A new one replaces the old everywhere, and the running service picks it up at once.
+- A second shortcut, Control+Command+V (`paste_last_key`), puts the last dictation in again, for when the words did not arrive. It does not paste while recording, does nothing before the first dictation and is refused in a password field. Only the newest dictation is kept, in memory: it is never written to disk or logged, and a restart forgets it.
 - Clashes with macOS shortcuts are flagged. Setup tests the shortcut and asks whether anything else reacted, because other apps' shortcuts cannot all be detected.
 
 | Mode | Behavior |
@@ -85,6 +86,8 @@ The C and R keys can be changed in the config.
 | Very short press in `hold` mode | Ignored. In `tap` and `auto`, a short press starts recording. |
 
 Text is inserted by pasting it. Yappa hands the text over only when something asks for it, so it knows whether the paste was taken. If it was, the previous clipboard contents are restored, unless something newer was copied meanwhile. If nothing asks within a second, the text stays on the clipboard. The pasted text is marked so that clipboard managers do not keep it. Many apps do not say where the cursor is, so this is also how Yappa decides what happened there; a read is good evidence, not proof, that the text arrived.
+
+Not every app can be read this way. [What was measured](pasting.md), and why the last dictation can be pasted again.
 
 A password field is one macOS marks as secure, or one it says nothing about while secure input is on.
 
@@ -292,6 +295,7 @@ shortcut:
   silence_timeout: 7    # seconds, 0 = off
   cleanup_key: c        # while recording
   review_key: r         # while recording
+  paste_last_key: control+command+v
 
 speech:
   model: parakeet       # parakeet | apple

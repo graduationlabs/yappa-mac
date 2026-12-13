@@ -26,7 +26,9 @@ final class Dictation {
     /// The newest dictation, which alone may say something in the pill.
     private var latest: Session?
     private let inserter: Inserter
-    private var work: Task<Void, Never>?
+    private(set) var work: Task<Void, Never>?
+    /// The newest words, to be pasted again if they did not arrive. In memory only: never saved or logged.
+    var lastText: String?
 
     init(config: Config, pill: PillPanel, inserter: Inserter = Inserter()) throws {
         self.pill = pill
@@ -57,6 +59,7 @@ final class Dictation {
     func handle(_ input: KeyInput) -> Bool {
         let result = router.handle(input, at: now)
         if let action = result.action { perform(action) }
+        if result.pasteLast { pasteLast() }
         return result.swallow
     }
 
@@ -157,6 +160,28 @@ final class Dictation {
             close(after: session)
             return
         }
+        lastText = text
+        await insert(text, for: session)
+    }
+
+    private func pasteLast() {
+        if inserter.target() == .password {
+            pill.say(.password)
+            log("password field, not pasting")
+            return
+        }
+        let current = latest
+        let previous = work
+        work = Task {
+            // A dictation that is still on its way is the last one.
+            await previous?.value
+            guard let lastText else { return log("nothing to paste yet") }
+            await insert(lastText, for: current)
+        }
+    }
+
+    /// Puts the words in and says in the pill how that went, unless a newer dictation is using it.
+    private func insert(_ text: String, for session: Session?) async {
         let words = text.split(whereSeparator: \.isWhitespace).count
         await inserter.insert(text) { inserted in
             log(inserted ? "inserted \(words) words" : "left \(words) words on the clipboard")
