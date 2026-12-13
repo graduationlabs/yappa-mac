@@ -29,7 +29,15 @@ struct Run: ParsableCommand {
         app.setActivationPolicy(.accessory)
         let speaker = Speaker()
         let pill = PillPanel(position: config.pill.position, palette: config.pill.color)
-        let dictation = try Dictation(config: config, pill: pill) { speaker.play($0) }
+        let stats = config.stats.enabled ? StatsStore() : nil
+        let record: @MainActor (StatsEntry) -> Void = { entry in
+            do {
+                try stats?.record(entry)
+            } catch {
+                FileHandle.standardError.write(Data("\(error)\n".utf8))
+            }
+        }
+        let dictation = try Dictation(config: config, pill: pill, record: record, play: { speaker.play($0) })
         Task { await pill.rehearse() }
         // The literal value of kAXTrustedCheckOptionPrompt, which Swift 6 cannot read safely.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)

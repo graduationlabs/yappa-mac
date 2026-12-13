@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import YappaCore
 
@@ -10,9 +11,17 @@ final class Dictation {
         let audio: AsyncStream<[Float]>.Continuation
         var cancelled = false
         var heardSpeech = false
+        /// What kind of app the words are for, and how long the talking took. For the stats.
+        let app: AppType
+        let started: TimeInterval
+        var lastSpeech: TimeInterval
+        var seconds = 0.0
 
-        init(_ audio: AsyncStream<[Float]>.Continuation) {
+        init(_ audio: AsyncStream<[Float]>.Continuation, app: AppType, started: TimeInterval) {
             self.audio = audio
+            self.app = app
+            self.started = started
+            lastSpeech = started
         }
     }
 
@@ -23,6 +32,8 @@ final class Dictation {
     private let sounds: Bool
     private let numbers: Bool
     private let player: @MainActor (Sound) -> Void
+    private let record: @MainActor (StatsEntry) -> Void
+    private let frontApp: @MainActor () -> String?
     private let pill: PillPanel
     private var detector: SpeechDetector?
     private var session: Session?
@@ -33,10 +44,15 @@ final class Dictation {
     /// The newest words, to be pasted again if they did not arrive. In memory only: never saved or logged.
     var lastText: String?
 
-    /// `play` has no default, so that nothing makes a noise unless it is meant to.
+    /// `play` has no default, so that nothing makes a noise unless it is meant to. Nothing is recorded
+    /// unless `record` says where.
     init(
         config: Config, pill: PillPanel, inserter: Inserter = Inserter(),
         microphone: any Listening = Microphone(), engine: (any SpeechEngine)? = nil,
+        record: @escaping @MainActor (StatsEntry) -> Void = { _ in },
+        frontApp: @escaping @MainActor () -> String? = {
+            NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        },
         play: @escaping @MainActor (Sound) -> Void
     ) throws {
         self.pill = pill
@@ -45,6 +61,8 @@ final class Dictation {
         sounds = config.sounds
         numbers = config.numbers
         player = play
+        self.record = record
+        self.frontApp = frontApp
         router = try KeyRouter(config: config)
         timeout = TimeInterval(config.shortcut.silenceTimeout)
         self.engine = engine ?? makeSpeechEngine(config.speech.model)
@@ -73,7 +91,10 @@ final class Dictation {
         if let action = result.action {
             perform(action)
             // Only Esc is answered. A press that turns out to be typing is cancelled too, and must not chime.
-            if action == .cancel && input.code == 53 { play(.finish) }
+            if action == .cancel && input.code == 53 {
+                play(.finish)
+                if let latest { record(StatsEntry(app: latest.app, cancelled: true)) }
+            }
         }
         if result.pasteLast { pasteLast() }
         return result.swallow
@@ -114,7 +135,7 @@ final class Dictation {
             log("microphone failed to start: \(error)")
             return
         }
-        let session = Session(continuation)
+        let session = Session(continuation, app: AppType(bundleID: frontApp()), started: now)
         self.session = session
         latest = session
         pill.open()
@@ -142,12 +163,15 @@ final class Dictation {
                     guard let detector, self.session === session else { continue }
                     if try await detector.hears(samples) {
                         session.heardSpeech = true
+                        session.lastSpeech = now
                         timer.speech(at: now)
                     }
                     if self.session === session, timer.expired(at: now), let action = router.silence(at: now)
                     {
                         log("\(Int(timeout)) seconds of silence")
                         perform(action)
+                        // The wait that ended it was not talking.
+                        session.seconds = session.lastSpeech - session.started
                     }
                 }
                 if session.cancelled {
@@ -169,6 +193,7 @@ final class Dictation {
 
     private func stop() {
         microphone.stop()
+        if let session { session.seconds = now - session.started }
         session?.audio.finish()
         session = nil
         log("microphone off")
@@ -182,6 +207,8 @@ final class Dictation {
         }
         let written = numbers ? await Self.withDigits(text) : text
         lastText = written
+        let words = written.split(whereSeparator: \.isWhitespace).count
+        record(StatsEntry(app: session.app, words: words, seconds: session.seconds))
         await insert(written, for: session)
     }
 
