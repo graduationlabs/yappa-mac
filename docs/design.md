@@ -118,7 +118,7 @@ The pill is a small black panel over other apps. It shows what is being said and
 | `bottom` | Above the bottom edge of the screen. | Opens from a line. |
 | `cursor` | Just below the text cursor, or above it when the longest dictation would not fit below. | Opens from a line. |
 
-A cursor pill stays where it opened. Where the app does not say where its cursor is (VS Code, for one), it opens beside the mouse pointer, and failing that at the bottom. It is 340 points wide, or 520 with `pill.cursor_width: full`, while the two are being tried.
+A cursor pill stays where it opened. Where the app does not say where its cursor is (VS Code, for one), it opens beside the mouse pointer, and failing that at the bottom. It is 340 points wide, narrower than elsewhere, to cover less of what is being written.
 
 It closes the same way in reverse. Opening takes about 0.4 seconds.
 
@@ -353,7 +353,6 @@ numbers: true         # spoken numbers as digits: English, German, Spanish and F
 
 pill:
   position: top         # top | bottom | cursor
-  cursor_width: narrow  # narrow | full, for the cursor position
   color: gl-blue        # gl-blue | pastel-blue | pastel-ochre | pastel-sienna
 
 history:

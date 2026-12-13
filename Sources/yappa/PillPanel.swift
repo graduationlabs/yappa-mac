@@ -30,12 +30,12 @@ final class PillPanel {
     init(
         position: Config.Pill.Position, palette: Config.Pill.Palette = Config().pill.color,
         reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
-        cursorWidth: Config.Pill.CursorWidth = .narrow, caret: @escaping @MainActor () -> CGRect? = caretRect
+        caret: @escaping @MainActor () -> CGRect? = caretRect
     ) {
         self.position = position
         self.caret = caret
         model.position = position
-        if position == .cursor && cursorWidth == .narrow { model.fullWidth = PillLayout.narrowWidth }
+        if position == .cursor { model.fullWidth = PillLayout.cursorWidth }
         self.reduceMotion = reduceMotion
         window = Window(
             contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,

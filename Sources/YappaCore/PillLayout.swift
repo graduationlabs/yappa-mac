@@ -20,7 +20,8 @@ public enum PillLayout {
 
     public static var textWidth: CGFloat { width - 2 * padding.side }
 
-    public static let narrowWidth: CGFloat = 340
+    /// Narrower than elsewhere, to cover less of what is being written.
+    public static let cursorWidth: CGFloat = 340
     /// Between the cursor and the pill beside it.
     public static let cursorGap: CGFloat = 8
 

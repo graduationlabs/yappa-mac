@@ -11,7 +11,7 @@ private let screens = [
 private let room = PillLayout.flare + PillLayout.slack
 
 private func place(caret: CGRect?, mouse: CGPoint? = nil) -> PillLayout.Beside? {
-    PillLayout.beside(caret: caret, mouse: mouse, screens: screens, width: PillLayout.narrowWidth)
+    PillLayout.beside(caret: caret, mouse: mouse, screens: screens, width: PillLayout.cursorWidth)
 }
 
 @Test func theCursorPillOpensBelowTheCursor() throws {
@@ -44,7 +44,6 @@ func thePillStaysOnTheScreen(x: Double, left: Double) throws {
 }
 
 @Test func theCursorPositionIsReadFromTheConfig() throws {
-    let config = try Config(yaml: "pill:\n  position: cursor\n  cursor_width: full")
-    #expect(config.pill.position == .cursor && config.pill.cursorWidth == .full)
-    #expect(Config().pill.cursorWidth == .narrow)
+    let config = try Config(yaml: "pill:\n  position: cursor")
+    #expect(config.pill.position == .cursor)
 }

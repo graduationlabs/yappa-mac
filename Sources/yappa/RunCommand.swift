@@ -29,7 +29,7 @@ struct Run: ParsableCommand {
         app.setActivationPolicy(.accessory)
         let speaker = Speaker()
         let pill = PillPanel(
-            position: config.pill.position, palette: config.pill.color, cursorWidth: config.pill.cursorWidth)
+            position: config.pill.position, palette: config.pill.color)
         let stats = config.stats.enabled ? StatsStore() : nil
         let record: @MainActor (StatsEntry) -> Void = { entry in
             do {
