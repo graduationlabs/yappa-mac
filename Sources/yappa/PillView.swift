@@ -90,10 +90,9 @@ private struct PillBody: View, Animatable {
             .frame(width: size.width, height: size.height)
             // The glow arrives with the words. It is not there at all while the pill is closed.
             .overlay(alignment: .bottom) {
-                if frame.wordsOpacity > 0, model.content.message == nil || model.content.isCleaning {
+                if frame.wordsOpacity > 0, model.content.message == nil {
                     GlowView(
-                        palette: palette, level: model.still ? Glow.still : model.level, still: model.still,
-                        quick: model.content.isCleaning
+                        palette: palette, level: model.still ? Glow.still : model.level, still: model.still
                     )
                     .frame(width: frame.width)
                     .opacity(frame.wordsOpacity)

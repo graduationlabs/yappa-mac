@@ -129,13 +129,13 @@ Built so far: the note for C and the "raw" tag, not the shortcut hints.
 
 **Shortcuts.** "C clean", "R review" and "Esc cancel" sit on the line for the first 2 seconds, then fold away so the words get the full width. Pressing C or R shows "Cleanup off" or "Review on" (and the reverse) there for about 1.6 seconds. After that a small "raw" or "review" tag stays for as long as it applies.
 
-**Glow.** A soft gradient drifts along the bottom edge of the pill and breathes in a slow pulse, every 1.8 seconds. It lifts while the user speaks, settles at pauses, quickens during cleanup and is gone when done. There is no waveform.
+**Glow.** A soft gradient drifts along the bottom edge of the pill and breathes in a slow pulse, every 1.8 seconds. It lifts while the user speaks, settles at pauses and is gone once the talking is over and a status shows. There is no waveform.
 
 **States.**
 
 | State | The pill shows |
 | --- | --- |
-| Cleaning up | It shrinks to a spinner and "Cleaning up" ("Cleaning" beside the notch), with the glow quickened, until the next message. |
+| Cleaning up | It shrinks to a spinner and "Cleaning up" ("Cleaning" beside the notch), with no glow, until the next message. |
 | Review | The text, editable, and "Return insert". |
 | Inserted | It shrinks to a green check mark and "Inserted". |
 | No text field | It shrinks to a copy icon and "Copied to clipboard". |
