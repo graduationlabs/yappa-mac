@@ -6,6 +6,12 @@ import YappaCore
 @Observable @MainActor
 final class PillModel {
     var content = PillContent()
+    /// Where this opening is, which for a floating pill can fall back to the bottom.
+    var position = Config.Pill.Position.top
+    /// Floating: whether the pill hangs below it.
+    var below = true
+    /// The width of the pill when it shows words.
+    var fullWidth = PillLayout.width
     /// The size of the notch on the screen the pill is on, or zero.
     var notch = CGSize.zero
     /// How far the pill has opened, from 0 to 1.
@@ -21,10 +27,13 @@ final class PillModel {
 
     static let font = NSFont.systemFont(ofSize: 14)
 
-    /// The notch a pill in this position hangs from, or zero.
-    func hangsFrom(_ position: Config.Pill.Position) -> CGSize {
-        position == .top ? notch : .zero
-    }
+    /// The notch the pill hangs from, or zero.
+    var hangsFrom: CGSize { position == .top ? notch : .zero }
+
+    /// Whether the pill grows down from a fixed top edge.
+    var hangsDown: Bool { position == .top || (position == .floating && below) }
+
+    var textWidth: CGFloat { fullWidth - 2 * PillLayout.padding.side }
 
     /// The width each side of the notch needs for a message: its word, or its icon if that is wider.
     static func side(_ message: PillContent.Message) -> CGFloat {
@@ -34,7 +43,7 @@ final class PillModel {
     /// The room left for the words beside the badge.
     var wordsWidth: CGFloat {
         let badge = content.badge.map { Self.width(of: $0) + 10 }
-        return PillLayout.textWidth - (badge ?? 0)
+        return textWidth - (badge ?? 0)
     }
 
     static let badgeFont = NSFont.systemFont(ofSize: 11, weight: .semibold)
@@ -52,16 +61,15 @@ final class PillModel {
 
 struct PillView: View {
     let model: PillModel
-    let position: Config.Pill.Position
     let palette: Config.Pill.Palette
 
     var body: some View {
         PillBody(
-            model: model, position: position, palette: palette, progress: model.progress,
+            model: model, palette: palette, progress: model.progress,
             height: model.height,
             width: model.width
         )
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: position == .top ? .top : .bottom)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: model.hangsDown ? .top : .bottom)
         // The top pill lies over the menu bar and the notch on purpose.
         .ignoresSafeArea()
     }
@@ -70,7 +78,6 @@ struct PillView: View {
 /// The black pill and its words, at one moment of opening or growing.
 private struct PillBody: View, Animatable {
     let model: PillModel
-    let position: Config.Pill.Position
     let palette: Config.Pill.Palette
     var progress: Double
     var height: CGFloat
@@ -85,7 +92,8 @@ private struct PillBody: View, Animatable {
     private static let dim = Color(red: 0.71, green: 0.71, blue: 0.73)
 
     var body: some View {
-        let notch = model.hangsFrom(position)
+        let position = model.position
+        let notch = model.hangsFrom
         let frame = PillMotion.frame(position, at: progress, body: height, notch: notch, width: width)
         let size = CGSize(width: frame.width + 2 * PillLayout.flare, height: frame.height)
         let shape = PillShape(position: position)
@@ -104,8 +112,8 @@ private struct PillBody: View, Animatable {
                 }
             }
             // The words keep their place and size while the pill moves around them.
-            .overlay(alignment: position == .top ? .top : .bottom) {
-                ZStack(alignment: position == .top ? .top : .bottom) {
+            .overlay(alignment: model.hangsDown ? .top : .bottom) {
+                ZStack(alignment: model.hangsDown ? .top : .bottom) {
                     if let message = model.content.message, notch.width > 0 {
                         NotchMessageView(message: message, notch: notch)
                             .transition(fade)
@@ -125,8 +133,8 @@ private struct PillBody: View, Animatable {
 
     private func placed(_ content: some View, below notch: CGSize) -> some View {
         content
-            .padding(.top, position == .top ? PillLayout.padding.top + notch.height : 0)
-            .padding(.bottom, position == .bottom ? PillLayout.padding.bottom : 0)
+            .padding(.top, model.hangsDown ? PillLayout.padding.top + notch.height : 0)
+            .padding(.bottom, model.hangsDown ? 0 : PillLayout.padding.bottom)
     }
 
     /// What was there leaves before the new arrives. With Reduce Motion it changes at once.
@@ -167,7 +175,7 @@ private struct PillBody: View, Animatable {
         }
         // New words appear at once; only the pill's size is animated.
         .transaction { $0.animation = nil }
-        .frame(width: PillLayout.textWidth, alignment: .leading)
+        .frame(width: model.textWidth, alignment: .leading)
         .overlay(alignment: .topTrailing) {
             if let badge = model.content.badge {
                 BadgeView(badge: badge).frame(height: PillLayout.lineHeight)
@@ -269,7 +277,7 @@ struct PillShape: Shape {
         let body = rect.insetBy(dx: PillLayout.flare, dy: 0)
         // A pill that is only a line has no room for its full corners.
         let radius = min(PillLayout.radius, rect.height / 2)
-        if position == .bottom {
+        if position != .top {
             return Path(roundedRect: body, cornerRadius: radius)
         }
         let flare = min(PillLayout.flare, rect.height - radius)

@@ -61,7 +61,7 @@ public struct Config: Codable, Equatable, Sendable {
     }
 
     public struct Pill: Codable, Equatable, Sendable {
-        public enum Position: String, Choice { case top, bottom }
+        public enum Position: String, Choice { case top, bottom, floating }
         /// The colours of the glow.
         public enum Palette: String, Choice {
             case glBlue = "gl-blue"

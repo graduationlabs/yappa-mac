@@ -20,6 +20,39 @@ public enum PillLayout {
 
     public static var textWidth: CGFloat { width - 2 * padding.side }
 
+    /// Narrower than elsewhere, to cover less of what is being written.
+    public static let floatingWidth: CGFloat = 340
+    /// Between the text cursor and a floating pill.
+    public static let cursorGap: CGFloat = 8
+
+    /// Where a pill beside the cursor goes.
+    public struct Beside: Equatable, Sendable {
+        public var window: CGRect
+        /// Under the cursor, growing downwards. Otherwise above it, growing upwards.
+        public var below: Bool
+    }
+
+    /// Beside the text cursor. Nil when the app does not say where that is, or says somewhere off every
+    /// screen. `screens` holds each display's whole frame and its usable part.
+    public static func beside(
+        caret: CGRect?, screens: [(frame: CGRect, visible: CGRect)], width: CGFloat
+    ) -> Beside? {
+        guard let anchor = caret,
+            let screen = screens.first(where: { $0.frame.contains(CGPoint(x: anchor.minX, y: anchor.midY)) })
+        else { return nil }
+        let size = CGSize(width: width + 2 * (flare + slack), height: height(lines: PillContent.maxLines))
+        let visible = screen.visible
+        // Below, unless the longest dictation would not fit there.
+        let below = anchor.minY - cursorGap - size.height >= visible.minY
+        let y = below ? anchor.minY - cursorGap - size.height : anchor.maxY + cursorGap
+        // The pill starts a little left of the cursor and never leaves the screen.
+        let left = min(max(anchor.minX - padding.side, visible.minX), visible.maxX - width)
+        return Beside(
+            window: CGRect(
+                origin: CGPoint(x: (left - flare - slack).rounded(), y: y.rounded()), size: size),
+            below: below)
+    }
+
     public static func height(lines: Int) -> CGFloat {
         CGFloat(min(max(lines, 1), PillContent.maxLines)) * lineHeight + padding.top + padding.bottom
     }
@@ -44,7 +77,7 @@ public enum PillLayout {
         let y =
             switch position {
             case .top: screen.maxY - size.height
-            case .bottom: visible.minY + margin
+            case .bottom, .floating: visible.minY + margin
             }
         return CGRect(origin: CGPoint(x: (screen.midX - size.width / 2).rounded(), y: y), size: size)
     }

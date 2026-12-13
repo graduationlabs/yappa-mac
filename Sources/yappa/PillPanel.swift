@@ -16,6 +16,7 @@ final class PillPanel {
     let window: NSPanel
     private let model = PillModel()
     private let position: Config.Pill.Position
+    private let caret: @MainActor () -> CGRect?
     /// Counts openings and closings, so that an old closing never hides a newer pill.
     private var moves = 0
     /// Count dictations shown and cleanup switches, so that an old note never changes a newer one.
@@ -28,9 +29,12 @@ final class PillPanel {
     /// `reduceMotion` is asked each time, so that a change in System Settings applies at once.
     init(
         position: Config.Pill.Position, palette: Config.Pill.Palette = Config().pill.color,
-        reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+        reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
+        caret: @escaping @MainActor () -> CGRect? = caretRect
     ) {
         self.position = position
+        self.caret = caret
+        model.position = position
         self.reduceMotion = reduceMotion
         window = Window(
             contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
@@ -43,7 +47,7 @@ final class PillPanel {
         window.ignoresMouseEvents = true
         window.hidesOnDeactivate = false
         window.animationBehavior = .none
-        let view = NSHostingView(rootView: PillView(model: model, position: position, palette: palette))
+        let view = NSHostingView(rootView: PillView(model: model, palette: palette))
         view.sizingOptions = []
         window.contentView = view
         // Draws the closed pill once, so that the first opening has something to move from.
@@ -98,6 +102,17 @@ final class PillPanel {
         let wasOpen = model.content.isOpen
         model.notch = notch(of: screen)
         model.still = reduceMotion()
+        // Asked at each opening, and then the pill stays where it is.
+        var beside: PillLayout.Beside?
+        if position == .floating {
+            beside = PillLayout.beside(
+                caret: caret(), screens: NSScreen.screens.map { ($0.frame, $0.visibleFrame) },
+                width: PillLayout.floatingWidth)
+            model.position = beside == nil ? .bottom : .floating
+            // At the bottom it is the bottom pill in every way.
+            model.fullWidth = beside == nil ? PillLayout.width : PillLayout.floatingWidth
+            model.below = beside?.below ?? false
+        }
         model.level = Glow.still
         // A pill that is already there glides to its new shape. A new one has it before it shows.
         withAnimation(wasOpen ? motion(.easeOut(duration: 0.2)) : nil) {
@@ -106,8 +121,10 @@ final class PillPanel {
             fit(message)
         }
         window.setFrame(
-            PillLayout.window(
-                position, screen: screen.frame, visible: screen.visibleFrame, notch: model.notch.height),
+            beside?.window
+                ?? PillLayout.window(
+                    model.position, screen: screen.frame, visible: screen.visibleFrame,
+                    notch: model.notch.height),
             display: true)
         window.orderFrontRegardless()
         withAnimation(motion(.linear(duration: PillMotion.duration))) { model.progress = 1 }
@@ -117,10 +134,10 @@ final class PillPanel {
     private func fit(_ message: PillContent.Message?) {
         let size =
             message.map {
-                PillLayout.size(of: $0, notch: model.hangsFrom(position), side: PillModel.side($0))
+                PillLayout.size(of: $0, notch: model.hangsFrom, side: PillModel.side($0))
             }
-            ?? CGSize(width: PillLayout.width, height: PillLayout.height(lines: 1))
-        model.width = size.width
+            ?? CGSize(width: model.fullWidth, height: PillLayout.height(lines: 1))
+        model.width = min(size.width, max(model.fullWidth, model.hangsFrom.width > 0 ? size.width : 0))
         model.height = size.height
     }
 
