@@ -13,14 +13,32 @@ Status: agreed. The open points at the end are decided as we build.
 
 ## Setup (`yapper setup`)
 
+Setup is a guided, interactive walk through the settings, one question at a time. Choices are picked from a list, with the current or default one preselected, so Return keeps it.
+
 1. Grant microphone and Accessibility permissions.
 2. Pick a speech model, which is then downloaded.
 3. Turn cleanup on or off. If on, pick the model: S1-mini (recommended, downloaded) or Apple's (built into macOS).
 4. Press the shortcut to use.
 5. Pick the recording mode.
 6. Turn review on or off.
-7. Enter your typing speed, used to estimate time saved. Press Return to accept the default of 52 words per minute.
-8. Yapper starts and is set to start at login.
+7. Pick where the pill opens: top or bottom.
+8. Pick the pill's color. Each name is shown with a swatch of its color.
+9. Enter your typing speed, used to estimate time saved. Press Return to accept the default of 52 words per minute.
+10. Yapper starts and is set to start at login.
+
+Each part can also be changed on its own, with the same questions:
+
+| Command | Changes |
+| --- | --- |
+| `yapper setup shortcut` | Shortcut and recording mode |
+| `yapper setup speech` | Speech model |
+| `yapper setup cleanup` | Cleanup on or off, and its model |
+| `yapper setup review` | Review on or off |
+| `yapper setup position` | Where the pill opens |
+| `yapper setup colors` | The pill's color |
+| `yapper setup typing` | Typing speed |
+
+A section command changes only its own settings, and the running service picks them up at once.
 
 ## Shortcut
 
@@ -38,12 +56,12 @@ The silence timeout defaults to 7 seconds and restarts whenever speech is heard.
 
 ## Dictation
 
-1. Click into a text field and press the shortcut. A sound plays and the pill appears at the bottom.
+1. Click into a text field and press the shortcut. A sound plays and [the pill](#pill) opens.
 2. Talk. The text shows live in the pill, which does not take the cursor away from the field.
 3. Stop by releasing, pressing again or staying silent.
 4. Cleanup runs, if on (see [Cleanup](#cleanup)).
 5. With review off (default), the text is inserted. With review on, edit it in the pill and press Return.
-6. A sound plays and the pill disappears.
+6. A sound plays, and the pill confirms and closes.
 
 While recording:
 
@@ -51,8 +69,9 @@ While recording:
 | --- | --- |
 | Esc | Cancel. |
 | C | Cleanup on or off. |
+| R | Review on or off. |
 
-The C key can be changed in the config.
+The C and R keys can be changed in the config.
 
 | Problem | Result |
 | --- | --- |
@@ -64,6 +83,47 @@ The C key can be changed in the config.
 | Very short press in `hold` mode | Ignored. In `tap` and `auto`, a short press starts recording. |
 
 After inserting, the previous clipboard contents are restored.
+
+## Pill
+
+The pill is a small black panel over other apps. It shows what is being said and never takes the cursor away from the field.
+
+**Position.** The user picks one of two:
+
+| Position | Where | How it opens |
+| --- | --- | --- |
+| `top` | From the notch, or from the top edge on a Mac without one. | Grows out of the notch and stays attached. |
+| `bottom` (default) | Above the bottom edge of the screen. | Opens from a line. |
+
+It closes the same way in reverse. Opening takes about 0.4 seconds.
+
+**Shape.** 520 points wide, with corners of 12 points to match the notch, and 14 point text in lines of 21.
+
+**Words.** "Listening" until the first word. The pill grows as the user speaks, down from the top or up from the bottom, to at most four lines. After that the oldest words move up and fade out.
+
+**Shortcuts.** "C clean", "R review" and "Esc cancel" sit on the line for the first 2 seconds, then fold away so the words get the full width. Pressing C or R shows "Cleanup off" or "Review on" (and the reverse) there for about 1.6 seconds. After that a small "raw" or "review" tag stays for as long as it applies.
+
+**Glow.** A soft gradient drifts along the bottom edge of the pill. It lifts while the user speaks, settles at pauses, quickens during cleanup and is gone when done. There is no waveform.
+
+**States.**
+
+| State | The pill shows |
+| --- | --- |
+| Cleaning up | A spinner and the words, dimmed, at the same size. |
+| Review | The text, editable, and "Return insert". |
+| Inserted | It shrinks to a check mark and "Inserted". |
+| No text field | It shrinks to a copy icon and "Copied to clipboard". |
+| Cleanup failed | It shrinks to a warning mark and "Inserted without cleanup". |
+| Password field | A lock and "Password field. Dictation is off here." |
+
+**Colors.** Four to pick from, and no others. Strength is how opaque the glow is at its strongest.
+
+| Name | Setting | Gradient | Strength |
+| --- | --- | --- | --- |
+| gl blue (default), after [Graduation Labs](https://graduationlabs.co) | `gl-blue` | `#3B5998` to `#5C7FD6` | 0.60 |
+| pastel blue | `pastel-blue` | `#9DB5F2` to `#6F92E6` | 0.50 |
+| pastel ochre | `pastel-ochre` | `#F2DFB4` to `#E6C68C` | 0.35 |
+| pastel sienna | `pastel-sienna` | `#F2C6B2` to `#E2A88F` | 0.40 |
 
 ## Models
 
@@ -225,6 +285,7 @@ shortcut:
   mode: auto            # hold | tap | auto
   silence_timeout: 7    # seconds, 0 = off
   cleanup_key: c        # while recording
+  review_key: r         # while recording
 
 speech:
   model: parakeet       # parakeet | apple
@@ -234,6 +295,10 @@ cleanup:
   model: s1-mini        # s1-mini | apple
 
 review: false
+
+pill:
+  position: bottom      # top | bottom
+  color: gl-blue        # gl-blue | pastel-blue | pastel-ochre | pastel-sienna
 
 history:
   enabled: false
@@ -246,7 +311,7 @@ stats:
 
 ## Commands
 
-`setup`, `start`, `stop`, `status`, `doctor` (checks permissions, models and shortcut clashes), `disable` (stops Yapper and does not start it at login), `history`, `stats`, `words`, `about`, `notices`, and a command to change the shortcut.
+`setup` (and its [section commands](#setup-yapper-setup)), `start`, `stop`, `status`, `doctor` (checks permissions, models and shortcut clashes), `disable` (stops Yapper and does not start it at login), `history`, `stats`, `words`, `about` and `notices`.
 
 ## Later
 
@@ -262,6 +327,5 @@ stats:
 
 ## Still to decide
 
-- The pill's design.
 - The start and finish sounds: low-pitched, soft and calm.
 - Signing: the Graduation Labs certificate and how to set it up.
