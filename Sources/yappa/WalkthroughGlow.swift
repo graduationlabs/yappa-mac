@@ -1,42 +1,20 @@
 import SwiftUI
 import YappaCore
 
-/// The pill's colours, rising from the bottom of the walkthrough. It is one even wash, which fades to nothing
-/// inside the window. The whole of it swells and settles, while its colours drift sideways.
+/// The pill's colours, filling up from the bottom of the walkthrough once, like a sunrise, as the welcome
+/// sound plays. Then it stays still. It fades to nothing inside the window, so that there is never an edge.
 struct WalkthroughGlow: View {
     let palette: Config.Pill.Palette
+    @State private var risen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Seconds for one pulse.
-    private static let pulse = 3.6
+    /// How long the welcome sound lasts.
+    private static let sunrise = 1.5
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { timeline in
-            let time = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
-            Wash(
-                palette: palette,
-                breath: reduceMotion ? 0.5 : (1 - cos(2 * .pi * time / Self.pulse)) / 2,
-                drift: (time / 14).truncatingRemainder(dividingBy: 1))
-        }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
-    }
-
-    /// One moment of it: `breath` from 0, at its lowest, to 1.
-    struct Wash: View {
-        let palette: Config.Pill.Palette
-        let breath: Double
-        let drift: Double
-
-        var body: some View {
-            let first = Color(hex: palette.gradient.0)
-            let second = Color(hex: palette.gradient.1)
-            // Two widths of colour sliding by one, so that the loop has no jump.
-            LinearGradient(
-                colors: [first, second, first, second, first],
-                startPoint: UnitPoint(x: drift * 2 - 2, y: 0.5), endPoint: UnitPoint(x: drift * 2 + 2, y: 0.5)
-            )
+        let first = Color(hex: palette.gradient.0)
+        let second = Color(hex: palette.gradient.1)
+        LinearGradient(colors: [first, second, first], startPoint: .leading, endPoint: .trailing)
             .mask {
                 LinearGradient(
                     stops: [
@@ -48,9 +26,16 @@ struct WalkthroughGlow: View {
                         .init(color: .black, location: 1),
                     ], startPoint: .top, endPoint: .bottom
                 )
-                .scaleEffect(y: 0.7 + 0.3 * breath, anchor: .bottom)
+                .scaleEffect(y: risen || reduceMotion ? 1 : 0.05, anchor: .bottom)
             }
-            .opacity(palette.strength * (0.28 + 0.42 * breath))
-        }
+            .opacity(risen || reduceMotion ? palette.strength * 0.65 : 0)
+            .onAppear {
+                withAnimation(.easeOut(duration: Self.sunrise)) { risen = true }
+            }
+            // So that it rises again when the walkthrough is shown again.
+            .onDisappear { risen = false }
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
     }
 }

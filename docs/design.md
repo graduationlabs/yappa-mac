@@ -130,7 +130,7 @@ A password field is one macOS marks as secure, or one it says nothing about whil
 | Finish | Recording stops: the shortcut is released or pressed again, silence or Esc. It says the microphone is off, however long the words then take. Also after pasting the last dictation again, where nothing was recorded. |
 | Alert | Dictating or pasting is tried in a password field, or cleanup fails. |
 
-The first run walkthrough opens with a welcome sound: the start sound's note, about 1.5 seconds, faded in. `sounds: false` turns it off too.
+The first run walkthrough opens with a welcome sound: the start sound's note, about 1.5 seconds, faded in, while the pill's colours fill up from the bottom of the window once, like a sunrise. `sounds: false` turns it off too.
 
 Other failures are silent, and so is a press of the shortcut that turns out to be typing. `sounds: false` turns every sound off.
 
