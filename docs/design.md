@@ -14,14 +14,14 @@ Status: agreed. The open points at the end are decided as we build.
 
 ## App
 
-Status: agreed from mockups. The bundle and the menu are built; the walkthrough and settings are not, and until they are the menu has "Open Config File" in place of Settings and macOS's own About panel.
+Status: agreed from mockups. The bundle and the menu are built, and a first settings window with the everyday switches. The walkthrough and the settings tabs are not, and until they are About is macOS's own panel.
 
 - **Native components only.** SwiftUI's own menu panel, sidebar, switches, pickers and buttons, with the system's Liquid Glass, unrestyled, and no new UI dependency. Only the pill, the walkthrough's glow, the pill previews and the highlight of the menu panel's rows are drawn by Yappa.
 - **Menu bar only:** no Dock icon and no main window.
 - **Dark by default.** Settings offers Dark, Light or System.
 - The config file stays the source of truth: the app, the command line and editing it by hand all work on it.
 
-**Menu.** A panel like the system's own menu bar items, such as Focus: whether Yappa is ready, with a green, yellow or orange dot, and which key to press; paste last dictation; Settings, About and Quit; and a small Graduation Labs bear, centered at the foot. It has no switches: settings belong in the settings window.
+**Menu.** A panel like the system's own menu bar items, such as Focus: whether Yappa is ready, with a green, yellow or orange dot, and which key to press; paste last dictation, with its shortcut; the everyday settings, to read only, above a prominent Open Settings button; About and Quit; and a small Graduation Labs bear, centered at the foot. It has no switches: settings are changed in the settings window.
 
 **Walkthrough,** at first run, in five steps with the step dots at the top and the pill's pulsing glow along the bottom. The start sound plays as it opens.
 

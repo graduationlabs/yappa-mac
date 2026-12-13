@@ -47,3 +47,8 @@ private func withMenu(_ body: (MenuModel, URL, () -> [Config]) throws -> Void) t
         #expect(kept == "review: maybe")
     }
 }
+
+@MainActor @Test func aShortcutIsWrittenAsMacOSWritesIt() {
+    #expect(MenuContent.symbols(for: "control+command+v") == "⌃⌘V")
+    #expect(MenuContent.symbols(for: "command+shift+space") == "⇧⌘Space")
+}

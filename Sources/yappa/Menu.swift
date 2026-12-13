@@ -83,6 +83,9 @@ struct MenuApp: App {
             if let model = MenuModel.shared { MenuContent(model: model) }
         }
         .menuBarExtraStyle(.window)
+        Settings {
+            if let model = MenuModel.shared { SettingsView(model: model) }
+        }
     }
 }
 
@@ -90,6 +93,7 @@ struct MenuContent: View {
     let model: MenuModel
     var bear = Self.bundledBear
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openSettings) private var openSettings
 
     private static let website = URL(string: "https://graduationlabs.co")!
 
@@ -97,15 +101,16 @@ struct MenuContent: View {
         VStack(alignment: .leading, spacing: 0) {
             header
             separator
-            row("Paste Last Dictation") {
+            row("Paste Last Dictation", keys: Self.symbols(for: model.config.shortcut.pasteLastKey)) {
                 // Once the panel is gone, so that the text goes to the app underneath.
                 Task {
                     try? await Task.sleep(for: .milliseconds(200))
                     model.pasteLast()
                 }
             }
-            // The settings window is still to come.
-            row("Open Config File…", action: openConfig)
+            separator
+            settings
+            separator
             row("About Yappa", action: about)
             row("Quit Yappa", action: quit)
             if let bear {
@@ -141,14 +146,52 @@ struct MenuContent: View {
         .padding(.vertical, 4)
     }
 
+    /// What is on at the moment, to read, and the way to change it.
+    private var settings: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Settings").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            value("Cleanup", model.config.cleanup.enabled ? "On" : "Off")
+            value("Review Before Inserting", model.config.review ? "On" : "Off")
+            value("Numbers as Digits", model.config.numbers ? "On" : "Off")
+            value("Pill Position", model.config.pill.position.rawValue.capitalized)
+            Button {
+                dismiss()
+                // Without this the window opens behind the app in front.
+                NSApp.activate()
+                openSettings()
+            } label: {
+                Label("Open Settings…", systemImage: "gearshape").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .padding(.top, 6)
+        }
+        .padding(.horizontal, 14)
+    }
+
+    private func value(_ name: String, _ value: String) -> some View {
+        HStack {
+            Text(name)
+            Spacer()
+            Text(value).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     private var separator: some View {
         Divider().padding(.horizontal, 14).padding(.vertical, 5)
     }
 
-    private func row(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(title) {
+    private func row(_ title: String, keys: String = "", action: @escaping () -> Void) -> some View {
+        Button {
             dismiss()
             action()
+        } label: {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(keys).foregroundStyle(.secondary)
+            }
         }
         .buttonStyle(MenuRowStyle())
     }
@@ -159,21 +202,24 @@ struct MenuContent: View {
             .joined(separator: " ")
     }
 
+    /// "control+command+v" as macOS writes it in menus: "⌃⌘V".
+    static func symbols(for combo: String) -> String {
+        let parts = combo.lowercased().split(separator: "+").map(String.init)
+        let modifiers = [("control", "⌃"), ("option", "⌥"), ("shift", "⇧"), ("command", "⌘")]
+        let held = modifiers.filter { name, _ in parts.contains { $0.hasSuffix(name) } }.map(\.1)
+        let keys = parts.filter { part in !modifiers.contains { name, _ in part.hasSuffix(name) } }
+        return (held + keys.map(\.capitalized)).joined()
+    }
+
     /// Graduation Labs' bear, to be drawn in one of the panel's own colors.
     private static let bundledBear: NSImage? = {
         guard let url = Bundle.main.url(forResource: "bear-white", withExtension: "svg"),
             let image = NSImage(contentsOf: url)
         else { return nil }
         image.isTemplate = true
-        image.size = NSSize(width: 32, height: 27)
+        image.size = NSSize(width: 22, height: 19)
         return image
     }()
-
-    private func openConfig() {
-        let file = Config.defaultFile
-        if !FileManager.default.fileExists(atPath: file.path) { try? model.config.save() }
-        NSWorkspace.shared.open(file)
-    }
 
     private func about() {
         let credits = NSMutableAttributedString(string: "graduationlabs.co")

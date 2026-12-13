@@ -6,7 +6,7 @@ Local-first speech-to-text for macOS.
 
 ## The menu bar app
 
-`make build` puts Yappa into `.build/Yappa.app`. `make br ARGS=start` builds it and runs it in the background, also after a restart; opening the app does the same. Its menu bar icon shows whether it is ready, pastes the last dictation, opens the config file and quits. Edits to the file apply without a restart, except for the speech model. macOS asks for the microphone and Accessibility permissions the first time.
+`make build` puts Yappa into `.build/Yappa.app`. `make br ARGS=start` builds it and runs it in the background, also after a restart; opening the app does the same. Its menu bar icon shows whether it is ready, pastes the last dictation, shows the everyday settings, opens the settings window and quits. Edits to the file apply without a restart, except for the speech model. macOS asks for the microphone and Accessibility permissions the first time.
 
 ## Doctor
 
