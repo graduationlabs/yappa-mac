@@ -137,7 +137,7 @@ final class Dictation {
         if inserter.target() == .password {
             router.reset()
             pill.say(.password)
-            play(.refused)
+            play(.alert)
             log("password field, not recording")
             return
         }
@@ -259,7 +259,7 @@ final class Dictation {
     private func pasteLast() {
         if inserter.target() == .password {
             pill.say(.password)
-            play(.refused)
+            play(.alert)
             log("password field, not pasting")
             return
         }
@@ -284,7 +284,7 @@ final class Dictation {
             guard latest === session else { return }
             // Where the words are matters more than how they read.
             pill.say(!inserted ? .copied : cleanupFailed ? .cleanupFailed : .inserted)
-            if cleanupFailed { play(.refused) } else if let sound { play(sound) }
+            if cleanupFailed { play(.alert) } else if let sound { play(sound) }
         }
     }
 

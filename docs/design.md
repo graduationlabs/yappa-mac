@@ -85,7 +85,7 @@ The C and R keys can be changed in the config.
 | Nothing takes the pasted text | It stays on the clipboard. |
 | Finder, with no text box open | It is copied only: Finder would make a file of a paste. |
 | Cleanup takes too long | As for a failure. The time limit is set when cleanup is built. |
-| Password field | Dictation is refused, with a warning and its own sound. |
+| Password field | Dictation is refused, with a warning and the alert sound. |
 | Very short press in `hold` mode | Ignored. In `tap` and `auto`, a short press starts recording. |
 
 Text is inserted by pasting it. Yappa hands the text over only when something asks for it, so it knows whether the paste was taken. If it was, the previous clipboard contents are restored, unless something newer was copied meanwhile. If nothing asks within a second, the text stays on the clipboard. The pasted text is marked so that clipboard managers do not keep it. Many apps do not say where the cursor is, so this is also how Yappa decides what happened there; a read is good evidence, not proof, that the text arrived.
@@ -100,7 +100,7 @@ A password field is one macOS marks as secure, or one it says nothing about whil
 | --- | --- |
 | Start | Recording starts. |
 | Finish | Recording stops: the shortcut is released or pressed again, silence or Esc. It says the microphone is off, however long the words then take. Also after pasting the last dictation again, where nothing was recorded. |
-| Refusal | Dictating or pasting is tried in a password field, or cleanup fails. |
+| Alert | Dictating or pasting is tried in a password field, or cleanup fails. |
 
 Other failures are silent, and so is a press of the shortcut that turns out to be typing. `sounds: false` turns all three off.
 

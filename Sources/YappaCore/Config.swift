@@ -99,7 +99,7 @@ public struct Config: Codable, Equatable, Sendable {
     public var speech = Speech()
     public var cleanup = Cleanup()
     public var review = false
-    /// The start, finish and refusal sounds.
+    /// The start, finish and alert sounds.
     public var sounds = true
     /// Spoken numbers written as digits, in the languages `Numbers.languages` names.
     public var numbers = true

@@ -3,7 +3,7 @@ import Foundation
 /// Yappa's three sounds: soft, low swells that fade to silence. They are made here from a few numbers, so
 /// that no audio files have to ship.
 public enum Sound: CaseIterable, Sendable {
-    case start, finish, refused
+    case start, finish, alert
 
     public static let rate = 48_000
     /// The loudest sample, as a share of full scale.
@@ -22,7 +22,7 @@ public enum Sound: CaseIterable, Sendable {
         return switch self {
         case .start: (196.0, 330, 110, 2.0, 240, airy)
         case .finish: (261.63, 420, 90, 2.5, 260, airy)
-        case .refused: (155.56, 380, 80, 2.0, 240, beating)
+        case .alert: (155.56, 380, 80, 2.0, 240, beating)
         }
     }
 
