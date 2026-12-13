@@ -156,6 +156,12 @@ struct SettingsView: View {
 
     private var about: some View {
         Section("About") {
+            LabeledContent("Name") {
+                // Text that happens to open something, and does not look it.
+                Text("Yappa").onTapGesture {
+                    if let url = URL(string: YappaCore.About.easterEgg) { NSWorkspace.shared.open(url) }
+                }
+            }
             LabeledContent("Version", value: Version.current)
             LabeledContent("License", value: "MIT")
             LabeledContent("Source") {

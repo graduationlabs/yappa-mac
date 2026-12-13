@@ -150,6 +150,8 @@ struct MenuApp: App {
         .restorationBehavior(.disabled)
         .commands {
             CommandGroup(replacing: .appSettings) { SettingsCommand() }
+            // Settings has the About section, so macOS's own panel is not offered.
+            CommandGroup(replacing: .appInfo) {}
         }
         Window("Welcome to Yappa", id: WalkthroughView.window) {
             if let model = MenuModel.shared { WalkthroughView(model: model) }
@@ -220,7 +222,6 @@ struct MenuContent: View {
             separator
             settings
             separator
-            row("About", action: about)
             row("Quit", action: quit)
             if let mark {
                 separator
@@ -334,16 +335,6 @@ struct MenuContent: View {
         image.size = NSSize(width: 108, height: 20)
         return image
     }()
-
-    private func about() {
-        let credits = NSMutableAttributedString(string: "graduationlabs.co")
-        credits.addAttribute(
-            .link, value: Self.website, range: NSRange(location: 0, length: credits.length))
-        NSApp.activate()
-        NSApp.orderFrontStandardAboutPanel(options: [
-            .applicationName: "Yappa", .applicationVersion: Version.current, .credits: credits,
-        ])
-    }
 
     private func quit() {
         // Unloads the service, so that launchd does not keep waiting for it.

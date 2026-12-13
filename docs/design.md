@@ -14,14 +14,14 @@ Status: agreed. The open points at the end are decided as we build.
 
 ## App
 
-Status: agreed from mockups. The bundle, the menu, the settings page and the walkthrough are built. Not built: adding names by selection and from review edits; the menu's About still opens macOS's own panel.
+Status: agreed from mockups. The bundle, the menu, the settings page and the walkthrough are built. Not built: adding names by selection and from review edits.
 
 - **Native components only.** SwiftUI's own menu panel, forms, switches, pickers and buttons, with the system's Liquid Glass, unrestyled, and no new UI dependency. Only the pill, the walkthrough's glow, the pill previews, its color swatches and the highlight of the menu panel's rows are drawn by Yappa.
 - **Menu bar only:** no Dock icon and no main window. While the settings window or the walkthrough is open the icon is in the Dock; closing it removes the icon. Settings can be resized and maximized; the walkthrough keeps one size. Neither goes full screen.
 - **Always dark.** There is no appearance setting.
 - The config file stays the source of truth: the app, the command line and editing it by hand all work on it.
 
-**Menu.** A panel like the system's own menu bar items, such as Focus: whether Yappa is ready, with a green, yellow or orange dot, and which key to press; paste last dictation, with its shortcut; the everyday settings, to read only, above a prominent Open Settings button; About and Quit; and a small Graduation Labs bear and wordmark, centered at the foot. It has no switches: settings are changed in the settings window.
+**Menu.** A panel like the system's own menu bar items, such as Focus: whether Yappa is ready, with a green, yellow or orange dot, and which key to press; paste last dictation, with its shortcut; the everyday settings, to read only, above a prominent Open Settings button; Quit; and a small Graduation Labs bear and wordmark, centered at the foot. It has no switches: settings are changed in the settings window.
 
 **Walkthrough,** at first run, in five steps with the step dots at the top and the pill's pulsing glow along the bottom. The start sound plays as it opens.
 
@@ -31,7 +31,7 @@ Status: agreed from mockups. The bundle, the menu, the settings page and the wal
 4. Pill position and color, with animated previews of each position in its real shape.
 5. A test dictation, and start at login.
 
-**Settings,** one page of sections, the most often changed first: the pill (position, from moving previews, and color, from swatches), dictation (cleanup, review, numbers), shortcuts, app (start at login, sounds), permissions, checks and about (version, license, source, notices). The checks show one line when they all pass, and only the failures otherwise. Also the speech model, the [name dictionary](#name-dictionary) as one row with its count, opening a sheet with a table of the names, and installing the `yappa` command with the commands to copy. Selectors, switches and buttons are the system's: tabs-style pickers, switches and glass buttons.
+**Settings,** one page of sections, the most often changed first: the pill (position, from moving previews, and color, from swatches), dictation (cleanup, review, numbers), shortcuts, app (start at login, sounds), permissions, checks and about (name, version, license, source, notices). The checks show one line when they all pass, and only the failures otherwise. Also the speech model, the [name dictionary](#name-dictionary) as one row with its count, opening a sheet with a table of the names, and installing the `yappa` command with the commands to copy. Selectors, switches and buttons are the system's: tabs-style pickers, switches and glass buttons.
 
 **Command line.** `yappa` keeps `start`, `stop`, `status`, `doctor`, `stats` and the rest. Stats and history are shown there only, for now.
 
