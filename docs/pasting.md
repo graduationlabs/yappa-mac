@@ -20,7 +20,9 @@ macOS 27.2.1. Each case was run one to three times, with a throwaway browser pro
 
 Confirmed by hand: Finder with no text box open, and VS Code with no text box focused, leave the words on the clipboard.
 
-Not tested: Safari, terminals, chat apps, an empty page in Chrome, and the everyday Zen profile.
+Also confirmed by hand: Control+Command+V works in Messages, in VS Code and its terminal, and in Safari, and a password field in Safari is refused.
+
+Not tested: Safari with no text box, terminals other than VS Code's, other chat apps, an empty page in Chrome, and the everyday Zen profile.
 
 In Chrome, then, a dictation with no text box says "Inserted" and the clipboard is put back.
 
