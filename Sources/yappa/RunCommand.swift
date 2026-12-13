@@ -30,7 +30,7 @@ struct Run: ParsableCommand {
         app.appearance = NSAppearance(named: .darkAqua)
         let speaker = Speaker()
         let pill = PillPanel(
-            position: config.pill.position, palette: config.pill.color)
+            position: config.pill.position, palette: config.pill.color, shortcut: config.shortcut)
         let stats = config.stats.enabled ? StatsStore() : nil
         let record: @MainActor (StatsEntry) -> Void = { entry in
             do {
