@@ -22,7 +22,7 @@ final class PillPanel {
 
     /// `reduceMotion` is asked each time, so that a change in System Settings applies at once.
     init(
-        position: Config.Pill.Position,
+        position: Config.Pill.Position, palette: Config.Pill.Palette = Config().pill.color,
         reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     ) {
         self.position = position
@@ -38,7 +38,7 @@ final class PillPanel {
         window.ignoresMouseEvents = true
         window.hidesOnDeactivate = false
         window.animationBehavior = .none
-        let view = NSHostingView(rootView: PillView(model: model, position: position))
+        let view = NSHostingView(rootView: PillView(model: model, position: position, palette: palette))
         view.sizingOptions = []
         window.contentView = view
         // Draws the closed pill once, so that the first opening has something to move from.
@@ -52,6 +52,8 @@ final class PillPanel {
         model.notch = notch(of: screen)
         model.content.open()
         model.height = PillLayout.height(lines: 1)
+        model.still = reduceMotion()
+        model.level = Glow.still
         window.setFrame(
             PillLayout.window(
                 position, screen: screen.frame, visible: screen.visibleFrame, notch: model.notch.height),
@@ -66,6 +68,12 @@ final class PillPanel {
         if height != model.height {
             withAnimation(motion(.easeOut(duration: 0.15))) { model.height = height }
         }
+    }
+
+    /// Lets the glow follow how loud the voice is.
+    func hear(level: Double) {
+        guard model.content.isOpen, !model.still else { return }
+        model.level = Glow.follow(model.level, toward: level)
     }
 
     /// Closes the way it opened, then takes the window away.

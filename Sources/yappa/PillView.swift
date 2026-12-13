@@ -12,6 +12,10 @@ final class PillModel {
     var progress = 0.0
     /// The height of the words and the room around them.
     var height = PillLayout.height(lines: 1)
+    /// How high the glow is, following the voice.
+    var level = Glow.still
+    /// Whether nothing may move.
+    var still = false
 
     static let font = NSFont.systemFont(ofSize: 14)
 
@@ -25,12 +29,15 @@ final class PillModel {
 struct PillView: View {
     let model: PillModel
     let position: Config.Pill.Position
+    let palette: Config.Pill.Palette
 
     var body: some View {
-        PillBody(model: model, position: position, progress: model.progress, height: model.height)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: position == .top ? .top : .bottom)
-            // The top pill lies over the menu bar and the notch on purpose.
-            .ignoresSafeArea()
+        PillBody(
+            model: model, position: position, palette: palette, progress: model.progress, height: model.height
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: position == .top ? .top : .bottom)
+        // The top pill lies over the menu bar and the notch on purpose.
+        .ignoresSafeArea()
     }
 }
 
@@ -38,6 +45,7 @@ struct PillView: View {
 private struct PillBody: View, Animatable {
     let model: PillModel
     let position: Config.Pill.Position
+    let palette: Config.Pill.Palette
     var progress: Double
     var height: CGFloat
 
@@ -57,6 +65,16 @@ private struct PillBody: View, Animatable {
 
         shape.fill(.black)
             .frame(width: size.width, height: size.height)
+            // The glow arrives with the words. It is not there at all while the pill is closed.
+            .overlay(alignment: .bottom) {
+                if frame.wordsOpacity > 0 {
+                    GlowView(
+                        palette: palette, level: model.still ? Glow.still : model.level, still: model.still
+                    )
+                    .frame(width: frame.width)
+                    .opacity(frame.wordsOpacity)
+                }
+            }
             // The words keep their place and size while the pill moves around them.
             .overlay(alignment: position == .top ? .top : .bottom) {
                 words

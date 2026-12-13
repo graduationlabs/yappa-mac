@@ -27,7 +27,8 @@ struct Run: ParsableCommand {
         // No Dock icon and no menu: the pill is all there is to see.
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
-        let dictation = try Dictation(config: config, pill: PillPanel(position: config.pill.position))
+        let dictation = try Dictation(
+            config: config, pill: PillPanel(position: config.pill.position, palette: config.pill.color))
         // The literal value of kAXTrustedCheckOptionPrompt, which Swift 6 cannot read safely.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         Task {
