@@ -238,7 +238,7 @@ Known misspellings are replaced by Yappa itself, with cleanup on or off. S1-mini
 
 ## About and sign-off
 
-`yappa about` shows the version, license and repository.
+`yappa about` shows the version, license, repository and a link to [Graduation Labs](https://graduationlabs.co).
 
 Every command that displays information ends with this line, including `about`, `notices`, `--help`, `status`, `doctor`, `stats`, `history` and `words list`:
 
@@ -250,7 +250,7 @@ The year is the current one. The wordmark follows [graduationlabs.co](https://gr
 
 ## Notices
 
-`yappa notices` credits everything by others that Yappa ships or downloads, with its author, license and link. `yappa notices --full` prints the license texts, which several of these licenses require to travel with the program.
+`yappa notices` credits everything by others that Yappa ships or downloads, with its author, license and link, and ends with a link to [NOTICES.md](../NOTICES.md). That file has the same list and the license texts, which several of these licenses require to travel with the program.
 
 | What | By | License |
 | --- | --- | --- |
@@ -265,7 +265,7 @@ The year is the current one. The wordmark follows [graduationlabs.co](https://gr
 | [Yams](https://github.com/jpsim/Yams), with [LibYAML](https://github.com/yaml/libyaml) | JP Simard; Kirill Simonov and Ingy döt Net | MIT |
 | [MLX](https://github.com/ml-explore/mlx), [mlx-swift](https://github.com/ml-explore/mlx-swift) and [mlx-swift-lm](https://github.com/ml-explore/mlx-swift-lm), added with cleanup | Apple and ml-explore | MIT |
 
-Apple's speech and cleanup models are part of macOS and need no entry. A new package, model, icon or sound is added here in the same change that brings it in.
+Apple's speech and cleanup models are part of macOS and need no entry. A new package, model, icon or sound is added here, to `NOTICES.md` and to the command in the same change that brings it in.
 
 ## History
 
