@@ -118,3 +118,11 @@ private final class Rig {
     #expect(rig.played.isEmpty)
     #expect(try Config(yaml: "sounds: false").sounds == false)
 }
+
+@Test func theSpeechDetectorWaitsOutTheStartSound() {
+    var window = StartSoundWindow(sounds: true)
+    let piece = [Float](repeating: 0.5, count: 5_000)
+    #expect((0..<4).map { _ in window.after(piece).count } == [0, 0, 3_000, 5_000])
+    var quiet = StartSoundWindow(sounds: false)
+    #expect(quiet.after(piece) == piece, "with sounds off there is nothing to wait for")
+}

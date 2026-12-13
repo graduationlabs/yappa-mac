@@ -115,6 +115,7 @@ final class Dictation {
         play(.start)
         log("microphone on")
         var timer = SilenceTimer(timeout: timeout, start: now)
+        var window = StartSoundWindow(sounds: sounds)
         let previous = work
         work = Task {
             // The one before may still be transcribing; this one's audio waits in the stream.
@@ -131,8 +132,9 @@ final class Dictation {
                 }
                 for await samples in stream {
                     await engine.feed(samples)
+                    let unmasked = window.after(samples)
                     guard let detector, self.session === session else { continue }
-                    if try await detector.hears(samples) {
+                    if try await detector.hears(unmasked) {
                         session.heardSpeech = true
                         timer.speech(at: now)
                     }

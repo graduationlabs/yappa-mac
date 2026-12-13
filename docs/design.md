@@ -101,6 +101,8 @@ A password field is one macOS marks as secure, or one it says nothing about whil
 
 Cancelling, hearing no speech and failures are silent. `sounds: false` turns all three off.
 
+The microphone can pick up the start sound, the speech detector can take it for speech, and the speech model then writes "Mm." for it. So for the first 0.75 seconds of a recording the detector does not listen. The speech model still gets all the audio. The cost: a short word that is over within that time counts as no speech.
+
 ## Pill
 
 The pill is a small black panel over other apps. It shows what is being said and never takes the cursor away from the field.
