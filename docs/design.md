@@ -79,6 +79,7 @@ The C and R keys can be changed in the config.
 | Cleanup fails | The uncleaned text is inserted, with a warning. |
 | No text field | The text is copied to the clipboard. |
 | Nothing takes the pasted text | It stays on the clipboard. |
+| Finder, with no text box open | It is copied only: Finder would make a file of a paste. |
 | Cleanup takes too long | As for a failure. The time limit is set when cleanup is built. |
 | Password field | Dictation is refused, with a warning and its own sound. |
 | Very short press in `hold` mode | Ignored. In `tap` and `auto`, a short press starts recording. |

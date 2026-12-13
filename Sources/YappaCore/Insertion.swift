@@ -9,7 +9,7 @@ public enum InsertionTarget: Equatable, Sendable {
 
     /// Reads what macOS reports about the focused element. Only a certain answer counts: when in doubt the
     /// words are never at risk.
-    public init(role: String?, subrole: String?, editable: Bool, secureInput: Bool) {
+    public init(role: String?, subrole: String?, editable: Bool, secureInput: Bool, app: String? = nil) {
         let textRoles: Set = ["AXTextField", "AXTextArea", "AXComboBox"]
         let buttons: Set = [
             "AXButton", "AXCheckBox", "AXRadioButton", "AXMenuButton", "AXMenuItem", "AXImage", "AXSlider",
@@ -22,7 +22,8 @@ public enum InsertionTarget: Equatable, Sendable {
             // Secure input is on and nothing says this is an ordinary field. Some apps leave it on all the
             // time, which is why it is not enough by itself.
             self = .password
-        } else if let role, buttons.contains(role) {
+        } else if app == "com.apple.finder" || role.map(buttons.contains) == true {
+            // Finder takes a paste without a text box too, and makes a file of it.
             self = .noTextField
         } else {
             self = .unknown

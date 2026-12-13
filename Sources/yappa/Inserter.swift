@@ -138,7 +138,8 @@ func focusedTarget() -> InsertionTarget {
     return InsertionTarget(
         role: text(kAXRoleAttribute), subrole: text(kAXSubroleAttribute),
         editable: settable(kAXValueAttribute) || settable(kAXSelectedTextAttribute),
-        secureInput: IsSecureEventInputEnabled())
+        secureInput: IsSecureEventInputEnabled(),
+        app: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
 }
 
 /// Presses Command-V.

@@ -61,6 +61,19 @@ private final class Desk {
     var held: String? { pasteboard.string(forType: .string) }
 }
 
+@Test(arguments: ["AXList", "AXScrollArea", "AXGroup", nil])
+func inFinderNothingIsPastedWithoutATextBox(role: String?) {
+    let target = InsertionTarget(
+        role: role, subrole: nil, editable: false, secureInput: false, app: "com.apple.finder")
+    #expect(target == .noTextField)
+}
+
+@Test func finderTextBoxesStillTakeWords() {
+    let renaming = InsertionTarget(
+        role: "AXTextField", subrole: nil, editable: true, secureInput: false, app: "com.apple.finder")
+    #expect(renaming == .textField)
+}
+
 @MainActor @Test(arguments: [InsertionTarget.textField, .unknown])
 func whenTheWordsAreReadTheClipboardIsPutBack(target: InsertionTarget) async {
     let desk = Desk()
