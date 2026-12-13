@@ -219,6 +219,7 @@ Spoken numbers are written as digits: "twenty five" as "25", "two hundred dollar
 - **Which language:** the speech model does not say, so it is worked out for each sentence with macOS's `NLLanguageRecognizer`. A sentence is only touched when that is at least 80% sure, so some very short ones stay as said.
 - **What stays words:** a number up to twelve on its own, "first" and other one-word ordinals, and units other than percent ("ten minutes").
 - **Punctuation** is kept exactly: only the words between the marks are converted.
+- **Email and web addresses** are not converted: "test at example dot com" stays as said. The rules for them also turned "there at six" into "there@six".
 - **Known faults:** "version two point one point three" becomes "2.1 .3", Spanish "20 por ciento" becomes "20 por 100", and a number inside a name is converted too.
 
 It uses [text-processing-rs](https://github.com/FluidInference/text-processing-rs) with rules from NVIDIA's NeMo, cut down because the full set changed too much that was not a number ([what differs, and how to rebuild it](../numbers/README.md)). The library is downloaded from a release of this repository when Yappa is built, not by the app.
