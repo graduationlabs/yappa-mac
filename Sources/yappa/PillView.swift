@@ -190,7 +190,7 @@ private struct BadgeView: View {
 
     private var color: Color {
         switch badge {
-        case .cleanupOn: Color(red: 0.54, green: 0.71, blue: 1)
+        case .cleanupOn: Color(red: 0.66, green: 0.89, blue: 0.70)
         case .cleanupOff: Color(red: 1, green: 0.78, blue: 0.4)
         }
     }

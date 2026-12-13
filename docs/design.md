@@ -127,7 +127,7 @@ With Reduce Motion on in macOS, nothing moves: the pill appears, grows and disap
 
 Built so far: the badge for C, not the shortcut hints.
 
-**Shortcuts.** "C clean", "R review" and "Esc cancel" sit on the line for the first 2 seconds, then fold away so the words get the full width. Pressing C or R puts a filled badge at the end of the first line. "Cleanup off" (amber) and "Review on" stay for as long as they apply; "Cleanup on" (blue) and "Review off" go after about 1.5 seconds.
+**Shortcuts.** "C clean", "R review" and "Esc cancel" sit on the line for the first 2 seconds, then fold away so the words get the full width. Pressing C or R puts a filled badge at the end of the first line. "Cleanup on" is pastel green and "Cleanup off" amber, and both go after about 1.5 seconds.
 
 **Glow.** A soft gradient drifts along the bottom edge of the pill and breathes in a slow pulse, every 1.8 seconds. It lifts while the user speaks, settles at pauses and is gone once the talking is over and a status shows. There is no waveform.
 
