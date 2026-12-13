@@ -18,6 +18,7 @@ import YappaCore
     #expect(config.cleanup.style == .polished)
     #expect(!config.review)
     #expect(config.pill.position == .top)
+    #expect(config.pill.color == .glBlue)
     #expect(!config.history.enabled)
     #expect(config.history.keepDays == 30)
     #expect(config.stats.enabled)
@@ -38,6 +39,7 @@ import YappaCore
     ("cleanup:\n  style: fancy", "not one of: light, polished"),
     ("review: perhaps", "'review'"),
     ("pill:\n  position: left", "not one of: top, bottom"),
+    ("pill:\n  color: red", "not one of: gl-blue, pastel-blue, pastel-ochre, pastel-sienna"),
     ("stats:\n  typing_wpm: fast", "'stats.typing_wpm'"),
     ("stats:\n  typing_wpm: 0", "more than 0"),
     ("history:\n  keep_days: -1", "0 or more"),
@@ -61,6 +63,7 @@ func problemsAreReported(yaml: String, message: String) {
     config.cleanup.style = .light
     config.history.enabled = true
     config.pill.position = .bottom
+    config.pill.color = .pastelOchre
     try config.save(to: file)
 
     #expect(try Config.load(from: file) == config)

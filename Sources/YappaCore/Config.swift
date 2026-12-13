@@ -58,8 +58,16 @@ public struct Config: Codable, Equatable, Sendable {
 
     public struct Pill: Codable, Equatable, Sendable {
         public enum Position: String, Choice { case top, bottom }
+        /// The colours of the glow.
+        public enum Palette: String, Choice {
+            case glBlue = "gl-blue"
+            case pastelBlue = "pastel-blue"
+            case pastelOchre = "pastel-ochre"
+            case pastelSienna = "pastel-sienna"
+        }
 
         public var position = Position.top
+        public var color = Palette.glBlue
     }
 
     public struct History: Codable, Equatable, Sendable {

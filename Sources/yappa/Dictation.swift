@@ -72,7 +72,12 @@ final class Dictation {
     private func start() {
         let (stream, continuation) = AsyncStream<[Float]>.makeStream()
         do {
-            try microphone.start { continuation.yield($0) }
+            let pill = self.pill
+            try microphone.start { samples in
+                continuation.yield(samples)
+                let level = Glow.level(of: samples)
+                Task { @MainActor in pill.hear(level: level) }
+            }
         } catch {
             log("microphone failed to start: \(error)")
             return
