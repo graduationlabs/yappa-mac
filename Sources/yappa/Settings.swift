@@ -30,7 +30,6 @@ struct SettingsView: View {
                 Label(page.rawValue, systemImage: page.icon).tag(page)
             }
             .navigationSplitViewColumnWidth(170)
-            .toolbar(removing: .sidebarToggle)
         } detail: {
             Form {
                 if model.broken {
@@ -48,7 +47,7 @@ struct SettingsView: View {
             .formStyle(.grouped)
             .navigationTitle(page.rawValue)
         }
-        .frame(width: 700, height: 600)
+        .frame(minWidth: 680, minHeight: 480)
     }
 
     private var dictation: some View {

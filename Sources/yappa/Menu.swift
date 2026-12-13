@@ -118,6 +118,8 @@ final class MenuModel {
 
 /// The menu bar item and its panel, laid out like the system's own, such as Focus.
 struct MenuApp: App {
+    static let settings = "settings"
+
     /// The app icon's bubble and waves in one color, which macOS picks to suit the menu bar.
     private static let icon: NSImage? = {
         guard let url = Bundle.main.url(forResource: "menubar", withExtension: "svg"),
@@ -141,9 +143,15 @@ struct MenuApp: App {
             }
         }
         .menuBarExtraStyle(.window)
-        Settings {
+        // A normal window rather than a `Settings` scene, which cannot be resized or maximized.
+        Window("Yappa Settings", id: Self.settings) {
             if let model = MenuModel.shared { SettingsView(model: model) }
         }
+        .windowResizability(.contentMinSize)
+        .defaultSize(width: 780, height: 640)
+        // Opened from the menu only, never at login.
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
     }
 }
 
@@ -151,7 +159,7 @@ struct MenuContent: View {
     let model: MenuModel
     var mark = Self.bundledMark
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openSettings) private var openSettings
+    @Environment(\.openWindow) private var openWindow
 
     private static let website = URL(string: "https://graduationlabs.co")!
 
@@ -216,7 +224,7 @@ struct MenuContent: View {
                 dismiss()
                 // Without this the window opens behind the app in front.
                 NSApp.activate()
-                openSettings()
+                openWindow(id: MenuApp.settings)
             } label: {
                 Label("Open Settings…", systemImage: "gearshape").frame(maxWidth: .infinity)
             }
