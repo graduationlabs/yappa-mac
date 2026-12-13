@@ -27,7 +27,8 @@ struct Shortcut: ParsableCommand {
         // Restart a running service, so that the old shortcut stops working at once.
         let service = Service()
         if try service.state() != .stopped, let executable = Bundle.main.executableURL {
-            try service.start(executable: executable.resolvingSymlinksInPath().path)
+            try service.start(
+                executable: executable.resolvingSymlinksInPath().path, atLogin: config.app.startAtLogin)
         }
         let text = "The dictation shortcut is now \(combo.text)."
         print(SignOff.appended(to: text, terminal: isatty(STDOUT_FILENO) == 1))
@@ -35,24 +36,13 @@ struct Shortcut: ParsableCommand {
 
     /// Waits for the user to press a key or combination.
     private func pressed() throws -> KeyCombo {
-        var found: KeyCombo?
-        var held: Int?
+        var capture = KeyCapture()
+        var outcome = KeyCapture.Outcome.waiting
         let tap = KeyTap { input in
-            switch input.kind {
-            case .down:
-                held = nil
-                found = KeyCombo(modifiers: input.modifiers, code: input.code)
-            case .modifiersChanged:
-                // A modifier counts when it is released with nothing else pressed.
-                if input.pressed {
-                    held = input.code
-                } else if held == input.code, found == nil {
-                    found = KeyCombo(code: input.code)
-                }
-            case .up:
-                return false
-            }
-            return true
+            guard outcome == .waiting else { return false }
+            let result = capture.handle(input)
+            outcome = result.outcome
+            return result.swallow
         }
         guard tap != nil else {
             throw ValidationError(
@@ -60,8 +50,8 @@ struct Shortcut: ParsableCommand {
                     + "Or name the keys: yappa shortcut control+space")
         }
         print("Press the new shortcut (Escape cancels)…")
-        while found == nil { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05)) }
-        guard let combo = found, combo.code != 53 else { throw ExitCode.failure }
+        while outcome == .waiting { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05)) }
+        guard case .captured(let combo) = outcome else { throw ExitCode.failure }
         // Checks that it is a shortcut that can be used.
         return try KeyCombo(combo.text)
     }

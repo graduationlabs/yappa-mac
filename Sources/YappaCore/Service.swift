@@ -53,6 +53,8 @@ public struct Service {
     public var logFile: URL { home.appending(path: "Library/Logs/yappa.log") }
     public var reportFile: URL { home.appending(path: "Library/Application Support/Yappa/status.json") }
 
+    /// Where the agent file goes when Yappa is not to start at login: launchd does not look there.
+    private var manualFile: URL { home.appending(path: "Library/Application Support/Yappa/agent.plist") }
     private var domain: String { "gui/\(userID)" }
     private var target: String { "\(domain)/\(Self.label)" }
 
@@ -74,16 +76,32 @@ public struct Service {
     }
 
     /// Installs the agent and starts it, restarting it if it is already loaded.
-    public func start(executable: String) throws {
-        for folder in [agentFile.deletingLastPathComponent(), logFile.deletingLastPathComponent()] {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        }
-        try agentPlist(executable: executable).write(to: agentFile, options: .atomic)
+    public func start(executable: String, atLogin: Bool = true) throws {
+        try FileManager.default.createDirectory(
+            at: logFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try setStartsAtLogin(atLogin, executable: executable)
+        let file = atLogin ? agentFile : manualFile
+        if !atLogin { try write(agent: executable, to: file) }
         // Reload, so that a changed agent file takes effect.
         if try isLoaded() {
             try unload()
         }
-        try require(["bootstrap", domain, agentFile.path])
+        try require(["bootstrap", domain, file.path])
+    }
+
+    /// Takes effect at the next login. A running service is left as it is.
+    public func setStartsAtLogin(_ on: Bool, executable: String) throws {
+        if on {
+            try write(agent: executable, to: agentFile)
+        } else if FileManager.default.fileExists(atPath: agentFile.path) {
+            try FileManager.default.removeItem(at: agentFile)
+        }
+    }
+
+    private func write(agent executable: String, to file: URL) throws {
+        try FileManager.default.createDirectory(
+            at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try agentPlist(executable: executable).write(to: file, options: .atomic)
     }
 
     /// Stops the service until the next login. Returns false if it was not running.
@@ -96,7 +114,8 @@ public struct Service {
     /// Stops the service and removes it from login. The program and config are kept.
     public func disable() throws {
         _ = try stop()
-        for file in [agentFile, reportFile] where FileManager.default.fileExists(atPath: file.path) {
+        for file in [agentFile, manualFile, reportFile]
+        where FileManager.default.fileExists(atPath: file.path) {
             try FileManager.default.removeItem(at: file)
         }
     }

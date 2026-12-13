@@ -49,6 +49,8 @@ final class PillPanel {
         window.isOpaque = false
         window.backgroundColor = .clear
         window.hasShadow = false
+        // Dark whatever the app's appearance is: the pill is drawn on black.
+        window.appearance = NSAppearance(named: .darkAqua)
         window.ignoresMouseEvents = true
         window.hidesOnDeactivate = false
         window.animationBehavior = .none

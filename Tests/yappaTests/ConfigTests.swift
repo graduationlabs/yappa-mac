@@ -76,3 +76,11 @@ func problemsAreReported(yaml: String, message: String) {
     let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).yaml")
     #expect(try Config.load(from: file) == Config())
 }
+
+@Test func theAppSettingsHaveDefaultsAndCanBeSet() throws {
+    #expect(Config().app.appearance == .dark)
+    #expect(Config().app.startAtLogin)
+    let config = try Config(yaml: "app:\n  appearance: system\n  start_at_login: false")
+    #expect(config.app.appearance == .system)
+    #expect(!config.app.startAtLogin)
+}

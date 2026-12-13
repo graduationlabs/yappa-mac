@@ -12,6 +12,13 @@ final class MenuModel {
     /// Whether the file cannot be read, in which case the menu must not overwrite it.
     private(set) var broken = false
     var listening = false
+    var microphone = false
+    var accessibility = false
+    /// Why the last change was not saved.
+    private(set) var problem: String?
+    /// The shortcut waiting for keys to be pressed.
+    private(set) var recording: WritableKeyPath<Config, String>?
+    @ObservationIgnored private var capture = KeyCapture()
     var loaded = false
     @ObservationIgnored var onChange: (Config) -> Void = { _ in }
     @ObservationIgnored var pasteLast: () -> Void = {}
@@ -25,6 +32,10 @@ final class MenuModel {
     }
 
     /// Green when ready, yellow on the way there, orange when something needs doing.
+    func binding<Value: Equatable>(_ key: WritableKeyPath<Config, Value>) -> Binding<Value> {
+        Binding(get: { self.config[keyPath: key] }, set: { self.set(key, to: $0) })
+    }
+
     var indicator: Color {
         if broken || !listening { return .orange }
         return loaded ? .green : .yellow
@@ -48,7 +59,17 @@ final class MenuModel {
     func set<Value: Equatable>(_ key: WritableKeyPath<Config, Value>, to value: Value) {
         read()
         guard !broken, config[keyPath: key] != value else { return }
-        config[keyPath: key] = value
+        var next = config
+        next[keyPath: key] = value
+        do {
+            // Never save a config that Yappa would refuse to load.
+            _ = try Config(yaml: next.yaml())
+        } catch {
+            problem = "\(error)"
+            return
+        }
+        problem = nil
+        config = next
         do {
             try config.save(to: file)
             changed = Self.modified(file)
@@ -56,6 +77,25 @@ final class MenuModel {
         } catch {
             FileHandle.standardError.write(Data("could not save the config: \(error)\n".utf8))
         }
+    }
+
+    func startRecording(_ shortcut: WritableKeyPath<Config, String>) {
+        capture = KeyCapture()
+        problem = nil
+        recording = shortcut
+    }
+
+    func stopRecording() {
+        recording = nil
+    }
+
+    /// Takes a key press while a shortcut is being recorded. Nil means the key is for dictation.
+    func record(_ input: KeyInput) -> Bool? {
+        guard let shortcut = recording else { return nil }
+        let result = capture.handle(input)
+        if result.outcome != .waiting { recording = nil }
+        if case .captured(let combo) = result.outcome { set(shortcut, to: combo.text) }
+        return result.swallow
     }
 
     private func read() {
@@ -156,7 +196,7 @@ struct MenuContent: View {
                 Circle().fill(model.indicator).frame(width: 8, height: 8).accessibilityHidden(true)
                 Text(model.status).font(.headline)
             }
-            Text("Press \(Self.name(of: model.config.shortcut.key)) and talk")
+            Text("Press \(Self.label(for: model.config.shortcut.key)) and talk")
                 .font(.subheadline).foregroundStyle(.secondary)
                 .padding(.leading, 16)
         }
@@ -214,10 +254,10 @@ struct MenuContent: View {
         .buttonStyle(MenuRowStyle())
     }
 
-    /// "right_option" as it is written on a Mac: "Right Option".
-    private static func name(of shortcut: String) -> String {
-        shortcut.split(separator: "+").map { $0.replacingOccurrences(of: "_", with: " ").capitalized }
-            .joined(separator: " ")
+    /// A shortcut as people read it: "Right Option", or "⌃⌘V" for a combination.
+    static func label(for shortcut: String) -> String {
+        if shortcut.contains("+") { return symbols(for: shortcut) }
+        return shortcut.replacingOccurrences(of: "_", with: " ").capitalized
     }
 
     /// "control+command+v" as macOS writes it in menus: "⌃⌘V".

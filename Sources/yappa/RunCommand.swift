@@ -27,7 +27,7 @@ struct Run: ParsableCommand {
         // No Dock icon: the menu bar and the pill are all there is to see.
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
-        app.appearance = NSAppearance(named: .darkAqua)
+        app.appearance = config.app.appearance.system
         let speaker = Speaker()
         let pill = PillPanel(
             position: config.pill.position, palette: config.pill.color)
@@ -44,7 +44,20 @@ struct Run: ParsableCommand {
             play: { speaker.play($0) })
         Task { await pill.rehearse() }
         let menu = MenuModel(config: config)
-        menu.onChange = { dictation.apply($0) }
+        var startsAtLogin = config.app.startAtLogin
+        menu.onChange = { config in
+            dictation.apply(config)
+            NSApp.appearance = config.app.appearance.system
+            guard config.app.startAtLogin != startsAtLogin,
+                let executable = Bundle.main.executableURL?.resolvingSymlinksInPath().path
+            else { return }
+            startsAtLogin = config.app.startAtLogin
+            do {
+                try Service().setStartsAtLogin(startsAtLogin, executable: executable)
+            } catch {
+                dictation.log("could not change start at login: \(error)")
+            }
+        }
         menu.pasteLast = { dictation.pasteLast() }
         MenuModel.shared = menu
         // The literal value of kAXTrustedCheckOptionPrompt, which Swift 6 cannot read safely.
@@ -66,10 +79,18 @@ struct Run: ParsableCommand {
             var tap: KeyTap?
             while true {
                 if tap == nil, AXIsProcessTrusted() {
-                    tap = KeyTap { input in MainActor.assumeIsolated { dictation.handle(input) } }
+                    tap = KeyTap { input in
+                        MainActor.assumeIsolated {
+                            // Keys pressed elsewhere are not meant for a shortcut being recorded.
+                            if !NSApp.isActive { menu.stopRecording() }
+                            return menu.record(input) ?? dictation.handle(input)
+                        }
+                    }
                     if tap != nil { dictation.log("listening for \(menu.config.shortcut.key)") }
                 }
                 menu.listening = tap != nil
+                menu.microphone = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+                menu.accessibility = AXIsProcessTrusted()
                 // So that editing the file by hand works like using the menu.
                 menu.reload()
                 do {

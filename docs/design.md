@@ -14,7 +14,7 @@ Status: agreed. The open points at the end are decided as we build.
 
 ## App
 
-Status: agreed from mockups. The bundle and the menu are built, and a first settings window with the everyday switches. The walkthrough and the settings tabs are not, and until they are About is macOS's own panel.
+Status: agreed from mockups. The bundle and the menu are built, and the settings window with General, Dictation and Pill, the last two with only their switches so far. The walkthrough and the other settings tabs are not, and until they are About is macOS's own panel.
 
 - **Native components only.** SwiftUI's own menu panel, sidebar, switches, pickers and buttons, with the system's Liquid Glass, unrestyled, and no new UI dependency. Only the pill, the walkthrough's glow, the pill previews and the highlight of the menu panel's rows are drawn by Yappa.
 - **Menu bar only:** no Dock icon and no main window.
@@ -374,6 +374,10 @@ shortcut:
   cleanup_key: c        # while recording
   review_key: r         # while recording
   paste_last_key: control+command+v
+
+app:
+  appearance: dark      # dark | light | system
+  start_at_login: true
 
 speech:
   model: parakeet       # parakeet | apple
