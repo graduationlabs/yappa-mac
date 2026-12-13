@@ -10,15 +10,20 @@ public struct KeyInput: Sendable {
     public var pressed: Bool
     public var modifiers: Set<Modifier>
     public var isRepeat: Bool
+    /// When the key moved, in seconds since the Mac started. It can be well before the event is handled:
+    /// opening the microphone the first time holds everything up.
+    public var time: TimeInterval?
 
     public init(
-        _ kind: Kind, code: Int, pressed: Bool = false, modifiers: Set<Modifier> = [], isRepeat: Bool = false
+        _ kind: Kind, code: Int, pressed: Bool = false, modifiers: Set<Modifier> = [], isRepeat: Bool = false,
+        time: TimeInterval? = nil
     ) {
         self.kind = kind
         self.code = code
         self.pressed = pressed
         self.modifiers = modifiers
         self.isRepeat = isRepeat
+        self.time = time
     }
 }
 

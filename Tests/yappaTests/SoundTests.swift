@@ -73,6 +73,11 @@ final class Rig {
             play: { [unowned self] in played.append($0) })
     }
 
+    /// Moves the dictation key, saying when it moved.
+    func key(pressed: Bool, at time: TimeInterval) {
+        _ = dictation.handle(KeyInput(.modifiersChanged, code: 61, pressed: pressed, time: time))
+    }
+
     /// Presses and releases the dictation key.
     func tap() {
         _ = dictation.handle(KeyInput(.modifiersChanged, code: 61, pressed: true))
@@ -176,4 +181,16 @@ func numbersAreWrittenAsDigitsUnlessTurnedOff(numbers: Bool, written: String) as
     rig.tap()
     await rig.done()
     #expect(rig.lastText == written)
+}
+
+/// The first opening of the microphone takes long enough for the key to be up again before it is handled.
+@MainActor @Test func aTapStaysATapWhenItIsHandledLate() async throws {
+    let rig = try Rig()
+    let pressed = ProcessInfo.processInfo.systemUptime - 1
+    rig.key(pressed: true, at: pressed)
+    rig.key(pressed: false, at: pressed + 0.1)
+    #expect(rig.played == [.start], "still recording")
+    rig.tap()
+    await rig.done()
+    #expect(rig.played == [.start, .finish])
 }

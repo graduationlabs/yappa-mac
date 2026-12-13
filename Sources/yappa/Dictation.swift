@@ -87,7 +87,8 @@ final class Dictation {
 
     /// Returns whether to hide the key from the focused app.
     func handle(_ input: KeyInput) -> Bool {
-        let result = router.handle(input, at: now)
+        // Timed by when the key moved: handled late, a tap would look like a hold that was let go.
+        let result = router.handle(input, at: input.time ?? now)
         if let action = result.action {
             perform(action)
             // Only Esc is answered. A press that turns out to be typing is cancelled too, and must not chime.

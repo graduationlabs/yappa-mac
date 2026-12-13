@@ -1,3 +1,4 @@
+import AppKit
 import Carbon.HIToolbox
 import CoreGraphics
 import Foundation
@@ -59,7 +60,9 @@ final class KeyTap {
             KeyInput(
                 kind, code: code, pressed: sides[code].map { flags.rawValue & $0 != 0 } ?? false,
                 modifiers: modifiers,
-                isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0))
+                isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0,
+                // The same clock as `systemUptime`.
+                time: NSEvent(cgEvent: event)?.timestamp))
     }
 }
 
