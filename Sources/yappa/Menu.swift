@@ -148,7 +148,7 @@ struct MenuApp: App {
             if let model = MenuModel.shared { SettingsView(model: model) }
         }
         .windowResizability(.contentMinSize)
-        .defaultSize(width: 780, height: 640)
+        .defaultSize(width: 620, height: 760)
         // Opened from the menu only, never at login.
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)

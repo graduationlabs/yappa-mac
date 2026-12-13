@@ -14,7 +14,7 @@ cp "$binary" "$app/Contents/MacOS/yappa"
 xcrun vtool -set-build-version macos 26.0 "$(xcrun --show-sdk-version)" -replace \
     -output "$app/Contents/MacOS/yappa" "$app/Contents/MacOS/yappa"
 cp Sources/yappa/Info.plist "$app/Contents/Info.plist"
-cp Resources/brand/lockup-white.svg Resources/menubar.svg "$app/Contents/Resources/"
+cp Resources/brand/lockup-white.svg Resources/brand/bear.svg Resources/menubar.svg "$app/Contents/Resources/"
 for key in CFBundleShortVersionString CFBundleVersion; do
     /usr/libexec/PlistBuddy -c "Add :$key string $version" "$app/Contents/Info.plist"
 done

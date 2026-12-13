@@ -2,108 +2,82 @@ import AppKit
 import SwiftUI
 import YappaCore
 
-/// The settings window: a sidebar and one page at a time, all standard controls.
-/// Names, Commands and About are still to come.
+/// The settings window: one page of sections, all standard controls. The names are still to come.
 struct SettingsView: View {
-    enum Page: String, CaseIterable, Identifiable {
-        case general = "General"
-        case dictation = "Dictation"
-        case pill = "Pill"
-
-        var id: Self { self }
-
-        var icon: String {
-            switch self {
-            case .general: "gearshape"
-            case .dictation: "waveform"
-            case .pill: "capsule"
-            }
-        }
-    }
-
     let model: MenuModel
-    /// The window opens on the page it was left on.
-    @AppStorage("settings.page") private var page = Page.general
+    @State private var failures: [Diagnosis.Check] = []
+    @State private var checking = true
+    @State private var noticesShown = false
 
     var body: some View {
-        NavigationSplitView {
-            List(Page.allCases, selection: $page) { page in
-                Label(page.rawValue, systemImage: page.icon).tag(page)
+        Form {
+            if model.broken {
+                Text("The config file has a mistake, so nothing can be saved. Run `yappa doctor`.")
+                    .foregroundStyle(.orange)
+            } else if let problem = model.problem {
+                Text("Not saved: \(problem)").foregroundStyle(.orange)
             }
-            .navigationSplitViewColumnWidth(170)
-        } detail: {
-            Form {
-                if model.broken {
-                    Text("The config file has a mistake, so nothing can be saved. Run `yappa doctor`.")
-                        .foregroundStyle(.orange)
-                } else if let problem = model.problem {
-                    Text("Not saved: \(problem)").foregroundStyle(.orange)
+            Section("Appearance") {
+                Picker("Appearance", selection: model.binding(\.app.appearance)) {
+                    Text("Dark").tag(Config.App.Appearance.dark)
+                    Text("Light").tag(Config.App.Appearance.light)
+                    Text("System").tag(Config.App.Appearance.system)
                 }
-                switch page {
-                case .general: GeneralPage(model: model)
-                case .dictation: dictation
-                case .pill: pill
-                }
+                .selector()
+                .labelsHidden()
+                // Spans the row, as in Sage.
+                .buttonSizing(.flexible)
             }
-            .formStyle(.grouped)
-            .buttonStyle(.glass)
-            .navigationTitle(page.rawValue)
+            Section("App") {
+                Toggle("Start at Login", isOn: model.binding(\.app.startAtLogin))
+                Toggle("Start, Finish and Alert Sounds", isOn: model.binding(\.sounds))
+            }
+            shortcuts
+            Section {
+                Toggle("Cleanup", isOn: model.binding(\.cleanup.enabled))
+                Toggle("Review Before Inserting", isOn: model.binding(\.review))
+                Toggle("Numbers as Digits", isOn: model.binding(\.numbers))
+            } header: {
+                Text("Dictation")
+            } footer: {
+                Text("Numbers are written as digits in English, German, Spanish and French only.")
+            }
+            Section("Pill Position") {
+                Picker("Pill Position", selection: model.binding(\.pill.position)) {
+                    Text("Top").tag(Config.Pill.Position.top)
+                    Text("Bottom").tag(Config.Pill.Position.bottom)
+                    Text("Floating").tag(Config.Pill.Position.floating)
+                }
+                .selector()
+                .labelsHidden()
+                .buttonSizing(.flexible)
+            }
+            Section("Permissions") {
+                permission("Microphone", granted: model.microphone, pane: "Privacy_Microphone")
+                permission("Accessibility", granted: model.accessibility, pane: "Privacy_Accessibility")
+            }
+            checks
+            about
+            Section {
+                Signature()
+            }
+            .listRowBackground(Color.clear)
         }
+        .formStyle(.grouped)
+        .buttonStyle(.glass)
         // Switches and selectors as in Sage on the Mac; capsule buttons to go with them.
         .toggleStyle(.switch)
         .buttonBorderShape(.capsule)
-        .frame(minWidth: 680, minHeight: 480)
+        .frame(minWidth: 520, minHeight: 480)
+        .windowFullScreenBehavior(.enabled)
+        .windowResizeBehavior(.enabled)
         .background(DockWhileOpen())
+        .onDisappear { model.stopRecording() }
+        .task { await check() }
+        .sheet(isPresented: $noticesShown) { notices }
     }
 
-    private var dictation: some View {
-        Section {
-            Toggle("Cleanup", isOn: model.binding(\.cleanup.enabled))
-            Toggle("Review Before Inserting", isOn: model.binding(\.review))
-            Toggle("Numbers as Digits", isOn: model.binding(\.numbers))
-        } footer: {
-            Text("Numbers are written as digits in English, German, Spanish and French only.")
-        }
-    }
-
-    private var pill: some View {
-        Section {
-            Picker("Position", selection: model.binding(\.pill.position)) {
-                Text("Top").tag(Config.Pill.Position.top)
-                Text("Bottom").tag(Config.Pill.Position.bottom)
-                Text("Floating").tag(Config.Pill.Position.floating)
-            }
-            .selector()
-            .labelsHidden()
-            // Spans the row, as in Sage.
-            .buttonSizing(.flexible)
-        } header: {
-            Text("Position")
-        }
-    }
-}
-
-private struct GeneralPage: View {
-    let model: MenuModel
-    @State private var checks: [Diagnosis.Check] = []
-    @State private var checking = false
-
-    var body: some View {
-        Section("Appearance") {
-            Picker("Appearance", selection: model.binding(\.app.appearance)) {
-                Text("Dark").tag(Config.App.Appearance.dark)
-                Text("Light").tag(Config.App.Appearance.light)
-                Text("System").tag(Config.App.Appearance.system)
-            }
-            .selector()
-            .labelsHidden()
-            // Spans the row, as in Sage.
-            .buttonSizing(.flexible)
-        }
-        Section("App") {
-            Toggle("Start at Login", isOn: model.binding(\.app.startAtLogin))
-            Toggle("Start, Finish and Alert Sounds", isOn: model.binding(\.sounds))
-        }
+    private var shortcuts: some View {
         Section("Shortcuts") {
             shortcut("Dictation", \.shortcut.key)
             Picker("Recording Mode", selection: model.binding(\.shortcut.mode)) {
@@ -118,29 +92,67 @@ private struct GeneralPage: View {
             }
             shortcut("Paste Last Dictation", \.shortcut.pasteLastKey)
         }
-        .onDisappear { model.stopRecording() }
-        Section("Permissions") {
-            permission("Microphone", granted: model.microphone, pane: "Privacy_Microphone")
-            permission("Accessibility", granted: model.accessibility, pane: "Privacy_Accessibility")
-        }
-        Section {
-            ForEach(checks, id: \.text) { check in
+    }
+
+    /// One line when all is well; otherwise only what is wrong.
+    private var checks: some View {
+        Section("Checks") {
+            ForEach(failures, id: \.text) { check in
                 Label {
                     Text(check.text)
                     if let fix = check.fix { Text(fix).foregroundStyle(.secondary) }
                 } icon: {
-                    Image(
-                        systemName: check.fix == nil ? "checkmark.circle.fill" : "exclamationmark.circle.fill"
-                    )
-                    .foregroundStyle(check.fix == nil ? .green : .orange)
+                    Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red)
                 }
             }
-            Button(checking ? "Checking…" : "Check Again") { Task { await check() } }
-                .disabled(checking)
-        } header: {
-            Text("Checks")
+            LabeledContent {
+                Button("Check Again") { Task { await check() } }.disabled(checking)
+            } label: {
+                if checking {
+                    HStack {
+                        ProgressView().controlSize(.small)
+                        Text("Checking…")
+                    }
+                } else if failures.isEmpty {
+                    Label {
+                        Text("All checks pass")
+                    } icon: {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    }
+                } else {
+                    Text(failures.count == 1 ? "1 check failed" : "\(failures.count) checks failed")
+                }
+            }
         }
-        .task { await check() }
+    }
+
+    private var about: some View {
+        Section("About") {
+            LabeledContent("Version", value: Version.current)
+            LabeledContent("License", value: "MIT")
+            LabeledContent("Source") {
+                if let url = URL(string: YappaCore.About.repository) {
+                    Link("GitHub", destination: url)
+                }
+            }
+            LabeledContent("Models and Libraries") {
+                Button("Notices…") { noticesShown = true }
+            }
+        }
+    }
+
+    private var notices: some View {
+        VStack(alignment: .trailing) {
+            ScrollView {
+                Text(YappaCore.Notices.text).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Button("Done") { noticesShown = false }
+                .buttonStyle(.glass)
+                .keyboardShortcut(.defaultAction)
+        }
+        .padding(20)
+        .frame(width: 520, height: 440)
     }
 
     /// The usual choices, and whatever else the config file says.
@@ -169,7 +181,7 @@ private struct GeneralPage: View {
     private func permission(_ name: String, granted: Bool, pane: String) -> some View {
         LabeledContent(name) {
             if granted {
-                Text("Granted").foregroundStyle(.secondary)
+                Text("Granted").foregroundStyle(.green)
             } else {
                 Button("Open System Settings…") {
                     let link = "x-apple.systempreferences:com.apple.preference.security?\(pane)"
@@ -181,19 +193,39 @@ private struct GeneralPage: View {
 
     private func check() async {
         checking = true
-        checks = await Task.detached { Doctor.diagnosis().checks }.value
+        // The checks take a moment; without a pause a second run only makes the row flicker.
+        async let pause: Void? = try? Task.sleep(for: .milliseconds(600))
+        let found = await Task.detached { Doctor.diagnosis().checks }.value
+        _ = await pause
+        failures = found.filter { $0.fix != nil }
         checking = false
     }
 }
 
-extension Config.App.Appearance {
-    /// Nil follows the system.
-    var system: NSAppearance? {
-        switch self {
-        case .dark: NSAppearance(named: .darkAqua)
-        case .light: NSAppearance(named: .aqua)
-        case .system: nil
+/// The bear and the credit at the foot of the page, as in Sage's settings.
+struct Signature: View {
+    static func credit(_ date: Date = .now) -> String {
+        "A Graduation Labs production, \(Calendar(identifier: .gregorian).component(.year, from: date))."
+    }
+
+    var body: some View {
+        Button {
+            if let url = URL(string: YappaCore.About.website) { NSWorkspace.shared.open(url) }
+        } label: {
+            VStack(spacing: 8) {
+                if let url = Bundle.main.url(forResource: "bear", withExtension: "svg"),
+                    let bear = NSImage(contentsOf: url)
+                {
+                    Image(nsImage: bear).resizable().renderingMode(.template).scaledToFit()
+                        .frame(width: 40, height: 40)
+                }
+                Text(Self.credit()).font(.system(size: 12))
+            }
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity)
         }
+        .buttonStyle(.plain)
+        .help("graduationlabs.co")
     }
 }
 
@@ -205,7 +237,6 @@ private struct DockWhileOpen: NSViewRepresentable {
             super.viewDidMoveToWindow()
             NotificationCenter.default.removeObserver(self)
             guard let window else { return }
-            window.collectionBehavior.insert(.fullScreenPrimary)
             // A closed window that is opened again keeps its views, so both are watched.
             NotificationCenter.default.addObserver(
                 self, selector: #selector(opened), name: NSWindow.didBecomeKeyNotification, object: window)
@@ -215,9 +246,17 @@ private struct DockWhileOpen: NSViewRepresentable {
         }
 
         @objc private func opened() {
-            guard NSApp.activationPolicy() != .regular else { return }
-            NSApp.setActivationPolicy(.regular)
-            NSApp.activate()
+            if NSApp.activationPolicy() != .regular {
+                NSApp.setActivationPolicy(.regular)
+                NSApp.activate()
+            }
+            // Set each time the window comes forward, and after SwiftUI has had its turn.
+            Task { @MainActor [weak self] in
+                guard let window = self?.window else { return }
+                window.styleMask.insert(.resizable)
+                window.collectionBehavior.remove([.fullScreenNone, .fullScreenAuxiliary])
+                window.collectionBehavior.insert(.fullScreenPrimary)
+            }
         }
 
         @objc private func closed() {
@@ -244,5 +283,16 @@ extension View {
         #else
             pickerStyle(.segmented).controlSize(.large)
         #endif
+    }
+}
+
+extension Config.App.Appearance {
+    /// Nil follows the system.
+    var system: NSAppearance? {
+        switch self {
+        case .dark: NSAppearance(named: .darkAqua)
+        case .light: NSAppearance(named: .aqua)
+        case .system: nil
+        }
     }
 }
