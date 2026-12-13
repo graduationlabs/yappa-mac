@@ -37,18 +37,18 @@ final class Dictation {
     }
 
     private var router: KeyRouter
-    private let timeout: TimeInterval
+    private var timeout: TimeInterval
     private let engine: any SpeechEngine
     private let microphone: any Listening
-    private let sounds: Bool
-    private let numbers: Bool
-    private let cleans: Bool
+    private var sounds: Bool
+    private var numbers: Bool
+    private var cleans: Bool
     private let cleanup: Cleanup?
     private let player: @MainActor (Sound) -> Void
     private let record: @MainActor (StatsEntry) -> Void
     private let frontApp: @MainActor () -> String?
     private let pill: PillPanel
-    private let reviews: Bool
+    private var reviews: Bool
     private let reviewer: @MainActor (String) async -> String?
     private let remember: @MainActor () -> @MainActor () async -> Void
     private var detector: SpeechDetector?
@@ -90,6 +90,18 @@ final class Dictation {
         router = try KeyRouter(config: config)
         timeout = TimeInterval(config.shortcut.silenceTimeout)
         self.engine = engine ?? makeSpeechEngine(config.speech.model)
+    }
+
+    /// Takes on settings changed while running. A change of speech model needs a restart.
+    func apply(_ config: Config) {
+        sounds = config.sounds
+        numbers = config.numbers
+        cleans = config.cleanup.enabled
+        reviews = config.review
+        timeout = TimeInterval(config.shortcut.silenceTimeout)
+        // Not in the middle of a dictation, whose key would then be forgotten.
+        if !router.isRecording, let router = try? KeyRouter(config: config) { self.router = router }
+        pill.move(to: config.pill.position, palette: config.pill.color)
     }
 
     func loadModels() async {
@@ -294,7 +306,7 @@ final class Dictation {
         Numbers.written(text)
     }
 
-    private func pasteLast() {
+    func pasteLast() {
         if pill.isReviewing { return pill.focusReview() }
         if inserter.target() == .password {
             pill.say(.password)

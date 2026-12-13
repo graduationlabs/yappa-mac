@@ -59,6 +59,8 @@ public struct Service {
     public func agentPlist(executable: String) throws -> Data {
         let plist: [String: Any] = [
             "Label": Self.label,
+            // Login Items then shows the app's name and icon for the background service.
+            "AssociatedBundleIdentifiers": [Self.label],
             "ProgramArguments": [executable, "run"],
             "RunAtLoad": true,
             // Restart after a crash, but stay down after a clean exit.

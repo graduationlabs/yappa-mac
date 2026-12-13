@@ -14,7 +14,7 @@ Status: agreed. The open points at the end are decided as we build.
 
 ## App
 
-Status: agreed from mockups. Not built yet.
+Status: agreed from mockups. The bundle and the menu are built; the walkthrough and settings are not, and until they are the menu has "Open Config File" in place of Settings and macOS's own About panel.
 
 - **Native components only.** SwiftUI's own menu, sidebar, switches, pickers and buttons, with the system's Liquid Glass, unrestyled, and no new UI dependency. Only the pill, the walkthrough's glow and the pill previews are drawn by Yappa.
 - **Menu bar only:** no Dock icon and no main window.

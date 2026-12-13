@@ -19,7 +19,7 @@ final class PillPanel {
     /// Waits for what the user does with the words in review.
     private var answer: CheckedContinuation<String?, Never>?
     private let model = PillModel()
-    private let position: Config.Pill.Position
+    private var position: Config.Pill.Position
     private let caret: @MainActor () -> CGRect?
     /// Counts openings and closings, so that an old closing never hides a newer pill.
     private var moves = 0
@@ -39,6 +39,7 @@ final class PillPanel {
         self.position = position
         self.caret = caret
         model.position = position
+        model.palette = palette
         self.reduceMotion = reduceMotion
         window = Window(
             contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
@@ -51,7 +52,7 @@ final class PillPanel {
         window.ignoresMouseEvents = true
         window.hidesOnDeactivate = false
         window.animationBehavior = .none
-        let view = NSHostingView(rootView: PillView(model: model, palette: palette))
+        let view = NSHostingView(rootView: PillView(model: model))
         view.sizingOptions = []
         window.contentView = view
         // Draws the closed pill once, so that the first opening has something to move from.
@@ -59,6 +60,16 @@ final class PillPanel {
     }
 
     var message: PillContent.Message? { model.content.message }
+
+    /// Takes on a new position and color, from the next opening.
+    func move(to position: Config.Pill.Position, palette: Config.Pill.Palette) {
+        model.palette = palette
+        guard position != self.position else { return }
+        self.position = position
+        if model.content.isOpen { close() }
+        model.position = position
+        model.fullWidth = position == .floating ? PillLayout.floatingWidth : PillLayout.width
+    }
 
     var isReviewing: Bool { model.content.isReviewing }
 

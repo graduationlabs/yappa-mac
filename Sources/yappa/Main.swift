@@ -6,6 +6,13 @@ import YappaCore
 enum Main {
     static func main() {
         do {
+            // Opening Yappa.app from Finder, with no terminal behind it, starts the service.
+            if CommandLine.arguments.count == 1 && Bundle.main.bundlePath.hasSuffix(".app")
+                && isatty(STDOUT_FILENO) == 0
+            {
+                try Start().run()
+                return
+            }
             var command = try Yappa.parseAsRoot()
             // A bare `yappa` asks for help, which parses as the root command.
             if command is Yappa { throw CleanExit.helpRequest() }
