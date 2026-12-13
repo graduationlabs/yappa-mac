@@ -16,9 +16,9 @@ struct Start: ParsableCommand {
         guard let executable = Bundle.main.executableURL?.resolvingSymlinksInPath().path else {
             throw ServiceError(description: "Cannot find the yappa program.")
         }
-        _ = try Config.load()  // a mistake in the config is reported here, not only in the log
+        let config = try Config.load()  // a mistake in the config is reported here, not only in the log
         try Service().start(executable: executable)
-        show("Yappa started. It will also start when you log in.")
+        show("Yappa started. It will also start when you log in.\n" + Numbers.notice(enabled: config.numbers))
     }
 }
 
@@ -35,7 +35,10 @@ struct Status: ParsableCommand {
 
     func run() throws {
         let service = Service()
-        show(service.describe(try service.state()))
+        var text = service.describe(try service.state())
+        // A mistake in the config is for `yappa start` to report; the status is still worth showing.
+        if let config = try? Config.load() { text += "\n" + Numbers.notice(enabled: config.numbers) }
+        show(text)
     }
 }
 

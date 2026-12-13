@@ -54,11 +54,17 @@ private final class Rig {
     private var dictation: Dictation!
     let engine: Fixed
 
-    init(hears words: String = "see you Friday", sounds: Bool = true, audio seconds: Double = 0) throws {
+    var lastText: String? { dictation.lastText }
+
+    init(
+        hears words: String = "see you Friday", sounds: Bool = true, numbers: Bool = true,
+        audio seconds: Double = 0
+    ) throws {
         engine = Fixed(words)
         _ = NSApplication.shared
         var config = Config()
         config.sounds = sounds
+        config.numbers = numbers
         dictation = try Dictation(
             config: config, pill: panel, inserter: desk.inserter(into: .textField),
             microphone: Fake(seconds: seconds), engine: engine
@@ -159,4 +165,13 @@ private final class Rig {
     #expect((0..<4).map { _ in window.after(piece).count } == [0, 0, 3_000, 5_000])
     var quiet = StartSoundWindow(sounds: false)
     #expect(quiet.after(piece) == piece, "with sounds off there is nothing to wait for")
+}
+
+@MainActor @Test(arguments: [(true, "I need 25 chairs."), (false, "I need twenty five chairs.")])
+func numbersAreWrittenAsDigitsUnlessTurnedOff(numbers: Bool, written: String) async throws {
+    let rig = try Rig(hears: "I need twenty five chairs.", numbers: numbers)
+    rig.tap()
+    rig.tap()
+    await rig.done()
+    #expect(rig.lastText == written)
 }

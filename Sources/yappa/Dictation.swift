@@ -21,6 +21,7 @@ final class Dictation {
     private let engine: any SpeechEngine
     private let microphone: any Listening
     private let sounds: Bool
+    private let numbers: Bool
     private let player: @MainActor (Sound) -> Void
     private let pill: PillPanel
     private var detector: SpeechDetector?
@@ -42,6 +43,7 @@ final class Dictation {
         self.inserter = inserter
         self.microphone = microphone
         sounds = config.sounds
+        numbers = config.numbers
         player = play
         router = try KeyRouter(config: config)
         timeout = TimeInterval(config.shortcut.silenceTimeout)
@@ -178,8 +180,14 @@ final class Dictation {
             endEmpty(session)
             return
         }
-        lastText = text
-        await insert(text, for: session)
+        let written = numbers ? await Self.withDigits(text) : text
+        lastText = written
+        await insert(written, for: session)
+    }
+
+    /// Away from the main thread: loading a language's rules takes a moment.
+    @concurrent private static func withDigits(_ text: String) async -> String {
+        Numbers.written(text)
     }
 
     private func pasteLast() {

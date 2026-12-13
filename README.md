@@ -4,6 +4,10 @@ Local-first speech-to-text for macOS.
 
 **Status:** early development. The commands exist but do nothing yet. See the [design](docs/design.md).
 
+## Numbers
+
+Spoken numbers are written as digits: "twenty five" becomes "25". **This works in English, German, Spanish and French only.** In every other language the words are left as said. It is on by default; `numbers: false` in `~/.config/yappa/config.yaml` turns it off.
+
 ## Development
 
 Needs Xcode 26 or later and `pre-commit`. Run once per clone to install the hooks:

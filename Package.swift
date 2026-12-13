@@ -11,7 +11,13 @@ let package = Package(
         .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.18.6", traits: []),
     ],
     targets: [
-        .target(name: "YappaCore", dependencies: ["Yams"]),
+        // The number converter, built by numbers/build.sh and kept on a release of this repository.
+        .binaryTarget(
+            name: "YappaNumbers",
+            url: "https://github.com/graduationlabs/yappa-mac/releases/download/numbers-library-0.3.5-1/"
+                + "YappaNumbers.xcframework.zip",
+            checksum: "78cae0f506eea85107333de4b94c8876c1cc291e3326aca8047fc5c2b2f12458"),
+        .target(name: "YappaCore", dependencies: ["Yams", "YappaNumbers"]),
         .executableTarget(
             name: "yappa",
             dependencies: [
