@@ -152,6 +152,18 @@ struct MenuApp: App {
         // Opened from the menu only, never at login.
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
+        .commands {
+            CommandGroup(replacing: .appSettings) { SettingsCommand() }
+        }
+    }
+}
+
+/// Command-Comma opens the settings window, as in any Mac app.
+private struct SettingsCommand: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Settings…") { openWindow(id: MenuApp.settings) }.keyboardShortcut(",")
     }
 }
 

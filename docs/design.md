@@ -17,7 +17,7 @@ Status: agreed. The open points at the end are decided as we build.
 Status: agreed from mockups. The bundle and the menu are built, and the settings window with General, Dictation and Pill, the last two with only their switches so far. The walkthrough and the other settings tabs are not, and until they are About is macOS's own panel.
 
 - **Native components only.** SwiftUI's own menu panel, sidebar, switches, pickers and buttons, with the system's Liquid Glass, unrestyled, and no new UI dependency. Only the pill, the walkthrough's glow, the pill previews and the highlight of the menu panel's rows are drawn by Yappa.
-- **Menu bar only:** no Dock icon and no main window.
+- **Menu bar only:** no Dock icon and no main window. While the settings window is open the icon is in the Dock and the window can go full screen; closing it removes the icon.
 - **Dark by default.** Settings offers Dark, Light or System.
 - The config file stays the source of truth: the app, the command line and editing it by hand all work on it.
 

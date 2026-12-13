@@ -22,7 +22,8 @@ struct SettingsView: View {
     }
 
     let model: MenuModel
-    @State var page = Page.general
+    /// The window opens on the page it was left on.
+    @AppStorage("settings.page") private var page = Page.general
 
     var body: some View {
         NavigationSplitView {
@@ -47,7 +48,10 @@ struct SettingsView: View {
             .formStyle(.grouped)
             .navigationTitle(page.rawValue)
         }
+        // Large controls are the capsule ones; at the usual size macOS draws rounded rectangles.
+        .controlSize(.large)
         .frame(minWidth: 680, minHeight: 480)
+        .background(DockWhileOpen())
     }
 
     private var dictation: some View {
@@ -178,4 +182,37 @@ extension Config.App.Appearance {
         case .system: nil
         }
     }
+}
+
+/// While the settings window is open Yappa is an ordinary app, with its icon in the Dock and a menu bar, which
+/// is also what lets the window go full screen. Closing it leaves only the menu bar item again.
+private struct DockWhileOpen: NSViewRepresentable {
+    final class View: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            NotificationCenter.default.removeObserver(self)
+            guard let window else { return }
+            window.collectionBehavior.insert(.fullScreenPrimary)
+            // A closed window that is opened again keeps its views, so both are watched.
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(opened), name: NSWindow.didBecomeKeyNotification, object: window)
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(closed), name: NSWindow.willCloseNotification, object: window)
+            opened()
+        }
+
+        @objc private func opened() {
+            guard NSApp.activationPolicy() != .regular else { return }
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate()
+        }
+
+        @objc private func closed() {
+            NSApp.setActivationPolicy(.accessory)
+        }
+    }
+
+    func makeNSView(context: Context) -> View { View() }
+
+    func updateNSView(_ view: View, context: Context) {}
 }
