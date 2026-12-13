@@ -152,7 +152,7 @@ final class Dictation {
 
     private func start() {
         // One at a time: the key brings the keyboard back to the words that are waiting.
-        if pill.isReviewing {
+        if pill.isReviewing || latest?.awaitsReview == true {
             router.reset()
             pill.focusReview()
             return
@@ -189,6 +189,8 @@ final class Dictation {
         var window = StartSoundWindow(sounds: sounds)
         let previous = work
         work = Task {
+            // However it ends, the next dictation may then start.
+            defer { session.awaitsReview = false }
             // The one before may still be transcribing; this one's audio waits in the stream.
             await previous?.value
             do {
@@ -238,6 +240,7 @@ final class Dictation {
     private func stop() {
         microphone.stop()
         if let session { session.seconds = now - session.started }
+        if let session { session.awaitsReview = session.review && !session.cancelled }
         session?.audio.finish()
         session = nil
         log("microphone off")

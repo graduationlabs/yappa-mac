@@ -66,3 +66,14 @@ func theReviewKeyChangesOnlyThisDictation(review: Bool, presses: Int, times: Int
     #expect(PillLayout.taller(window, height: 800, fromTop: true, screen: screen).minY == 0)
     #expect(PillLayout.reviewHeight(lines: 30) == PillLayout.reviewHeight(lines: 10))
 }
+
+@MainActor @Test func nothingElseStartsWhileWordsWaitForReview() async throws {
+    let rig = try Rig(reviews: true)
+    rig.tap()
+    rig.tap()
+    rig.tap()
+    rig.tap()
+    await rig.done()
+    #expect(rig.played == [.start, .finish])
+    #expect(rig.reviewed == 1)
+}
