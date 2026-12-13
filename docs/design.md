@@ -125,6 +125,10 @@ With Reduce Motion on in macOS, nothing moves: the pill appears, grows and disap
 | Cleanup failed | It shrinks to a warning icon and "Cleanup failed". The uncleaned text is inserted. |
 | Password field | A lock and "Password field. Dictation is off here." |
 
+**Beside the notch.** At the top of a screen with a notch, a message does not hang below it: the pill pulls up to the notch's height, with the icon on one side and one word on the other ("Inserted", "Copied", "Password"), each the same distance from its edge of the pill. A new message takes the same form, with a word that fits one side.
+
+**Changing.** What the pill shows fades out before a message fades in.
+
 **Colors.** Four to pick from, and no others. Strength is the glow's opacity at full voice, which the pulse takes a little above and well below.
 
 | Name | Setting | Gradient | Strength |

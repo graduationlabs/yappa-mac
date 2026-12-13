@@ -136,3 +136,18 @@ func theWordsWaitForRoomAndThePillStaysInItsWindow(position: Config.Pill.Positio
     #expect(top.width == notch.width)
     #expect(PillMotion.frame(.bottom, at: 1, body: 44, notch: .zero, width: tick).width == tick)
 }
+
+@Test(arguments: [PillContent.Message.inserted, .copied, .password])
+func besideTheNotchAMessageIsNoTallerThanTheNotch(message: PillContent.Message) {
+    let size = PillLayout.size(of: message, notch: notch, side: 60)
+    let open = PillMotion.frame(.top, at: 1, body: size.height, notch: notch, width: size.width)
+    #expect(open.height == notch.height)
+    #expect(open.width == notch.width + 2 * (60 + PillLayout.notchGap + PillLayout.notchEnd))
+    #expect(open.width < PillLayout.width)
+}
+
+@Test(arguments: [PillContent.Message.inserted, .copied, .password])
+func withoutANotchAMessageKeepsItsLineAndWords(message: PillContent.Message) {
+    let size = PillLayout.size(of: message, notch: .zero, side: 60)
+    #expect(size == CGSize(width: message.width, height: PillLayout.height(lines: 1)))
+}

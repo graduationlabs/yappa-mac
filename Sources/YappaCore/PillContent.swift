@@ -14,6 +14,16 @@ public struct PillContent: Equatable, Sendable {
             }
         }
 
+        /// What it says beside the notch, where there is room for one word.
+        public var word: String {
+            switch self {
+            case .inserted: "Inserted"
+            case .copied: "Copied"
+            case .password: "Password"
+            }
+        }
+
+        /// The pill's width where there is no notch to sit beside.
         public var width: Double {
             switch self {
             case .inserted: 220
