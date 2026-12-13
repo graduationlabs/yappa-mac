@@ -116,9 +116,9 @@ The pill is a small black panel over other apps. It shows what is being said and
 | --- | --- | --- |
 | `top` (default) | From the notch, or from the top edge on a Mac without one. | Grows out of the notch and stays attached. |
 | `bottom` | Above the bottom edge of the screen. | Opens from a line. |
-| `cursor` | Just below the text cursor, or above it when the longest dictation would not fit below. | Opens from a line. |
+| `floating` | Just below the text cursor, or above it when the longest dictation would not fit below. | Opens from a line. |
 
-A cursor pill stays where it opened. Where the app does not say where its cursor is (VS Code, for one), it opens beside the mouse pointer, and failing that at the bottom. It is 340 points wide, narrower than elsewhere, to cover less of what is being written.
+A floating pill stays where it opened. It is 340 points wide, narrower than elsewhere, to cover less of what is being written. Where the app does not say where its text cursor is (VS Code, for one), the pill opens at the bottom, as with `bottom`.
 
 It closes the same way in reverse. Opening takes about 0.4 seconds.
 
@@ -352,7 +352,7 @@ sounds: true
 numbers: true         # spoken numbers as digits: English, German, Spanish and French only
 
 pill:
-  position: top         # top | bottom | cursor
+  position: top         # top | bottom | floating
   color: gl-blue        # gl-blue | pastel-blue | pastel-ochre | pastel-sienna
 
 history:

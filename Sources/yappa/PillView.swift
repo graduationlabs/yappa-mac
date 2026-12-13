@@ -6,9 +6,9 @@ import YappaCore
 @Observable @MainActor
 final class PillModel {
     var content = PillContent()
-    /// Where this opening is, which for a cursor pill can fall back to the bottom.
+    /// Where this opening is, which for a floating pill can fall back to the bottom.
     var position = Config.Pill.Position.top
-    /// Beside the cursor: whether the pill hangs below it.
+    /// Floating: whether the pill hangs below it.
     var below = true
     /// The width of the pill when it shows words.
     var fullWidth = PillLayout.width
@@ -31,7 +31,7 @@ final class PillModel {
     var hangsFrom: CGSize { position == .top ? notch : .zero }
 
     /// Whether the pill grows down from a fixed top edge.
-    var hangsDown: Bool { position == .top || (position == .cursor && below) }
+    var hangsDown: Bool { position == .top || (position == .floating && below) }
 
     var textWidth: CGFloat { fullWidth - 2 * PillLayout.padding.side }
 

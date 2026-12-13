@@ -35,7 +35,6 @@ final class PillPanel {
         self.position = position
         self.caret = caret
         model.position = position
-        if position == .cursor { model.fullWidth = PillLayout.cursorWidth }
         self.reduceMotion = reduceMotion
         window = Window(
             contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
@@ -105,11 +104,13 @@ final class PillPanel {
         model.still = reduceMotion()
         // Asked at each opening, and then the pill stays where it is.
         var beside: PillLayout.Beside?
-        if position == .cursor {
+        if position == .floating {
             beside = PillLayout.beside(
-                caret: caret(), mouse: NSEvent.mouseLocation,
-                screens: NSScreen.screens.map { ($0.frame, $0.visibleFrame) }, width: model.fullWidth)
-            model.position = beside == nil ? .bottom : .cursor
+                caret: caret(), screens: NSScreen.screens.map { ($0.frame, $0.visibleFrame) },
+                width: PillLayout.floatingWidth)
+            model.position = beside == nil ? .bottom : .floating
+            // At the bottom it is the bottom pill in every way.
+            model.fullWidth = beside == nil ? PillLayout.width : PillLayout.floatingWidth
             model.below = beside?.below ?? false
         }
         model.level = Glow.still

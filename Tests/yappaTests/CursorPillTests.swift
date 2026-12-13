@@ -10,11 +10,11 @@ private let screens = [
 ]
 private let room = PillLayout.flare + PillLayout.slack
 
-private func place(caret: CGRect?, mouse: CGPoint? = nil) -> PillLayout.Beside? {
-    PillLayout.beside(caret: caret, mouse: mouse, screens: screens, width: PillLayout.cursorWidth)
+private func place(caret: CGRect?) -> PillLayout.Beside? {
+    PillLayout.beside(caret: caret, screens: screens, width: PillLayout.floatingWidth)
 }
 
-@Test func theCursorPillOpensBelowTheCursor() throws {
+@Test func theFloatingPillOpensBelowTheCursor() throws {
     let beside = try #require(place(caret: CGRect(x: 400, y: 600, width: 1, height: 18)))
     #expect(beside.below)
     #expect(beside.window.maxY == 600 - PillLayout.cursorGap)
@@ -34,16 +34,11 @@ func thePillStaysOnTheScreen(x: Double, left: Double) throws {
     #expect(edge == CGFloat(left))
 }
 
-@Test func theMouseStandsInForACursorTheAppDoesNotReport() throws {
-    let beside = try #require(place(caret: nil, mouse: CGPoint(x: 700, y: 500)))
-    #expect(beside.window.minX == 700 - PillLayout.padding.side - room)
-    // A cursor reported off every screen is no better than none.
-    #expect(
-        place(caret: CGRect(x: -900, y: 600, width: 1, height: 18), mouse: CGPoint(x: 700, y: 500)) == beside)
-    #expect(place(caret: nil) == nil, "with neither, the pill goes to the bottom")
+@Test func withoutACursorThereIsNowhereToFloat() {
+    #expect(place(caret: nil) == nil, "the pill then goes to the bottom")
+    #expect(place(caret: CGRect(x: -900, y: 600, width: 1, height: 18)) == nil)
 }
 
-@Test func theCursorPositionIsReadFromTheConfig() throws {
-    let config = try Config(yaml: "pill:\n  position: cursor")
-    #expect(config.pill.position == .cursor)
+@Test func theFloatingPositionIsReadFromTheConfig() throws {
+    #expect(try Config(yaml: "pill:\n  position: floating").pill.position == .floating)
 }
