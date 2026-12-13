@@ -47,3 +47,10 @@ func aSentenceInNoKnownLanguageIsLeftAlone(text: String) {
         "We need 25 chairs.  Wir brauchen auch 30 neue Tische.\nThanks a lot for your help."
     #expect(Numbers.written(spoken) == written)
 }
+
+@Test func numbersAreOnUnlessTurnedOff() throws {
+    #expect(Config().numbers)
+    #expect(try Config(yaml: "numbers: false").numbers == false)
+    #expect(Numbers.notice(enabled: true).contains(Numbers.languages + " only"))
+    #expect(Numbers.notice(enabled: false).contains("numbers: false"))
+}

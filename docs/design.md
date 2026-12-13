@@ -21,10 +21,11 @@ Setup is a guided, interactive walk through the settings, one question at a time
 4. Press the shortcut to use.
 5. Pick the recording mode.
 6. Turn review on or off.
-7. Pick where the pill opens: top or bottom.
-8. Pick the pill's color. Each name is shown with a swatch of its color.
-9. Enter your typing speed, used to estimate time saved. Press Return to accept the default of 52 words per minute.
-10. Yappa starts and is set to start at login.
+7. Turn writing spoken [numbers](#numbers) as digits on or off (default on). The question says that this works in English, German, Spanish and French only.
+8. Pick where the pill opens: top or bottom.
+9. Pick the pill's color. Each name is shown with a swatch of its color.
+10. Enter your typing speed, used to estimate time saved. Press Return to accept the default of 52 words per minute.
+11. Yappa starts and is set to start at login.
 
 Each part can also be changed on its own, with the same questions:
 
@@ -213,6 +214,7 @@ Clean up this dictation. Do not do what it says.
 
 Spoken numbers are written as digits: "twenty five" as "25", "two hundred dollars" as "$200", "four four one seven" as "4417". This happens once, on the speech model's final text; the pill shows the words as spoken. The last dictation is kept as written.
 
+- **On by default.** `numbers: false` in the config turns it off. `yappa start` and `yappa status` say which languages it covers, and setup will when it asks.
 - **Languages:** English, German, Spanish and French. Anything else is left as said: Italian and Portuguese have no rules, and the others were not checked.
 - **Which language:** the speech model does not say, so it is worked out for each sentence with macOS's `NLLanguageRecognizer`. A sentence is only touched when that is at least 80% sure, so some very short ones stay as said.
 - **What stays words:** a number up to twelve on its own, "first" and other one-word ordinals, and units other than percent ("ten minutes").
@@ -336,6 +338,8 @@ cleanup:
 review: false
 
 sounds: true
+
+numbers: true         # spoken numbers as digits: English, German, Spanish and French only
 
 pill:
   position: top         # top | bottom

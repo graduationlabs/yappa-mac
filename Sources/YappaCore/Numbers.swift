@@ -7,6 +7,16 @@ import NaturalLanguage
 /// so each sentence's language is worked out from its words. A language's rules are loaded the first time a
 /// sentence in it is seen, which takes under 30 ms, so that memory is only used for what is spoken.
 public enum Numbers {
+    /// Said to the user wherever the setting is, so that nobody expects it of other languages.
+    public static let languages = "English, German, Spanish and French"
+
+    /// The line `yappa start` and `yappa status` print.
+    public static func notice(enabled: Bool) -> String {
+        enabled
+            ? "Spoken numbers are written as digits in \(languages) only."
+            : "Spoken numbers are left as words (`numbers: false`)."
+    }
+
     /// The languages whose rules were checked. A sentence in any other is left as it was said.
     private static let supported: [NLLanguage: String] = [
         .english: "en", .german: "de", .spanish: "es", .french: "fr",

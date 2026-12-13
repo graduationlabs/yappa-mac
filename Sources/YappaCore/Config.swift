@@ -100,6 +100,8 @@ public struct Config: Codable, Equatable, Sendable {
     public var review = false
     /// The start, finish and refusal sounds.
     public var sounds = true
+    /// Spoken numbers written as digits, in the languages `Numbers.languages` names.
+    public var numbers = true
     public var pill = Pill()
     public var history = History()
     public var stats = Stats()
