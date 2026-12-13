@@ -105,7 +105,7 @@ With Reduce Motion on in macOS, nothing moves: the pill appears, grows and disap
 
 **Shortcuts.** "C clean", "R review" and "Esc cancel" sit on the line for the first 2 seconds, then fold away so the words get the full width. Pressing C or R shows "Cleanup off" or "Review on" (and the reverse) there for about 1.6 seconds. After that a small "raw" or "review" tag stays for as long as it applies.
 
-**Glow.** A soft gradient drifts along the bottom edge of the pill. It lifts while the user speaks, settles at pauses, quickens during cleanup and is gone when done. There is no waveform.
+**Glow.** A soft gradient drifts along the bottom edge of the pill and breathes in a slow pulse, every 1.8 seconds. It lifts while the user speaks, settles at pauses, quickens during cleanup and is gone when done. There is no waveform.
 
 **States.**
 
@@ -118,7 +118,7 @@ With Reduce Motion on in macOS, nothing moves: the pill appears, grows and disap
 | Cleanup failed | It shrinks to a warning icon and "Cleanup failed". The uncleaned text is inserted. |
 | Password field | A lock and "Password field. Dictation is off here." |
 
-**Colors.** Four to pick from, and no others. Strength is how opaque the glow is at its strongest.
+**Colors.** Four to pick from, and no others. Strength is the glow's opacity at full voice, which the pulse takes a little above and well below.
 
 | Name | Setting | Gradient | Strength |
 | --- | --- | --- | --- |

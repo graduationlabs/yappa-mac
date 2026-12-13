@@ -17,6 +17,17 @@ import YappaCore
     #expect(up > down && down > 0)
 }
 
+@Test func theGlowPulses() {
+    #expect(Glow.pulse(at: 0) == 0)
+    #expect(abs(Glow.pulse(at: 0.9) - 1) < 0.001)
+    #expect(Glow.pulse(at: 1.8) < 0.001)
+    let low = Glow.shape(level: 1, pulse: 0)
+    let high = Glow.shape(level: 1, pulse: 1)
+    #expect(high.brightness > 1.5 * low.brightness && high.height > low.height)
+    #expect(
+        Glow.shape(level: 1, pulse: 0.5).brightness > Glow.shape(level: Glow.resting, pulse: 0.5).brightness)
+}
+
 @Test(arguments: 0..<3)
 func eachPatchDriftsBackAndForth(index: Int) {
     let places = (0...200).map { Glow.patch(index, at: Double($0) / 10) }

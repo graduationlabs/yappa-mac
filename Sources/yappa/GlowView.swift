@@ -13,13 +13,15 @@ struct GlowView: View {
     var body: some View {
         // The drift is slow, so 30 frames a second is plenty.
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { timeline in
+            let time = still ? 0 : timeline.date.timeIntervalSinceReferenceDate
+            let now = Glow.shape(level: level, pulse: still ? 0.5 : Glow.pulse(at: time))
             Canvas { context, size in
-                draw(&context, size, at: still ? 0 : timeline.date.timeIntervalSinceReferenceDate)
+                draw(&context, size, at: time)
             }
+            .scaleEffect(y: now.height, anchor: .bottom)
+            .opacity(palette.strength * now.brightness)
         }
         .frame(height: Self.height)
-        .scaleEffect(y: 0.7 + 0.35 * level, anchor: .bottom)
-        .opacity(palette.strength * level)
     }
 
     private func draw(_ context: inout GraphicsContext, _ size: CGSize, at time: TimeInterval) {
