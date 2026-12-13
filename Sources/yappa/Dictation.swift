@@ -68,7 +68,11 @@ final class Dictation {
     /// Returns whether to hide the key from the focused app.
     func handle(_ input: KeyInput) -> Bool {
         let result = router.handle(input, at: now)
-        if let action = result.action { perform(action) }
+        if let action = result.action {
+            perform(action)
+            // Only Esc is answered. A press that turns out to be typing is cancelled too, and must not chime.
+            if action == .cancel && input.code == 53 { play(.finish) }
+        }
         if result.pasteLast { pasteLast() }
         return result.swallow
     }
@@ -130,11 +134,11 @@ final class Dictation {
                         self.pill.hear(text)
                     }
                 }
-                for await samples in stream {
-                    await engine.feed(samples)
-                    let unmasked = window.after(samples)
+                for await captured in stream {
+                    let samples = window.after(captured)
+                    if !samples.isEmpty { await engine.feed(samples) }
                     guard let detector, self.session === session else { continue }
-                    if try await detector.hears(unmasked) {
+                    if try await detector.hears(samples) {
                         session.heardSpeech = true
                         timer.speech(at: now)
                     }
@@ -149,7 +153,7 @@ final class Dictation {
                 } else if detector != nil && !session.heardSpeech {
                     await engine.cancel()
                     log("no speech heard")
-                    close(after: session)
+                    endEmpty(session)
                 } else {
                     await deliver(try await engine.finish(), of: session)
                 }
@@ -171,7 +175,7 @@ final class Dictation {
     private func deliver(_ text: String, of session: Session) async {
         guard !text.isEmpty else {
             log("no text")
-            close(after: session)
+            endEmpty(session)
             return
         }
         lastText = text
@@ -208,6 +212,13 @@ final class Dictation {
 
     private func play(_ sound: Sound) {
         if sounds { player(sound) }
+    }
+
+    /// Ends a dictation that has nothing to put in, with the sound that says it is over.
+    private func endEmpty(_ session: Session) {
+        guard latest === session else { return }
+        pill.close()
+        play(.finish)
     }
 
     /// Closes the pill, unless a newer dictation is using it.

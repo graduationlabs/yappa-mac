@@ -96,12 +96,12 @@ A password field is one macOS marks as secure, or one it says nothing about whil
 | Sound | Plays when |
 | --- | --- |
 | Start | Recording starts. |
-| Finish | The pill says "Inserted" or "Copied to clipboard", also after pasting the last dictation again. It is left out if a newer dictation has started by then. |
+| Finish | The pill says "Inserted" or "Copied to clipboard", also after pasting the last dictation again. Also when a dictation ends with nothing to insert: Esc, or no speech heard, including after the silence timeout. It is left out if a newer dictation has started by then. |
 | Refusal | Dictating or pasting is tried in a password field. |
 
-Cancelling, hearing no speech and failures are silent. `sounds: false` turns all three off.
+Failures are silent, and so is a press of the shortcut that turns out to be typing. `sounds: false` turns all three off.
 
-The microphone can pick up the start sound, the speech detector can take it for speech, and the speech model then writes "Mm." for it. So for the first 0.75 seconds of a recording the detector does not listen. The speech model still gets all the audio. The cost: a short word that is over within that time counts as no speech.
+The microphone picks up the start sound, and the speech model then writes "Hmm." for it. So recording starts when the sound is over: what is captured in the first 0.75 seconds is thrown away. The cost: words said while the sound plays are lost. With `sounds: false`, recording starts at once.
 
 ## Pill
 

@@ -23,19 +23,24 @@ func eachSoundIsSoftAndFadesToSilence(sound: Sound, milliseconds: Int) {
     }
 }
 
-/// A microphone that hears nothing.
-private final class Silent: Listening {
-    func start(onSamples: @escaping @Sendable ([Float]) -> Void) throws {}
+/// A microphone that hands over `seconds` of audio as soon as it starts.
+private final class Fake: Listening {
+    let seconds: Double
+    init(seconds: Double) { self.seconds = seconds }
+    func start(onSamples: @escaping @Sendable ([Float]) -> Void) throws {
+        for _ in 0..<Int(seconds * 10) { onSamples([Float](repeating: 0, count: 1_600)) }
+    }
     func stop() {}
 }
 
 /// A speech model that always hears the same words.
 private actor Fixed: SpeechEngine {
     let words: String
+    private(set) var fed = 0
     init(_ words: String) { self.words = words }
     func load() {}
     func start(onPartial: @escaping @Sendable (String) -> Void) {}
-    func feed(_ samples: [Float]) {}
+    func feed(_ samples: [Float]) { fed += samples.count }
     func finish() -> String { words }
     func cancel() {}
 }
@@ -47,14 +52,16 @@ private final class Rig {
     private let desk = Desk()
     private let panel = PillPanel(position: .bottom) { true }
     private var dictation: Dictation!
+    let engine: Fixed
 
-    init(hears words: String = "see you Friday", sounds: Bool = true) throws {
+    init(hears words: String = "see you Friday", sounds: Bool = true, audio seconds: Double = 0) throws {
+        engine = Fixed(words)
         _ = NSApplication.shared
         var config = Config()
         config.sounds = sounds
         dictation = try Dictation(
-            config: config, pill: panel, inserter: desk.inserter(into: .textField), microphone: Silent(),
-            engine: Fixed(words)
+            config: config, pill: panel, inserter: desk.inserter(into: .textField),
+            microphone: Fake(seconds: seconds), engine: engine
         ) { [unowned self] in played.append($0) }
     }
 
@@ -66,6 +73,12 @@ private final class Rig {
 
     func escape() {
         _ = dictation.handle(KeyInput(.down, code: 53))
+    }
+
+    /// Holds the dictation key and types with it.
+    func typeWithKey() {
+        _ = dictation.handle(KeyInput(.modifiersChanged, code: 61, pressed: true))
+        _ = dictation.handle(KeyInput(.down, code: 14))
     }
 
     func done() async {
@@ -83,20 +96,41 @@ private final class Rig {
     #expect(rig.played == [.start, .finish])
 }
 
-@MainActor @Test func cancellingIsSilent() async throws {
+@MainActor @Test func cancellingWithEscEndsWithASound() async throws {
     let rig = try Rig()
     rig.tap()
     rig.escape()
     await rig.done()
+    #expect(rig.played == [.start, .finish])
+}
+
+@MainActor @Test func typingWithTheDictationKeyDoesNotChimeTwice() async throws {
+    let rig = try Rig()
+    rig.typeWithKey()
+    await rig.done()
     #expect(rig.played == [.start])
 }
 
-@MainActor @Test func nothingToInsertIsSilent() async throws {
+@MainActor @Test func nothingToInsertEndsWithASound() async throws {
     let rig = try Rig(hears: "")
     rig.tap()
     rig.tap()
     await rig.done()
-    #expect(rig.played == [.start])
+    #expect(rig.played == [.start, .finish])
+}
+
+@MainActor @Test func theStartSoundIsNotRecorded() async throws {
+    let rig = try Rig(audio: 2)
+    rig.tap()
+    rig.tap()
+    await rig.done()
+    #expect(await rig.engine.fed == 32_000 - Int(StartSoundWindow.seconds * 16_000))
+
+    let quiet = try Rig(sounds: false, audio: 2)
+    quiet.tap()
+    quiet.tap()
+    await quiet.done()
+    #expect(await quiet.engine.fed == 32_000)
 }
 
 @MainActor @Test func aDictationThatANewerOneOvertookEndsWithoutASound() async throws {
@@ -119,7 +153,7 @@ private final class Rig {
     #expect(try Config(yaml: "sounds: false").sounds == false)
 }
 
-@Test func theSpeechDetectorWaitsOutTheStartSound() {
+@Test func recordingStartsAfterTheStartSound() {
     var window = StartSoundWindow(sounds: true)
     let piece = [Float](repeating: 0.5, count: 5_000)
     #expect((0..<4).map { _ in window.after(piece).count } == [0, 0, 3_000, 5_000])

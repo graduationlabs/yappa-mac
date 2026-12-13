@@ -81,23 +81,22 @@ public enum Sound: CaseIterable, Sendable {
     }
 }
 
-/// Keeps the speech detector from hearing the start sound come back through the microphone. It can take the
-/// sound for speech, and the speech model then writes "Mm." for it. The speech model still gets all of the
-/// audio; only the decision whether anyone spoke waits.
+/// Recording starts when the start sound is over. The microphone picks the sound up, and the speech model
+/// writes "Hmm." for it, so what it captures until then is thrown away.
 public struct StartSoundWindow: Sendable {
     /// The length of the sound and the time it takes to leave the speakers.
     public static let seconds = 0.75
-    /// Samples still to hold back, at the microphone's 16 kHz.
+    /// Samples still to throw away, at the microphone's 16 kHz.
     private var left: Int
 
     public init(sounds: Bool) {
         left = sounds ? Int(Self.seconds * 16_000) : 0
     }
 
-    /// The part of the next piece of audio that the detector may hear.
+    /// The part of the next piece of audio that belongs to the dictation.
     public mutating func after(_ samples: [Float]) -> [Float] {
-        let held = min(left, samples.count)
-        left -= held
-        return Array(samples.dropFirst(held))
+        let dropped = min(left, samples.count)
+        left -= dropped
+        return Array(samples.dropFirst(dropped))
     }
 }
