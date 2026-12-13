@@ -5,7 +5,7 @@ import Foundation
 import YappaCore
 
 /// Prints information, with the sign-off in a terminal.
-private func show(_ text: String) {
+func show(_ text: String) {
     print(SignOff.appended(to: text, terminal: isatty(STDOUT_FILENO) == 1))
 }
 

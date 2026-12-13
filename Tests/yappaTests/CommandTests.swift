@@ -8,6 +8,7 @@ import YappaCore
 private let commands = [
     "setup", "start", "stop", "status", "doctor", "disable",
     "shortcut", "words", "history", "stats", "about",
+    "notices",
 ]
 private let signOff = "graduation labs."
 
