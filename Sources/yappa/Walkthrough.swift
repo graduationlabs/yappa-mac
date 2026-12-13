@@ -6,6 +6,7 @@ import YappaCore
 struct WalkthroughView: View {
     static let window = "walkthrough"
     static let steps = 5
+    static let size = NSSize(width: 820, height: 600)
     private static let shown = "walkthrough.shown"
 
     /// Whether this is the first run.
@@ -26,9 +27,9 @@ struct WalkthroughView: View {
         .background { WalkthroughGlow(palette: model.config.pill.color) }
         .toggleStyle(.switch)
         .buttonBorderShape(.capsule)
-        .frame(minWidth: 760, minHeight: 560)
-        .windowFullScreenBehavior(.enabled)
-        .background(DockWhileOpen())
+        .frame(width: Self.size.width, height: Self.size.height)
+        .windowFullScreenBehavior(.disabled)
+        .background(DockWhileOpen(resizable: false))
         .onAppear {
             UserDefaults.standard.set(true, forKey: Self.shown)
             model.playWelcome()
@@ -82,8 +83,8 @@ struct WalkthroughView: View {
                 .padding(.top, 14)
             heading(
                 "Welcome to Yappa",
-                "Press a key, talk, and the words land where you are typing. Everything stays on this Mac.",
-                top: 0)
+                "Yappa is a dictation app for your Mac. Everything stays on this Mac.\n"
+                    + "Press a key, talk, and your words are typed where you are.", top: 0)
             form {
                 Section {
                     permission(

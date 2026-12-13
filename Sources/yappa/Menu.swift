@@ -155,8 +155,8 @@ struct MenuApp: App {
             if let model = MenuModel.shared { WalkthroughView(model: model) }
         }
         .windowStyle(.hiddenTitleBar)
-        .windowResizability(.contentMinSize)
-        .defaultSize(width: 820, height: 600)
+        .windowResizability(.contentSize)
+        .defaultSize(width: WalkthroughView.size.width, height: WalkthroughView.size.height)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
     }

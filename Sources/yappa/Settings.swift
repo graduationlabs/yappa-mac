@@ -87,7 +87,7 @@ struct SettingsView: View {
         .toggleStyle(.switch)
         .buttonBorderShape(.capsule)
         .frame(minWidth: 720, minHeight: 480)
-        .windowFullScreenBehavior(.enabled)
+        .windowFullScreenBehavior(.disabled)
         .windowResizeBehavior(.enabled)
         .background(DockWhileOpen())
         .onDisappear { model.stopRecording() }
@@ -298,10 +298,15 @@ enum SettingsWindow {
     }
 }
 
-/// While the settings window is open Yappa is an ordinary app, with its icon in the Dock and a menu bar, which
-/// is also what lets the window go full screen. Closing it leaves only the menu bar item again.
+/// While one of its windows is open Yappa is an ordinary app, with its icon in the Dock and a menu bar. Closing
+/// it leaves only the menu bar item again. The window does not go full screen.
 struct DockWhileOpen: NSViewRepresentable {
+    /// Whether it can be resized and maximized.
+    var resizable = true
+
     final class View: NSView {
+        var resizable = true
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             NotificationCenter.default.removeObserver(self)
@@ -323,9 +328,14 @@ struct DockWhileOpen: NSViewRepresentable {
             // Set each time the window comes forward, and after SwiftUI has had its turn.
             Task { @MainActor [weak self] in
                 guard let window = self?.window else { return }
-                window.styleMask.insert(.resizable)
-                window.collectionBehavior.remove([.fullScreenNone, .fullScreenAuxiliary])
-                window.collectionBehavior.insert(.fullScreenPrimary)
+                if self?.resizable == true {
+                    window.styleMask.insert(.resizable)
+                } else {
+                    window.styleMask.remove(.resizable)
+                }
+                // Without full screen, the green button maximizes.
+                window.collectionBehavior.remove([.fullScreenPrimary, .fullScreenAuxiliary])
+                window.collectionBehavior.insert(.fullScreenNone)
             }
         }
 
@@ -334,7 +344,11 @@ struct DockWhileOpen: NSViewRepresentable {
         }
     }
 
-    func makeNSView(context: Context) -> View { View() }
+    func makeNSView(context: Context) -> View {
+        let view = View()
+        view.resizable = resizable
+        return view
+    }
 
     func updateNSView(_ view: View, context: Context) {}
 }
