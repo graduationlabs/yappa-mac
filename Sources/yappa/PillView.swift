@@ -30,6 +30,16 @@ final class PillModel {
     var width = PillLayout.width
     /// Whether nothing may move.
     var still = false
+    /// The keys that switch cleanup and review, as set in the config.
+    var shortcut = Config().shortcut {
+        didSet { keysWidth = Self.width(of: shortcut) }
+    }
+    /// The width of the keys' names on the first line.
+    private(set) var keysWidth = PillModel.width(of: Config().shortcut)
+
+    static func width(of shortcut: Config.Shortcut) -> CGFloat {
+        ceil(NSHostingView(rootView: PillKeys(shortcut: shortcut)).fittingSize.width)
+    }
 
     static let font = NSFont.systemFont(ofSize: 14)
 
@@ -49,13 +59,11 @@ final class PillModel {
     /// The room left for the words beside the badge.
     var wordsWidth: CGFloat {
         let badge = content.badge.map { Self.width(of: $0) + 10 }
-        let keys = content.showsKeys && content.badge == nil ? Self.keysWidth + 10 : 0
+        let keys = content.showsKeys && content.badge == nil ? keysWidth + 10 : 0
         return textWidth - (badge ?? 0) - keys
     }
 
-    static let keys = "C clean   R review   Esc cancel"
     static let smallFont = NSFont.systemFont(ofSize: 11)
-    static let keysWidth = ceil((keys as NSString).size(withAttributes: [.font: smallFont]).width) + 1
 
     static let badgeFont = NSFont.systemFont(ofSize: 11, weight: .semibold)
 
@@ -165,10 +173,15 @@ private struct PillBody: View, Animatable {
                 onDone: model.onDraft
             )
             .frame(width: model.textWidth, height: CGFloat(shown) * PillLayout.lineHeight)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                // At full size the symbol stands taller than the capitals and looks raised.
-                Image(systemName: "return").imageScale(.small).offset(y: 0.5)
-                Text("insert   Esc discard")
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                PillKey("insert") {
+                    // Over a hidden letter, so that this key is as tall as the ones with letters.
+                    KeyCap {
+                        Text(" ").overlay { Image(systemName: "return").imageScale(.small) }.frame(width: 12)
+                    }
+                }
+                .accessibilityLabel("Return inserts")
+                PillKey("discard") { KeyCap { Text("esc") } }
             }
             .font(Font(PillModel.smallFont))
             .foregroundStyle(Self.dim)
@@ -211,12 +224,45 @@ private struct PillBody: View, Animatable {
             if let badge = model.content.badge {
                 BadgeView(badge: badge).frame(height: PillLayout.lineHeight)
             } else if model.content.showsKeys {
-                Text(PillModel.keys)
+                PillKeys(shortcut: model.shortcut)
                     .font(Font(PillModel.smallFont))
                     .foregroundStyle(Self.dim)
                     .frame(height: PillLayout.lineHeight)
             }
         }
+    }
+}
+
+/// A key and what it does.
+private struct PillKey<Key: View>: View {
+    let does: String
+    @ViewBuilder let key: Key
+
+    init(_ does: String, @ViewBuilder key: () -> Key) {
+        self.does = does
+        self.key = key()
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            key
+            Text(does)
+        }
+    }
+}
+
+/// The keys that work during a dictation.
+private struct PillKeys: View {
+    let shortcut: Config.Shortcut
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            PillKey("clean") { KeyCap(shortcut.cleanupKey) }
+            PillKey("review") { KeyCap(shortcut.reviewKey) }
+            PillKey("cancel") { KeyCap { Text("esc") } }
+        }
+        .font(Font(PillModel.smallFont))
+        .fixedSize()
     }
 }
 

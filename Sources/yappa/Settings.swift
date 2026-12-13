@@ -5,6 +5,7 @@ import YappaCore
 /// The settings window: one page of sections, all standard controls. The names are still to come.
 struct SettingsView: View {
     let model: MenuModel
+    @Environment(\.openWindow) private var openWindow
     @State private var failures: [Diagnosis.Check] = []
     @State private var checking = true
     @State private var noticesShown = false
@@ -23,11 +24,18 @@ struct SettingsView: View {
                 PillChoices(model: model)
             }
             Section {
-                Picker("Speech Model", selection: model.binding(\.speech.model)) {
-                    Text("Parakeet").tag(Config.Speech.Model.parakeet)
-                    Text("Apple").tag(Config.Speech.Model.apple)
+                // A form's own row would line the name up with the selector's top.
+                HStack {
+                    Text("Speech Model")
+                    Spacer()
+                    Picker("Speech Model", selection: model.binding(\.speech.model)) {
+                        Text("Parakeet").tag(Config.Speech.Model.parakeet)
+                        Text("Apple").tag(Config.Speech.Model.apple)
+                    }
+                    .selector()
+                    .labelsHidden()
+                    .fixedSize()
                 }
-                .selector()
                 Toggle(isOn: model.binding(\.cleanup.enabled)) {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Cleanup")
@@ -45,7 +53,7 @@ struct SettingsView: View {
                 Text("Dictation")
             } footer: {
                 Text(
-                    "Press a key shown here while dictating to switch it for that dictation. Format Numbers "
+                    "Press a shortcut while dictating to switch it for that dictation. Format Numbers "
                         + "writes “twenty five” as “25”, in English, German, Spanish and French only.")
             }
             Section("Names") {
@@ -79,7 +87,7 @@ struct SettingsView: View {
         .toggleStyle(.switch)
         .buttonBorderShape(.capsule)
         .frame(minWidth: 720, minHeight: 480)
-        .windowFullScreenBehavior(.enabled)
+        .windowFullScreenBehavior(.disabled)
         .windowResizeBehavior(.enabled)
         .background(DockWhileOpen())
         .onDisappear { model.stopRecording() }
@@ -101,11 +109,15 @@ struct SettingsView: View {
                 Text("Hold to talk").tag(Config.Shortcut.Mode.hold)
                 Text("Tap to start and stop").tag(Config.Shortcut.Mode.tap)
             }
-            Picker("Stop After Silence", selection: model.binding(\.shortcut.silenceTimeout)) {
+            Picker(selection: model.binding(\.shortcut.silenceTimeout)) {
                 ForEach(silences, id: \.self) { seconds in
                     Text(seconds == 0 ? "Never" : "\(seconds) seconds").tag(seconds)
                 }
+            } label: {
+                Text("Auto Stop")
+                Text(model.config.shortcut.autoStopNote)
             }
+            .disabled(model.config.shortcut.mode == .hold)
             shortcut("Paste Last Dictation", \.shortcut.pasteLastKey)
         }
     }
@@ -144,11 +156,23 @@ struct SettingsView: View {
 
     private var about: some View {
         Section("About") {
+            LabeledContent("Name") {
+                // Text that happens to open something, and does not look it.
+                Text("Yappa").onTapGesture {
+                    if let url = URL(string: YappaCore.About.easterEgg) { NSWorkspace.shared.open(url) }
+                }
+            }
             LabeledContent("Version", value: Version.current)
             LabeledContent("License", value: "MIT")
             LabeledContent("Source") {
                 if let url = URL(string: YappaCore.About.repository) {
                     Link("GitHub", destination: url)
+                }
+            }
+            LabeledContent("Walkthrough") {
+                Button("Show Again") {
+                    openWindow(id: WalkthroughView.window)
+                    SettingsWindow.bringForward()
                 }
             }
             LabeledContent("Models and Libraries") {
@@ -280,10 +304,15 @@ enum SettingsWindow {
     }
 }
 
-/// While the settings window is open Yappa is an ordinary app, with its icon in the Dock and a menu bar, which
-/// is also what lets the window go full screen. Closing it leaves only the menu bar item again.
-private struct DockWhileOpen: NSViewRepresentable {
+/// While one of its windows is open Yappa is an ordinary app, with its icon in the Dock and a menu bar. Closing
+/// it leaves only the menu bar item again. The window does not go full screen.
+struct DockWhileOpen: NSViewRepresentable {
+    /// Whether it can be resized and maximized.
+    var resizable = true
+
     final class View: NSView {
+        var resizable = true
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             NotificationCenter.default.removeObserver(self)
@@ -305,9 +334,14 @@ private struct DockWhileOpen: NSViewRepresentable {
             // Set each time the window comes forward, and after SwiftUI has had its turn.
             Task { @MainActor [weak self] in
                 guard let window = self?.window else { return }
-                window.styleMask.insert(.resizable)
-                window.collectionBehavior.remove([.fullScreenNone, .fullScreenAuxiliary])
-                window.collectionBehavior.insert(.fullScreenPrimary)
+                if self?.resizable == true {
+                    window.styleMask.insert(.resizable)
+                } else {
+                    window.styleMask.remove(.resizable)
+                }
+                // Without full screen, the green button maximizes.
+                window.collectionBehavior.remove([.fullScreenPrimary, .fullScreenAuxiliary])
+                window.collectionBehavior.insert(.fullScreenNone)
             }
         }
 
@@ -316,7 +350,11 @@ private struct DockWhileOpen: NSViewRepresentable {
         }
     }
 
-    func makeNSView(context: Context) -> View { View() }
+    func makeNSView(context: Context) -> View {
+        let view = View()
+        view.resizable = resizable
+        return view
+    }
 
     func updateNSView(_ view: View, context: Context) {}
 }
@@ -324,7 +362,7 @@ private struct DockWhileOpen: NSViewRepresentable {
 extension View {
     /// The system's selector: macOS 27's tabs style, or the segmented control before it. Large, so a capsule.
     @ViewBuilder
-    fileprivate func selector() -> some View {
+    func selector() -> some View {
         // The style is not in the SDK before Xcode 27.
         #if compiler(>=6.4)
             if #available(macOS 27.0, *) {
@@ -338,19 +376,22 @@ extension View {
     }
 }
 
-/// The key that switches something while dictating, drawn as a key.
-struct KeyHint: View {
-    let key: String
-
-    var body: some View {
-        Group {
-            if key.count == 1 {
-                Image(systemName: "\(key.lowercased()).square")
-            } else {
-                Text(key.capitalized)
-            }
+extension Config.Shortcut {
+    /// What the chosen way of recording does.
+    var modeNote: String {
+        switch mode {
+        case .auto: "Hold to talk, or tap on and off"
+        case .hold: "Records while you hold the key"
+        case .tap: "Tap to start, tap to stop"
         }
-        .foregroundStyle(.secondary)
-        .accessibilityLabel("Press \(key) while dictating")
+    }
+
+    /// When a dictation stops by itself. It never does while the key is held.
+    var autoStopNote: String {
+        if mode == .hold { return "Not used: letting go stops" }
+        if silenceTimeout == 0 { return "You stop it yourself" }
+        let silence = "after \(silenceTimeout) s of silence"
+        return mode == .auto
+            ? "When tapped on, \(silence)" : silence.prefix(1).uppercased() + silence.dropFirst()
     }
 }

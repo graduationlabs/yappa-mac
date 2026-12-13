@@ -107,7 +107,7 @@ final class Dictation {
         timeout = TimeInterval(config.shortcut.silenceTimeout)
         // Not in the middle of a dictation, whose key would then be forgotten.
         if !router.isRecording, let router = try? KeyRouter(config: config) { self.router = router }
-        pill.move(to: config.pill.position, palette: config.pill.color)
+        pill.move(to: config.pill.position, palette: config.pill.color, shortcut: config.shortcut)
         if config.speech.model != speechModel, !router.isRecording {
             speechModel = config.speech.model
             engine = makeSpeechEngine(speechModel)

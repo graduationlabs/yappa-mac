@@ -14,24 +14,24 @@ Status: agreed. The open points at the end are decided as we build.
 
 ## App
 
-Status: agreed from mockups. The bundle, the menu and the settings page are built. The walkthrough is not, nor are adding names by selection and from review edits; the menu's About still opens macOS's own panel.
+Status: agreed from mockups. The bundle, the menu, the settings page and the walkthrough are built. Not built: adding names by selection and from review edits.
 
 - **Native components only.** SwiftUI's own menu panel, forms, switches, pickers and buttons, with the system's Liquid Glass, unrestyled, and no new UI dependency. Only the pill, the walkthrough's glow, the pill previews, its color swatches and the highlight of the menu panel's rows are drawn by Yappa.
-- **Menu bar only:** no Dock icon and no main window. While the settings window is open the icon is in the Dock and the window can go full screen; closing it removes the icon.
+- **Menu bar only:** no Dock icon and no main window. While the settings window or the walkthrough is open the icon is in the Dock; closing it removes the icon. Settings can be resized and maximized; the walkthrough keeps one size. Neither goes full screen.
 - **Always dark.** There is no appearance setting.
 - The config file stays the source of truth: the app, the command line and editing it by hand all work on it.
 
-**Menu.** A panel like the system's own menu bar items, such as Focus: whether Yappa is ready, with a green, yellow or orange dot, and which key to press; paste last dictation, with its shortcut; the everyday settings, to read only, above a prominent Open Settings button; About and Quit; and a small Graduation Labs bear and wordmark, centered at the foot. It has no switches: settings are changed in the settings window.
+**Menu.** A panel like the system's own menu bar items, such as Focus: whether Yappa is ready, with a green, yellow or orange dot, and which key to press; paste last dictation, with its shortcut; the everyday settings, to read only, above a prominent Open Settings button; Quit; and a small Graduation Labs bear and wordmark, centered at the foot. It has no switches: settings are changed in the settings window.
 
 **Walkthrough,** at first run, in five steps with the step dots at the top and the pill's pulsing glow along the bottom. The start sound plays as it opens.
 
 1. Welcome: app icon, microphone and Accessibility permissions, speech model download.
-2. Shortcut, recording mode and silence timeout.
+2. Shortcut, recording mode and auto stop (the silence timeout).
 3. Cleanup, review, numbers (English, German, Spanish and French only) and sounds.
 4. Pill position and color, with animated previews of each position in its real shape.
 5. A test dictation, and start at login.
 
-**Settings,** one page of sections, the most often changed first: the pill (position, from moving previews, and color, from swatches), dictation (cleanup, review, numbers), shortcuts, app (start at login, sounds), permissions, checks and about (version, license, source, notices). The checks show one line when they all pass, and only the failures otherwise. Also the speech model, the [name dictionary](#name-dictionary) as one row with its count, opening a sheet with a table of the names, and installing the `yappa` command with the commands to copy. Selectors, switches and buttons are the system's: tabs-style pickers, switches and glass buttons.
+**Settings,** one page of sections, the most often changed first: the pill (position, from moving previews, and color, from swatches), dictation (cleanup, review, numbers), shortcuts, app (start at login, sounds), permissions, checks and about (name, version, license, source, notices). The checks show one line when they all pass, and only the failures otherwise. Also the speech model, the [name dictionary](#name-dictionary) as one row with its count, opening a sheet with a table of the names, and installing the `yappa` command with the commands to copy. Selectors, switches and buttons are the system's: tabs-style pickers, switches and glass buttons.
 
 **Command line.** `yappa` keeps `start`, `stop`, `status`, `doctor`, `stats` and the rest. Stats and history are shown there only, for now.
 
@@ -130,7 +130,9 @@ A password field is one macOS marks as secure, or one it says nothing about whil
 | Finish | Recording stops: the shortcut is released or pressed again, silence or Esc. It says the microphone is off, however long the words then take. Also after pasting the last dictation again, where nothing was recorded. |
 | Alert | Dictating or pasting is tried in a password field, or cleanup fails. |
 
-Other failures are silent, and so is a press of the shortcut that turns out to be typing. `sounds: false` turns all three off.
+The first run walkthrough opens with a welcome sound: the start sound's note, about 1.5 seconds, faded in, while the pill's colours fill up from the bottom of the window once, like a sunrise. `sounds: false` turns it off too.
+
+Other failures are silent, and so is a press of the shortcut that turns out to be typing. `sounds: false` turns every sound off.
 
 The microphone picks up the start sound, and the speech model then writes "Hmm." for it. So recording starts when the sound is over: what is captured in the first 0.75 seconds is thrown away. The cost: words said while the sound plays are lost. With `sounds: false`, recording starts at once.
 
@@ -158,7 +160,7 @@ With Reduce Motion on in macOS, nothing moves: the pill appears, grows and disap
 
 Built: all of this.
 
-**Shortcuts.** "C clean", "R review" and "Esc cancel" sit on the line for the first 2 seconds, then fold away so the words get the full width. Pressing C or R puts a filled badge at the end of the first line. "Cleanup on" is pastel green and "Cleanup off" amber, and both go after about 1.5 seconds.
+**Shortcuts.** C "clean", R "review" and esc "cancel", each key drawn as a key, sit on the line for the first 2 seconds, then fold away so the words get the full width. Pressing C or R puts a filled badge at the end of the first line. "Cleanup on" is pastel green and "Cleanup off" amber, and both go after about 1.5 seconds.
 
 **Glow.** A soft gradient drifts along the bottom edge of the pill and breathes in a slow pulse, every 1.8 seconds. It lifts while the user speaks, settles at pauses and is gone once the talking is over and a status shows. There is no waveform.
 
@@ -167,7 +169,7 @@ Built: all of this.
 | State | The pill shows |
 | --- | --- |
 | Cleaning up | It shrinks to a spinner and "Cleaning up" ("Cleaning" beside the notch), with no glow, until the next message. |
-| Review | The text, editable, up to ten lines and then scrolling, over "↩ insert   Esc discard". Return inserts, Shift-Return starts a new line, Esc discards. It waits if something else is clicked. The dictation key brings the keyboard back to it. |
+| Review | The text, editable, up to ten lines and then scrolling, over the keys ↩ "insert" and esc "discard". Return inserts, Shift-Return starts a new line, Esc discards. It waits if something else is clicked. The dictation key brings the keyboard back to it. |
 | Inserted | It shrinks to a green check mark and "Inserted". |
 | No text field | It shrinks to a copy icon and "Copied to clipboard". |
 | Cleanup failed | It shrinks to a warning icon and "Cleanup failed". The uncleaned text is inserted. |
