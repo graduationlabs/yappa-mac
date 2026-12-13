@@ -1,7 +1,8 @@
-import CoreGraphics
-import Foundation
+import AppKit
 import Testing
 import YappaCore
+
+@testable import yappa
 
 /// Every character one point wide.
 private func lines(_ text: String, width: Double) -> [String] {
@@ -93,4 +94,19 @@ func theWordsWaitForRoomAndThePillStaysInItsWindow(position: Config.Pill.Positio
             if step <= 50 { #expect(frame.wordsOpacity == 0) }
         }
     }
+}
+
+@MainActor @Test func withReduceMotionThePillGoesAtOnce() {
+    _ = NSApplication.shared
+    let still = PillPanel(position: .bottom) { true }
+    still.open()
+    #expect(still.window.isVisible)
+    still.close()
+    #expect(!still.window.isVisible)
+
+    let moving = PillPanel(position: .bottom) { false }
+    moving.open()
+    moving.close()
+    #expect(moving.window.isVisible, "it is still closing")
+    moving.window.orderOut(nil)
 }

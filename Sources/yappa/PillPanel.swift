@@ -18,9 +18,15 @@ final class PillPanel {
     private let position: Config.Pill.Position
     /// Counts openings and closings, so that an old closing never hides a newer pill.
     private var moves = 0
+    private let reduceMotion: () -> Bool
 
-    init(position: Config.Pill.Position) {
+    /// `reduceMotion` is asked each time, so that a change in System Settings applies at once.
+    init(
+        position: Config.Pill.Position,
+        reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    ) {
         self.position = position
+        self.reduceMotion = reduceMotion
         window = Window(
             contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
             defer: false)
@@ -51,14 +57,14 @@ final class PillPanel {
                 position, screen: screen.frame, visible: screen.visibleFrame, notch: model.notch.height),
             display: true)
         window.orderFrontRegardless()
-        withAnimation(.linear(duration: PillMotion.duration)) { model.progress = 1 }
+        withAnimation(motion(.linear(duration: PillMotion.duration))) { model.progress = 1 }
     }
 
     func hear(_ words: String) {
         model.content.hear(words)
         let height = PillLayout.height(lines: model.lines.count)
         if height != model.height {
-            withAnimation(.easeOut(duration: 0.15)) { model.height = height }
+            withAnimation(motion(.easeOut(duration: 0.15))) { model.height = height }
         }
     }
 
@@ -67,6 +73,11 @@ final class PillPanel {
         moves += 1
         let closing = moves
         model.content.close()
+        if reduceMotion() {
+            model.progress = 0
+            window.orderOut(nil)
+            return
+        }
         withAnimation(.linear(duration: PillMotion.duration), completionCriteria: .removed) {
             model.progress = 0
         } completion: { [weak self] in
@@ -75,6 +86,11 @@ final class PillPanel {
                 self.window.orderOut(nil)
             }
         }
+    }
+
+    /// Nothing moves for someone who has asked macOS to reduce motion.
+    private func motion(_ animation: Animation) -> Animation? {
+        reduceMotion() ? nil : animation
     }
 
     private func notch(of screen: NSScreen) -> CGSize {
