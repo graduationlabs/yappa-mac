@@ -74,6 +74,8 @@ struct SettingsView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            // Spans the row, as in Sage.
+            .buttonSizing(.flexible)
         } header: {
             Text("Position")
         }
@@ -94,6 +96,8 @@ private struct GeneralPage: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            // Spans the row, as in Sage.
+            .buttonSizing(.flexible)
         }
         Section("App") {
             Toggle("Start at Login", isOn: model.binding(\.app.startAtLogin))
