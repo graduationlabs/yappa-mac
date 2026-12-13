@@ -26,7 +26,7 @@ Status: agreed from mockups. The bundle, the menu, the settings page and the wal
 **Walkthrough,** at first run, in five steps with the step dots at the top and the pill's pulsing glow along the bottom. The start sound plays as it opens.
 
 1. Welcome: app icon, microphone and Accessibility permissions, speech model download.
-2. Shortcut, recording mode and silence timeout.
+2. Shortcut, recording mode and auto stop (the silence timeout).
 3. Cleanup, review, numbers (English, German, Spanish and French only) and sounds.
 4. Pill position and color, with animated previews of each position in its real shape.
 5. A test dictation, and start at login.
@@ -130,7 +130,9 @@ A password field is one macOS marks as secure, or one it says nothing about whil
 | Finish | Recording stops: the shortcut is released or pressed again, silence or Esc. It says the microphone is off, however long the words then take. Also after pasting the last dictation again, where nothing was recorded. |
 | Alert | Dictating or pasting is tried in a password field, or cleanup fails. |
 
-Other failures are silent, and so is a press of the shortcut that turns out to be typing. `sounds: false` turns all three off.
+The first run walkthrough opens with a welcome sound: the start sound's note, about 1.5 seconds, faded in. `sounds: false` turns it off too.
+
+Other failures are silent, and so is a press of the shortcut that turns out to be typing. `sounds: false` turns every sound off.
 
 The microphone picks up the start sound, and the speech model then writes "Hmm." for it. So recording starts when the sound is over: what is captured in the first 0.75 seconds is thrown away. The cost: words said while the sound plays are lost. With `sounds: false`, recording starts at once.
 

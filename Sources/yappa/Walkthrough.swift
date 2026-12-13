@@ -23,16 +23,15 @@ struct WalkthroughView: View {
             page.frame(maxWidth: .infinity, maxHeight: .infinity)
             footer.padding([.horizontal, .bottom], 20)
         }
-        .background(alignment: .bottom) { glow }
+        .background { WalkthroughGlow(palette: model.config.pill.color) }
         .toggleStyle(.switch)
         .buttonBorderShape(.capsule)
-        .controlSize(.large)
         .frame(minWidth: 760, minHeight: 560)
         .windowFullScreenBehavior(.enabled)
         .background(DockWhileOpen())
         .onAppear {
             UserDefaults.standard.set(true, forKey: Self.shown)
-            model.playStart()
+            model.playWelcome()
         }
         // It starts from the first step when shown again.
         .onDisappear {
@@ -85,7 +84,6 @@ struct WalkthroughView: View {
                 "Welcome to Yappa",
                 "Press a key, talk, and the words land where you are typing. Everything stays on this Mac.",
                 top: 0)
-            Button("Play the Start Sound") { model.playStart() }.buttonStyle(.link)
             form {
                 Section {
                     permission(
@@ -119,17 +117,18 @@ struct WalkthroughView: View {
                     row("Dictation", model.listening ? nil : "Grant Accessibility first, to change it.") {
                         if model.recording == \.shortcut.key {
                             Text("Press the keys, or Escape").foregroundStyle(.secondary)
-                            Button("Cancel") { model.stopRecording() }.buttonStyle(.glass)
+                            Button("Cancel") { model.stopRecording() }.buttonStyle(.glass).controlSize(.large)
                         } else {
                             Text(MenuContent.label(for: model.config.shortcut.key)).font(.title3.bold())
                             Button("Change…") { model.startRecording(\.shortcut.key) }
                                 .buttonStyle(.glass)
+                                .controlSize(.large)
                                 .disabled(!model.listening)
                         }
                     }
                 }
                 Section {
-                    row("Recording") {
+                    row("Recording", model.config.shortcut.modeNote) {
                         Picker("Recording", selection: model.binding(\.shortcut.mode)) {
                             Text("Auto").tag(Config.Shortcut.Mode.auto)
                             Text("Hold").tag(Config.Shortcut.Mode.hold)
@@ -139,8 +138,8 @@ struct WalkthroughView: View {
                         .labelsHidden()
                         .fixedSize()
                     }
-                    row("Stop After Silence") {
-                        Picker("Stop After Silence", selection: model.binding(\.shortcut.silenceTimeout)) {
+                    row("Auto Stop", model.config.shortcut.autoStopNote) {
+                        Picker("Auto Stop", selection: model.binding(\.shortcut.silenceTimeout)) {
                             ForEach(silences, id: \.self) { seconds in
                                 Text(seconds == 0 ? "Never" : "\(seconds) s").tag(seconds)
                             }
@@ -148,9 +147,8 @@ struct WalkthroughView: View {
                         .selector()
                         .labelsHidden()
                         .fixedSize()
+                        .disabled(model.config.shortcut.mode == .hold)
                     }
-                } footer: {
-                    Text("Auto: hold while you talk, or tap to start and tap to stop.")
                 }
             }
         }
@@ -176,7 +174,9 @@ struct WalkthroughView: View {
 
     private var words: some View {
         VStack {
-            heading("What Happens to Your Words", "Each can be changed later, in Settings.")
+            heading(
+                "What Happens to Your Words",
+                "Press a shortcut while dictating to switch it for that dictation.")
             form {
                 Section {
                     Toggle(isOn: model.binding(\.cleanup.enabled)) {
@@ -246,6 +246,7 @@ struct WalkthroughView: View {
                     if let url = URL(string: link) { NSWorkspace.shared.open(url) }
                 }
                 .buttonStyle(.glass)
+                .controlSize(.large)
             }
         } label: {
             Text(name)
@@ -268,31 +269,32 @@ struct WalkthroughView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("graduationlabs.co")
             HStack {
-                if step > 1 { Button("Back") { move(-1) }.buttonStyle(.glass) }
+                if step > 1 {
+                    Button {
+                        move(-1)
+                    } label: {
+                        footerLabel("Back")
+                    }.buttonStyle(.glass)
+                }
                 Spacer()
-                Button(step == Self.steps ? "Done" : "Continue") {
+                Button {
                     if step == Self.steps { dismissWindow(id: Self.window) } else { move(1) }
+                } label: {
+                    footerLabel(step == Self.steps ? "Done" : "Continue")
                 }
                 .buttonStyle(.glassProminent)
             }
+            .controlSize(.large)
         }
+    }
+
+    /// One width, so that the button stays under the pointer from step to step.
+    private func footerLabel(_ title: String) -> some View {
+        Text(title).frame(width: 72)
     }
 
     private func move(_ by: Int) {
         model.stopRecording()
         step = min(max(step + by, 1), Self.steps)
-    }
-
-    /// The pill's glow, breathing along the bottom.
-    private var glow: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { timeline in
-            let time = timeline.date.timeIntervalSinceReferenceDate
-            GlowView(
-                palette: model.config.pill.color,
-                level: reduceMotion ? Glow.still : 0.7 + 0.2 * sin(time * 1.3), still: reduceMotion)
-        }
-        .scaleEffect(y: 2.5, anchor: .bottom)
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
     }
 }

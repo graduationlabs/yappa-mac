@@ -24,11 +24,18 @@ struct SettingsView: View {
                 PillChoices(model: model)
             }
             Section {
-                Picker("Speech Model", selection: model.binding(\.speech.model)) {
-                    Text("Parakeet").tag(Config.Speech.Model.parakeet)
-                    Text("Apple").tag(Config.Speech.Model.apple)
+                // A form's own row would line the name up with the selector's top.
+                HStack {
+                    Text("Speech Model")
+                    Spacer()
+                    Picker("Speech Model", selection: model.binding(\.speech.model)) {
+                        Text("Parakeet").tag(Config.Speech.Model.parakeet)
+                        Text("Apple").tag(Config.Speech.Model.apple)
+                    }
+                    .selector()
+                    .labelsHidden()
+                    .fixedSize()
                 }
-                .selector()
                 Toggle(isOn: model.binding(\.cleanup.enabled)) {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Cleanup")
@@ -46,7 +53,7 @@ struct SettingsView: View {
                 Text("Dictation")
             } footer: {
                 Text(
-                    "Press a key shown here while dictating to switch it for that dictation. Format Numbers "
+                    "Press a shortcut while dictating to switch it for that dictation. Format Numbers "
                         + "writes “twenty five” as “25”, in English, German, Spanish and French only.")
             }
             Section("Names") {
@@ -102,11 +109,15 @@ struct SettingsView: View {
                 Text("Hold to talk").tag(Config.Shortcut.Mode.hold)
                 Text("Tap to start and stop").tag(Config.Shortcut.Mode.tap)
             }
-            Picker("Stop After Silence", selection: model.binding(\.shortcut.silenceTimeout)) {
+            Picker(selection: model.binding(\.shortcut.silenceTimeout)) {
                 ForEach(silences, id: \.self) { seconds in
                     Text(seconds == 0 ? "Never" : "\(seconds) seconds").tag(seconds)
                 }
+            } label: {
+                Text("Auto Stop")
+                Text(model.config.shortcut.autoStopNote)
             }
+            .disabled(model.config.shortcut.mode == .hold)
             shortcut("Paste Last Dictation", \.shortcut.pasteLastKey)
         }
     }
@@ -345,19 +356,34 @@ extension View {
     }
 }
 
-/// The key that switches something while dictating, drawn as a key.
+/// The key that switches something while dictating.
 struct KeyHint: View {
     let key: String
 
     var body: some View {
-        Group {
-            if key.count == 1 {
-                Image(systemName: "\(key.lowercased()).square")
-            } else {
-                Text(key.capitalized)
-            }
+        Text("Shortcut: \(key.count == 1 ? key.uppercased() : key.capitalized)")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .accessibilityLabel("Press \(key) while dictating")
+    }
+}
+
+extension Config.Shortcut {
+    /// What the chosen way of recording does.
+    var modeNote: String {
+        switch mode {
+        case .auto: "Hold to talk, or tap on and off"
+        case .hold: "Records while you hold the key"
+        case .tap: "Tap to start, tap to stop"
         }
-        .foregroundStyle(.secondary)
-        .accessibilityLabel("Press \(key) while dictating")
+    }
+
+    /// When a dictation stops by itself. It never does while the key is held.
+    var autoStopNote: String {
+        if mode == .hold { return "Not used: letting go stops" }
+        if silenceTimeout == 0 { return "You stop it yourself" }
+        let silence = "after \(silenceTimeout) s of silence"
+        return mode == .auto
+            ? "When tapped on, \(silence)" : silence.prefix(1).uppercased() + silence.dropFirst()
     }
 }

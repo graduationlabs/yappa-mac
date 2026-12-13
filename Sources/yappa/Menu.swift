@@ -22,7 +22,7 @@ final class MenuModel {
     var loaded = false
     @ObservationIgnored var onChange: (Config) -> Void = { _ in }
     @ObservationIgnored var pasteLast: () -> Void = {}
-    @ObservationIgnored var playStart: () -> Void = {}
+    @ObservationIgnored var playWelcome: () -> Void = {}
     @ObservationIgnored private let file: URL
     @ObservationIgnored private var changed: Date?
 
@@ -238,7 +238,7 @@ struct MenuContent: View {
             }
         }
         .padding(.vertical, 8)
-        .frame(width: 260)
+        .frame(width: 280)
     }
 
     private var header: some View {

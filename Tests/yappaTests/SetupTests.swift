@@ -45,3 +45,14 @@ private func flow(_ answers: [String]) -> SetupFlow {
     defaults.register(defaults: ["walkthrough.shown": true])
     #expect(!WalkthroughView.isNeeded(defaults))
 }
+
+@Test func theAutoStopNoteFollowsTheWayOfRecording() {
+    var shortcut = Config().shortcut
+    #expect(shortcut.autoStopNote == "When tapped on, after 7 s of silence")
+    shortcut.mode = .tap
+    #expect(shortcut.autoStopNote == "After 7 s of silence")
+    shortcut.silenceTimeout = 0
+    #expect(shortcut.autoStopNote == "You stop it yourself")
+    shortcut.mode = .hold
+    #expect(shortcut.autoStopNote == "Not used: letting go stops")
+}

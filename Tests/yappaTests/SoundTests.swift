@@ -4,7 +4,7 @@ import YappaCore
 
 @testable import yappa
 
-@Test(arguments: zip(Sound.allCases, [570, 680, 620]))
+@Test(arguments: zip(Sound.allCases, [570, 680, 620, 1500]))
 func eachSoundIsSoftAndFadesToSilence(sound: Sound, milliseconds: Int) {
     let samples = sound.samples.map { abs(Int($0)) }
     #expect(samples.count == Sound.rate * milliseconds / 1000)

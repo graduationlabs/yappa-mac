@@ -66,7 +66,7 @@ struct Run: ParsableCommand {
             }
         }
         menu.pasteLast = { dictation.pasteLast() }
-        menu.playStart = { if menu.config.sounds { speaker.play(.start) } }
+        menu.playWelcome = { if menu.config.sounds { speaker.play(.welcome) } }
         MenuModel.shared = menu
         // The literal value of kAXTrustedCheckOptionPrompt, which Swift 6 cannot read safely.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
