@@ -1,8 +1,8 @@
 import AVFoundation
 import Testing
-import YapperCore
+import YappaCore
 
-@testable import yapper
+@testable import yappa
 
 @Test func silenceTimeoutRestartsWithSpeech() {
     var timer = SilenceTimer(timeout: 10, start: 100)

@@ -1,10 +1,10 @@
 import ArgumentParser
 import Foundation
-import YapperCore
+import YappaCore
 
-struct Yapper: ParsableCommand {
+struct Yappa: ParsableCommand {
     static let configuration = CommandConfiguration(
-        commandName: "yapper",
+        commandName: "yappa",
         abstract: "Local-first dictation for macOS.",
         version: Version.current,
         subcommands: [
@@ -16,7 +16,7 @@ struct Yapper: ParsableCommand {
 
     /// Help, with the sign-off when it is shown in a terminal.
     static func help(for command: ParsableCommand.Type, terminal: Bool) -> String {
-        SignOff.appended(to: Yapper.helpMessage(for: command), terminal: terminal)
+        SignOff.appended(to: Yappa.helpMessage(for: command), terminal: terminal)
     }
 }
 
@@ -34,7 +34,7 @@ private func describe(_ abstract: String) -> CommandConfiguration {
     CommandConfiguration(abstract: abstract)
 }
 
-struct Setup: PlannedCommand { static let configuration = describe("Set up Yapper.") }
+struct Setup: PlannedCommand { static let configuration = describe("Set up Yappa.") }
 struct Doctor: PlannedCommand {
     static let configuration = describe("Check permissions, models and shortcuts.")
 }

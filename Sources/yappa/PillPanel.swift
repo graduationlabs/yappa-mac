@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import YapperCore
+import YappaCore
 
 /// The window the pill lives in. It floats over everything, takes no clicks and never takes the cursor
 /// away from the field being dictated into.

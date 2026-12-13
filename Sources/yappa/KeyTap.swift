@@ -1,7 +1,7 @@
 import Carbon.HIToolbox
 import CoreGraphics
 import Foundation
-import YapperCore
+import YappaCore
 
 /// Watches the keyboard. `handler` returns whether to hide the key from the focused app.
 /// Needs the Accessibility permission.

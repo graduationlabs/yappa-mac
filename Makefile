@@ -9,11 +9,11 @@ hooks:
 
 build:
 	swift build $(SWIFTFLAGS)
-	scripts/sign.sh .build/debug/yapper
+	scripts/sign.sh .build/debug/yappa
 
 # Arguments go in ARGS, for example: make br ARGS=--help
 run:
-	.build/debug/yapper $(ARGS)
+	.build/debug/yappa $(ARGS)
 
 br: build run
 
@@ -22,7 +22,7 @@ clean:
 
 test:
 	swift test $(SWIFTFLAGS)
-	scripts/sign.sh .build/debug/yapper
+	scripts/sign.sh .build/debug/yappa
 
 lint:
 	xcrun swift format lint --strict --recursive $(SOURCES)

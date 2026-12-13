@@ -1,7 +1,7 @@
 import AVFoundation
 import FluidAudio
 import Speech
-import YapperCore
+import YappaCore
 
 /// One speech model. Audio is 16 kHz mono; a dictation is `start`, `feed`…, then `finish` or `cancel`.
 protocol SpeechEngine: Actor {

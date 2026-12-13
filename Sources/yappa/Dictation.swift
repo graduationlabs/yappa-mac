@@ -1,5 +1,5 @@
 import AppKit
-import YapperCore
+import YappaCore
 
 /// Ties the shortcut to the microphone, the silence timeout and the speech model. Until text can be
 /// typed into fields, it is left on the clipboard.

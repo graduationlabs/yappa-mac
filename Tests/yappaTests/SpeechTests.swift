@@ -2,7 +2,7 @@ import FluidAudio
 import Foundation
 import Testing
 
-@testable import yapper
+@testable import yappa
 
 /// The speech models are hundreds of megabytes, so they are only tested outside CI.
 private let local = ProcessInfo.processInfo.environment["CI"] == nil

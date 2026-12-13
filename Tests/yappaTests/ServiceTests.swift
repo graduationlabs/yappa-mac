@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import YapperCore
+import YappaCore
 
 /// Stands in for launchd, so that no test touches the real one.
 private final class FakeLaunchd {
@@ -29,11 +29,11 @@ private func withService(_ body: (Service, FakeLaunchd) throws -> Void) throws {
 
 @Test func agentFileRunsTheServiceAtLogin() throws {
     try withService { service, _ in
-        let data = try service.agentPlist(executable: "/opt/yapper")
+        let data = try service.agentPlist(executable: "/opt/yappa")
         let plist = try #require(
             PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
-        #expect(plist["Label"] as? String == "co.graduationlabs.yapper")
-        #expect(plist["ProgramArguments"] as? [String] == ["/opt/yapper", "run"])
+        #expect(plist["Label"] as? String == "co.graduationlabs.yappa")
+        #expect(plist["ProgramArguments"] as? [String] == ["/opt/yappa", "run"])
         #expect(plist["RunAtLoad"] as? Bool == true)
         #expect(plist["KeepAlive"] as? [String: Bool] == ["SuccessfulExit": false])
         #expect(plist["StandardErrorPath"] as? String == service.logFile.path)
@@ -46,12 +46,12 @@ private func withService(_ body: (Service, FakeLaunchd) throws -> Void) throws {
         let wasRunning = try service.stop()
         #expect(!wasRunning)
 
-        try service.start(executable: "/opt/yapper")
+        try service.start(executable: "/opt/yappa")
         #expect(launchd.loaded)
         #expect(files.fileExists(atPath: service.agentFile.path))
 
         launchd.calls = []
-        try service.start(executable: "/opt/yapper")
+        try service.start(executable: "/opt/yappa")
         #expect(launchd.calls.contains("bootout"), "a second start reloads")
         #expect(launchd.loaded)
 
@@ -59,7 +59,7 @@ private func withService(_ body: (Service, FakeLaunchd) throws -> Void) throws {
         #expect(stopped)
         #expect(files.fileExists(atPath: service.agentFile.path), "still starts at next login")
 
-        try service.start(executable: "/opt/yapper")
+        try service.start(executable: "/opt/yappa")
         try service.disable()
         #expect(!launchd.loaded)
         #expect(!files.fileExists(atPath: service.agentFile.path))
@@ -83,7 +83,7 @@ private func withService(_ body: (Service, FakeLaunchd) throws -> Void) throws {
 
 @Test func statusShowsPermissions() throws {
     try withService { service, launchd in
-        try service.start(executable: "/opt/yapper")
+        try service.start(executable: "/opt/yappa")
         let report = ServiceReport(pid: 42, microphone: true, accessibility: false)
         try service.write(report)
         let state = try service.state()

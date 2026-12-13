@@ -3,10 +3,10 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key>
-    <string>co.graduationlabs.yapper</string>
+    <string>co.graduationlabs.yappa</string>
     <key>CFBundleName</key>
-    <string>yapper</string>
+    <string>yappa</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Yapper listens only while you dictate, and turns your speech into text on this Mac.</string>
+    <string>Yappa listens only while you dictate, and turns your speech into text on this Mac.</string>
 </dict>
 </plist>
