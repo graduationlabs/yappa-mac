@@ -6,6 +6,8 @@ public enum PillLayout {
     /// How far the top pill curves out where it meets the edge of the screen, like the notch.
     public static let flare: CGFloat = 8
     public static let radius: CGFloat = 12
+    /// Room on each side for the opening motion, which goes a little wider than the pill before settling.
+    public static let slack: CGFloat = 12
     public static let lineHeight: CGFloat = 21
     /// Room above and below the words.
     public static let padding = (top: CGFloat(11), side: CGFloat(16), bottom: CGFloat(12))
@@ -24,7 +26,7 @@ public enum PillLayout {
         _ position: Config.Pill.Position, screen: CGRect, visible: CGRect, notch: CGFloat
     ) -> CGRect {
         let size = CGSize(
-            width: width + 2 * flare,
+            width: width + 2 * (flare + slack),
             height: height(lines: PillContent.maxLines) + (position == .top ? notch : 0))
         let y =
             switch position {

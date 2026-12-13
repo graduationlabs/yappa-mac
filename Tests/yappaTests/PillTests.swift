@@ -63,3 +63,34 @@ private let visible = CGRect(x: -1512, y: 70, width: 1512, height: 874)
     #expect(window.midX == screen.midX)
     #expect(window.height == PillLayout.height(lines: 4), "the notch is not its concern")
 }
+
+private let notch = CGSize(width: 185, height: 32)
+
+@Test func theTopPillGrowsOutOfTheNotch() {
+    let shut = PillMotion.frame(.top, at: 0, body: 44, notch: notch)
+    #expect(shut == .init(width: 185, height: 32, wordsOpacity: 0), "no bigger than the notch itself")
+    let open = PillMotion.frame(.top, at: 1, body: 44, notch: notch)
+    #expect(open == .init(width: PillLayout.width, height: 76, wordsOpacity: 1))
+    #expect(PillMotion.frame(.top, at: 0, body: 44, notch: .zero).height == 0, "from the edge")
+}
+
+@Test func theBottomPillOpensFromALine() {
+    let shut = PillMotion.frame(.bottom, at: 0, body: 44, notch: .zero)
+    #expect(shut == .init(width: 120, height: 3, wordsOpacity: 0))
+    let open = PillMotion.frame(.bottom, at: 1, body: 44, notch: .zero)
+    #expect(open == .init(width: PillLayout.width, height: 44, wordsOpacity: 1))
+}
+
+@Test(arguments: [Config.Pill.Position.top, .bottom])
+func theWordsWaitForRoomAndThePillStaysInItsWindow(position: Config.Pill.Position) {
+    for notch in [notch, .zero] {
+        let window = PillLayout.window(position, screen: screen, visible: visible, notch: notch.height)
+        for step in 0...100 {
+            let frame = PillMotion.frame(
+                position, at: Double(step) / 100, body: PillLayout.height(lines: 4), notch: notch)
+            #expect(frame.width + 2 * PillLayout.flare <= window.width)
+            #expect(frame.height <= window.height)
+            if step <= 50 { #expect(frame.wordsOpacity == 0) }
+        }
+    }
+}
