@@ -50,6 +50,8 @@ actor Fixed: SpeechEngine {
 final class Rig {
     var played: [Sound] = []
     var recorded: [StatsEntry] = []
+    /// How often the words were put up for review.
+    var reviewed = 0
     private let desk = Desk()
     let panel = PillPanel(position: .bottom) { true }
     private var dictation: Dictation!
@@ -60,7 +62,8 @@ final class Rig {
     init(
         hears words: String = "see you Friday", sounds: Bool = true, numbers: Bool = true,
         audio seconds: Double = 0, cleanup: Bool = false, model: (any CleanupModel)? = nil,
-        limit: Duration = .seconds(5)
+        limit: Duration = .seconds(5), reviews: Bool = false,
+        answer: (@MainActor (String) -> String?)? = nil
     ) throws {
         engine = Fixed(words)
         _ = NSApplication.shared
@@ -68,10 +71,15 @@ final class Rig {
         config.sounds = sounds
         config.numbers = numbers
         config.cleanup.enabled = cleanup
+        config.review = reviews
         dictation = try Dictation(
             config: config, pill: panel, inserter: desk.inserter(into: .textField),
             microphone: Fake(seconds: seconds), engine: engine, cleanupModel: model, cleanupLimit: limit,
             record: { [unowned self] in recorded.append($0) }, frontApp: { "com.apple.mail" },
+            review: { [unowned self] text in
+                reviewed += 1
+                return answer.map { $0(text) } ?? text
+            },
             play: { [unowned self] in played.append($0) })
     }
 
@@ -84,6 +92,10 @@ final class Rig {
     func tap() {
         _ = dictation.handle(KeyInput(.modifiersChanged, code: 61, pressed: true))
         _ = dictation.handle(KeyInput(.modifiersChanged, code: 61))
+    }
+
+    func reviewKey() {
+        _ = dictation.handle(KeyInput(.down, code: 15))
     }
 
     func cleanupKey() {

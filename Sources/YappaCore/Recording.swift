@@ -4,13 +4,13 @@ import Foundation
 public struct Recording: Sendable {
     public enum Event: Sendable {
         case shortcutDown, shortcutUp
-        case escape, cleanupKey, styleKey, otherKey
+        case escape, cleanupKey, reviewKey, otherKey
         /// Nothing was said for the whole silence timeout.
         case silence
     }
 
     public enum Action: Equatable, Sendable {
-        case start, finish, cancel, toggleCleanup, toggleStyle
+        case start, finish, cancel, toggleCleanup, toggleReview
     }
 
     private enum State: Equatable {
@@ -65,8 +65,8 @@ public struct Recording: Sendable {
             return .cancel
         case (.cleanupKey, .held), (.cleanupKey, .latched):
             return .toggleCleanup
-        case (.styleKey, .held), (.styleKey, .latched):
-            return .toggleStyle
+        case (.reviewKey, .held), (.reviewKey, .latched):
+            return .toggleReview
         case (.otherKey, .held(let since)) where time - since < Self.chordWindow:
             state = .idle
             return .cancel

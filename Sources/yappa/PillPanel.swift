@@ -7,13 +7,17 @@ import YappaCore
 @MainActor
 final class PillPanel {
     private final class Window: NSPanel {
-        override var canBecomeKey: Bool { false }
+        /// Only while reviewing does the pill take the keyboard.
+        var takesKeys = false
+        override var canBecomeKey: Bool { takesKeys }
         override var canBecomeMain: Bool { false }
         // Without this macOS moves windows out from under the menu bar.
         override func constrainFrameRect(_ rect: NSRect, to screen: NSScreen?) -> NSRect { rect }
     }
 
     let window: NSPanel
+    /// Waits for what the user does with the words in review.
+    private var answer: CheckedContinuation<String?, Never>?
     private let model = PillModel()
     private let position: Config.Pill.Position
     private let caret: @MainActor () -> CGRect?
@@ -55,6 +59,57 @@ final class PillPanel {
     }
 
     var message: PillContent.Message? { model.content.message }
+
+    var isReviewing: Bool { model.content.isReviewing }
+
+    /// Shows the words to be edited and waits. Returns them as they then are, or nil if thrown away.
+    func review(_ text: String) async -> String? {
+        if !model.content.isOpen { open() }
+        // Any closing that was on its way is off.
+        moves += 1
+        model.draft = text
+        model.draftLines = 1
+        model.onDraft = { [weak self] in self?.answerReview($0) }
+        model.onLines = { [weak self] in self?.fitDraft($0) }
+        withAnimation(motion(.easeOut(duration: 0.2))) {
+            model.content.review(text)
+            model.width = model.fullWidth
+            model.height = PillLayout.reviewHeight(lines: model.lines.count)
+        }
+        let screen = window.screen ?? NSScreen.main ?? NSScreen.screens[0]
+        let tall = PillLayout.reviewHeight(lines: PillContent.reviewLines) + model.hangsFrom.height
+        window.setFrame(
+            PillLayout.taller(window.frame, height: tall, fromTop: model.hangsDown, screen: screen.frame),
+            display: true)
+        (window as? Window)?.takesKeys = true
+        window.ignoresMouseEvents = false
+        window.makeKeyAndOrderFront(nil)
+        return await withCheckedContinuation { answer = $0 }
+    }
+
+    /// Brings the keyboard back to the words, after a click elsewhere.
+    func focusReview() {
+        if isReviewing { window.makeKeyAndOrderFront(nil) }
+    }
+
+    private func fitDraft(_ lines: Int) {
+        guard isReviewing else { return }
+        model.draftLines = lines
+        model.height = PillLayout.reviewHeight(lines: lines)
+    }
+
+    private func answerReview(_ text: String?) {
+        guard let answer else { return }
+        self.answer = nil
+        // Gone at once, so that the keyboard is back where it was before anything is pasted.
+        moves += 1
+        (window as? Window)?.takesKeys = false
+        window.ignoresMouseEvents = true
+        window.orderOut(nil)
+        model.content = PillContent()
+        model.progress = 0
+        answer.resume(returning: text)
+    }
 
     /// Opens, says something and closes without being seen. macOS prepares the window, the glow and the text
     /// the first time they are drawn, which made the first opening move differently from all the later ones.
@@ -128,6 +183,18 @@ final class PillPanel {
             display: true)
         window.orderFrontRegardless()
         withAnimation(motion(.linear(duration: PillMotion.duration))) { model.progress = 1 }
+        if message == nil { fadeKeys() }
+    }
+
+    /// Takes the keys' names off the line after a moment, to give the words the full width.
+    private func fadeKeys() {
+        let opening = openings
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            guard openings == opening else { return }
+            withAnimation(motion(.easeOut(duration: 0.2))) { model.content.hideKeys() }
+            grow()
+        }
     }
 
     /// Sizes the pill for a message, or for the first line of a dictation.
@@ -169,7 +236,17 @@ final class PillPanel {
 
     /// Says for a moment that cleanup was turned on or off.
     func cleanup(_ on: Bool) {
-        model.content.mark(on ? .cleanupOn : .cleanupOff)
+        mark(on ? .cleanupOn : .cleanupOff)
+    }
+
+    /// The same for review.
+    func review(on: Bool) {
+        mark(on ? .reviewOn : .reviewOff)
+    }
+
+    private func mark(_ badge: PillContent.Badge) {
+        model.content.hideKeys()
+        model.content.mark(badge)
         grow()
         switches += 1
         let this = switches

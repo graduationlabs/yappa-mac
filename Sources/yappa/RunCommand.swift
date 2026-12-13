@@ -39,7 +39,7 @@ struct Run: ParsableCommand {
             }
         }
         let dictation = try Dictation(
-            config: config, pill: pill, cleanupModel: AppleCleanup(), record: record,
+            config: config, pill: pill, cleanupModel: AppleCleanup(), record: record, remember: rememberFocus,
             play: { speaker.play($0) })
         Task { await pill.rehearse() }
         // The literal value of kAXTrustedCheckOptionPrompt, which Swift 6 cannot read safely.

@@ -128,7 +128,7 @@ With Reduce Motion on in macOS, nothing moves: the pill appears, grows and disap
 
 **Words.** "Listening" until the first word. The pill grows as the user speaks, down from the top or up from the bottom, to at most four lines. After that the oldest words move up and fade out.
 
-Built so far: the badge for C, not the shortcut hints.
+Built: all of this.
 
 **Shortcuts.** "C clean", "R review" and "Esc cancel" sit on the line for the first 2 seconds, then fold away so the words get the full width. Pressing C or R puts a filled badge at the end of the first line. "Cleanup on" is pastel green and "Cleanup off" amber, and both go after about 1.5 seconds.
 
@@ -139,7 +139,7 @@ Built so far: the badge for C, not the shortcut hints.
 | State | The pill shows |
 | --- | --- |
 | Cleaning up | It shrinks to a spinner and "Cleaning up" ("Cleaning" beside the notch), with no glow, until the next message. |
-| Review | The text, editable, and "Return insert". |
+| Review | The text, editable, up to ten lines and then scrolling, over "Return insert   Esc discard". Return inserts, Shift-Return starts a new line, Esc discards. It waits if something else is clicked. The dictation key brings the keyboard back to it. |
 | Inserted | It shrinks to a green check mark and "Inserted". |
 | No text field | It shrinks to a copy icon and "Copied to clipboard". |
 | Cleanup failed | It shrinks to a warning icon and "Cleanup failed". The uncleaned text is inserted. |

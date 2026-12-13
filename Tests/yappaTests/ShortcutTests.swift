@@ -30,9 +30,9 @@ private func run(_ mode: Config.Shortcut.Mode, _ events: [(Recording.Event, Doub
 @Test(arguments: [Config.Shortcut.Mode.hold, .tap, .auto])
 func keysWhileRecording(mode: Config.Shortcut.Mode) {
     let events: [(Recording.Event, Double)] = [
-        (.escape, 0), (.shortcutDown, 1), (.cleanupKey, 3), (.styleKey, 4), (.escape, 5), (.cleanupKey, 6),
+        (.escape, 0), (.shortcutDown, 1), (.cleanupKey, 3), (.reviewKey, 4), (.escape, 5), (.cleanupKey, 6),
     ]
-    #expect(run(mode, events) == [nil, .start, .toggleCleanup, .toggleStyle, .cancel, nil])
+    #expect(run(mode, events) == [nil, .start, .toggleCleanup, .toggleReview, .cancel, nil])
 }
 
 @Test func anotherKeyRightAfterTheShortcutMeansTyping() {

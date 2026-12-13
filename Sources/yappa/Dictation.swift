@@ -18,6 +18,12 @@ final class Dictation {
         var seconds = 0.0
         /// Whether to clean the words up. The cleanup key changes it, for this dictation only.
         var cleanup: Bool
+        /// Whether the words are to be read over first. The review key changes it.
+        var review = false
+        /// Its words are still to be read over, so nothing else may start.
+        var awaitsReview = false
+        /// Goes back to the field that had the keyboard when this began.
+        var goBack: @MainActor () async -> Void = {}
 
         init(
             _ audio: AsyncStream<[Float]>.Continuation, app: AppType, started: TimeInterval, cleanup: Bool
@@ -42,6 +48,9 @@ final class Dictation {
     private let record: @MainActor (StatsEntry) -> Void
     private let frontApp: @MainActor () -> String?
     private let pill: PillPanel
+    private let reviews: Bool
+    private let reviewer: @MainActor (String) async -> String?
+    private let remember: @MainActor () -> @MainActor () async -> Void
     private var detector: SpeechDetector?
     private var session: Session?
     /// The newest dictation, which alone may say something in the pill.
@@ -61,8 +70,13 @@ final class Dictation {
         frontApp: @escaping @MainActor () -> String? = {
             NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         },
+        review: (@MainActor (String) async -> String?)? = nil,
+        remember: @escaping @MainActor () -> @MainActor () async -> Void = { {} },
         play: @escaping @MainActor (Sound) -> Void
     ) throws {
+        reviews = config.review
+        reviewer = review ?? { await pill.review($0) }
+        self.remember = remember
         self.pill = pill
         self.inserter = inserter
         self.microphone = microphone
@@ -129,11 +143,20 @@ final class Dictation {
             guard let session else { break }
             session.cleanup.toggle()
             pill.cleanup(session.cleanup)
-        case .toggleStyle: break
+        case .toggleReview:
+            guard let session else { break }
+            session.review.toggle()
+            pill.review(on: session.review)
         }
     }
 
     private func start() {
+        // One at a time: the key brings the keyboard back to the words that are waiting.
+        if pill.isReviewing {
+            router.reset()
+            pill.focusReview()
+            return
+        }
         if inserter.target() == .password {
             router.reset()
             pill.say(.password)
@@ -155,6 +178,8 @@ final class Dictation {
         }
         let session = Session(
             continuation, app: AppType(bundleID: frontApp()), started: now, cleanup: cleans)
+        session.review = reviews
+        session.goBack = remember()
         self.session = session
         latest = session
         pill.open()
@@ -239,6 +264,16 @@ final class Dictation {
                 log("cleanup skipped: \(reason)")
             }
         }
+        if session.review && latest === session {
+            guard let edited = await reviewer(written), !edited.isEmpty else {
+                log("review discarded")
+                await session.goBack()
+                record(StatsEntry(app: session.app, cancelled: true))
+                return
+            }
+            written = edited
+            await session.goBack()
+        }
         lastText = written
         entry.words = written.split(whereSeparator: \.isWhitespace).count
         record(entry)
@@ -257,6 +292,7 @@ final class Dictation {
     }
 
     private func pasteLast() {
+        if pill.isReviewing { return pill.focusReview() }
         if inserter.target() == .password {
             pill.say(.password)
             play(.alert)

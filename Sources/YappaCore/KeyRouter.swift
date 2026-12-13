@@ -45,7 +45,7 @@ public struct KeyRouter: Sendable {
     private let shortcut: KeyCombo
     private let pasteLast: KeyCombo
     private let cleanupCode: Int?
-    private let styleCode: Int?
+    private let reviewCode: Int?
     private var recording: Recording
     /// Keys whose press was hidden, so that their release is hidden too.
     private var hidden: Set<Int> = []
@@ -54,7 +54,7 @@ public struct KeyRouter: Sendable {
         shortcut = try KeyCombo(config.shortcut.key)
         pasteLast = try KeyCombo(config.shortcut.pasteLastKey)
         cleanupCode = KeyCombo.code(for: config.shortcut.cleanupKey)
-        styleCode = KeyCombo.code(for: config.shortcut.styleKey)
+        reviewCode = KeyCombo.code(for: config.shortcut.reviewKey)
         recording = Recording(mode: config.shortcut.mode)
     }
 
@@ -97,7 +97,7 @@ public struct KeyRouter: Sendable {
                 switch input.code {
                 case 53: .escape
                 case cleanupCode: .cleanupKey
-                case styleCode: .styleKey
+                case reviewCode: .reviewKey
                 default: .otherKey
                 }
             // Only a modifier shortcut can be mistaken for typing.
