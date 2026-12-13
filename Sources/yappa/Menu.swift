@@ -91,7 +91,7 @@ struct MenuApp: App {
 
 struct MenuContent: View {
     let model: MenuModel
-    var bear = Self.bundledBear
+    var mark = Self.bundledMark
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openSettings) private var openSettings
 
@@ -111,15 +111,15 @@ struct MenuContent: View {
             separator
             settings
             separator
-            row("About Yappa", action: about)
-            row("Quit Yappa", action: quit)
-            if let bear {
+            row("About", action: about)
+            row("Quit", action: quit)
+            if let mark {
                 separator
                 Button {
                     dismiss()
                     NSWorkspace.shared.open(Self.website)
                 } label: {
-                    Image(nsImage: bear).renderingMode(.template).foregroundStyle(.primary.opacity(0.75))
+                    Image(nsImage: mark).renderingMode(.template).foregroundStyle(.primary.opacity(0.75))
                 }
                 .buttonStyle(.plain)
                 .help("graduationlabs.co")
@@ -162,7 +162,7 @@ struct MenuContent: View {
             } label: {
                 Label("Open Settings…", systemImage: "gearshape").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.bordered)
             .controlSize(.large)
             .padding(.top, 6)
         }
@@ -211,13 +211,13 @@ struct MenuContent: View {
         return (held + keys.map(\.capitalized)).joined()
     }
 
-    /// Graduation Labs' bear, to be drawn in one of the panel's own colors.
-    private static let bundledBear: NSImage? = {
-        guard let url = Bundle.main.url(forResource: "bear-white", withExtension: "svg"),
+    /// Graduation Labs' bear and wordmark, to be drawn in one of the panel's own colors.
+    private static let bundledMark: NSImage? = {
+        guard let url = Bundle.main.url(forResource: "lockup-white", withExtension: "svg"),
             let image = NSImage(contentsOf: url)
         else { return nil }
         image.isTemplate = true
-        image.size = NSSize(width: 22, height: 19)
+        image.size = NSSize(width: 108, height: 20)
         return image
     }()
 

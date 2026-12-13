@@ -21,7 +21,7 @@ Status: agreed from mockups. The bundle and the menu are built, and a first sett
 - **Dark by default.** Settings offers Dark, Light or System.
 - The config file stays the source of truth: the app, the command line and editing it by hand all work on it.
 
-**Menu.** A panel like the system's own menu bar items, such as Focus: whether Yappa is ready, with a green, yellow or orange dot, and which key to press; paste last dictation, with its shortcut; the everyday settings, to read only, above a prominent Open Settings button; About and Quit; and a small Graduation Labs bear, centered at the foot. It has no switches: settings are changed in the settings window.
+**Menu.** A panel like the system's own menu bar items, such as Focus: whether Yappa is ready, with a green, yellow or orange dot, and which key to press; paste last dictation, with its shortcut; the everyday settings, to read only, above a prominent Open Settings button; About and Quit; and a small Graduation Labs bear and wordmark, centered at the foot. It has no switches: settings are changed in the settings window.
 
 **Walkthrough,** at first run, in five steps with the step dots at the top and the pill's pulsing glow along the bottom. The start sound plays as it opens.
 
@@ -44,7 +44,7 @@ Status: agreed from mockups. The bundle and the menu are built, and a first sett
 
 **Command line.** `yappa` keeps `start`, `stop`, `status`, `doctor`, `stats` and the rest. Stats and history are shown there only, for now.
 
-**Graduation Labs.** The walkthrough shows the bear and wordmark, side by side, at the bottom center. Every settings tab, About included, ends with the bear and under it "a [graduation labs.] production, <year>." with the real wordmark, set in EB Garamond at weight 500. The menu has only the bear. Each leads to [graduationlabs.co](https://graduationlabs.co). The logo files are Graduation Labs' marks and are **not** covered by the MIT license. The app ships EB Garamond (SIL Open Font License), credited in the notices.
+**Graduation Labs.** The walkthrough shows the bear and wordmark, side by side, at the bottom center. Every settings tab, About included, ends with the bear and under it "a [graduation labs.] production, <year>." with the real wordmark, set in EB Garamond at weight 500. The menu has the bear and wordmark, small. Each leads to [graduationlabs.co](https://graduationlabs.co). The logo files are Graduation Labs' marks and are **not** covered by the MIT license. The app ships EB Garamond (SIL Open Font License), credited in the notices.
 
 The app icon is not drawn yet; a placeholder stands in.
 
