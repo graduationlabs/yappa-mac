@@ -31,7 +31,7 @@ Status: agreed from mockups. The bundle, the menu and the settings page are buil
 4. Pill position and color, with animated previews of each position in its real shape.
 5. A test dictation, and start at login.
 
-**Settings,** one page of sections, the most often changed first: the pill (position, from moving previews, and color, from swatches), dictation (cleanup, review, numbers), shortcuts, app (start at login, sounds), permissions, checks and about (version, license, source, notices). The checks show one line when they all pass, and only the failures otherwise. Also the speech model, the [name dictionary](#name-dictionary), listed on the page and added to with the system's dialog, and installing the `yappa` command with the commands to copy. Selectors, switches and buttons are the system's: tabs-style pickers, switches and glass buttons.
+**Settings,** one page of sections, the most often changed first: the pill (position, from moving previews, and color, from swatches), dictation (cleanup, review, numbers), shortcuts, app (start at login, sounds), permissions, checks and about (version, license, source, notices). The checks show one line when they all pass, and only the failures otherwise. Also the speech model, the [name dictionary](#name-dictionary) as one row with its count, opening a sheet with a table of the names, and installing the `yappa` command with the commands to copy. Selectors, switches and buttons are the system's: tabs-style pickers, switches and glass buttons.
 
 **Command line.** `yappa` keeps `start`, `stop`, `status`, `doctor`, `stats` and the rest. Stats and history are shown there only, for now.
 

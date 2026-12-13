@@ -3,7 +3,8 @@ import Yams
 
 /// Names and terms spelled the user's way. Known misspellings are replaced in what was dictated.
 public struct NameDictionary: Equatable, Sendable {
-    public struct Entry: Codable, Hashable, Sendable {
+    public struct Entry: Codable, Hashable, Identifiable, Sendable {
+        public var id: Self { self }
         public var spelled: String
         /// How the speech model writes it. Without one, only its capitals are put right.
         public var heard: String?

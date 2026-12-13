@@ -8,6 +8,8 @@ struct SettingsView: View {
     @State private var failures: [Diagnosis.Check] = []
     @State private var checking = true
     @State private var noticesShown = false
+    @State private var namesShown = false
+    @State private var nameCount = 0
 
     var body: some View {
         Form {
@@ -46,7 +48,14 @@ struct SettingsView: View {
                     "Press a key shown here while dictating to switch it for that dictation. Format Numbers "
                         + "writes “twenty five” as “25”, in English, German, Spanish and French only.")
             }
-            NamesSection()
+            Section("Names") {
+                LabeledContent {
+                    Button("Edit…") { namesShown = true }
+                } label: {
+                    Text("Name Dictionary")
+                    Text(nameCount == 1 ? "1 name" : "\(nameCount) names")
+                }
+            }
             shortcuts
             Section("App") {
                 Toggle("Start at Login", isOn: model.binding(\.app.startAtLogin))
@@ -76,6 +85,12 @@ struct SettingsView: View {
         .onDisappear { model.stopRecording() }
         .task { await check() }
         .sheet(isPresented: $noticesShown) { notices }
+        .sheet(isPresented: $namesShown, onDismiss: countNames) { NamesSheet() }
+        .onAppear(perform: countNames)
+    }
+
+    private func countNames() {
+        nameCount = (try? NameDictionary.load().entries.count) ?? 0
     }
 
     private var shortcuts: some View {

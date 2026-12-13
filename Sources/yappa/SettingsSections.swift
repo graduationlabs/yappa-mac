@@ -2,59 +2,69 @@ import AppKit
 import SwiftUI
 import YappaCore
 
-/// The name dictionary, listed on the page and added to with the system's own dialog, as Sage does tags.
-struct NamesSection: View {
+/// The name dictionary, in a sheet on the settings window: a list that can grow long stays off the page.
+struct NamesSheet: View {
     var file = NameDictionary.defaultFile
+    @Environment(\.dismiss) private var dismiss
     @State private var names = NameDictionary()
-    @State private var editing = false
-    /// The entry being changed, or nil while a new one is added.
-    @State private var original: NameDictionary.Entry?
+    /// The row being changed, or nil while a new name is typed.
+    @State private var selected: NameDictionary.Entry.ID?
     @State private var spelled = ""
     @State private var heard = ""
     @State private var problem: String?
 
     var body: some View {
-        Section {
-            if let problem { Text(problem).foregroundStyle(.orange) }
-            ForEach(names.entries, id: \.self) { entry in
-                LabeledContent {
-                    Button("Edit", systemImage: "pencil") { edit(entry) }
-                        .labelStyle(.iconOnly)
-                    Button("Remove", systemImage: "trash") { change { $0.remove(entry) } }
-                        .labelStyle(.iconOnly)
-                } label: {
-                    Text(entry.spelled)
-                    if let heard = entry.heard { Text("Heard as \(heard)") }
-                }
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Name Dictionary").font(.headline)
+                Text("Names and terms Yappa should spell your way.").foregroundStyle(.secondary)
             }
-            Button("Add Name…") { edit(nil) }
-        } header: {
-            Text("Names")
-        } footer: {
-            Text("Names and terms Yappa should spell your way.")
+            Table(names.entries, selection: $selected) {
+                TableColumn("Your Spelling", value: \.spelled)
+                TableColumn("Heard As") { Text($0.heard ?? "").foregroundStyle(.secondary) }
+            }
+            HStack {
+                TextField("Your spelling", text: $spelled)
+                TextField("Heard as (optional)", text: $heard)
+                Button(selected == nil ? "Add" : "Save") { save() }
+                    .disabled(spelled.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .textFieldStyle(.roundedBorder)
+            .onSubmit(save)
+            if let problem { Text(problem).foregroundStyle(.orange) }
+            HStack {
+                Button("Remove") { remove() }.disabled(selected == nil)
+                Spacer()
+                Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
+            }
         }
+        .padding(20)
+        .frame(width: 560, height: 420)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
         .onAppear { change { _ in } }
-        .alert(original == nil ? "New Name" : "Edit Name", isPresented: $editing) {
-            TextField("Your spelling", text: $spelled)
-            TextField("Heard as (optional)", text: $heard)
-            Button(original == nil ? "Add" : "Save") { save() }
-            Button("Cancel", role: .cancel) {}
+        // A chosen row is put in the fields to be changed.
+        .onChange(of: selected) {
+            spelled = selected?.spelled ?? ""
+            heard = selected?.heard ?? ""
         }
-    }
-
-    private func edit(_ entry: NameDictionary.Entry?) {
-        original = entry
-        spelled = entry?.spelled ?? ""
-        heard = entry?.heard ?? ""
-        editing = true
     }
 
     private func save() {
         guard !spelled.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         change {
-            if let original { $0.remove(original) }
+            if let selected { $0.remove(selected) }
             $0.add(spelled, heard: heard)
         }
+        selected = nil
+        spelled = ""
+        heard = ""
+    }
+
+    private func remove() {
+        guard let entry = selected else { return }
+        change { $0.remove(entry) }
+        selected = nil
     }
 
     /// Changes the file, on top of whatever was added to it in the meantime.
