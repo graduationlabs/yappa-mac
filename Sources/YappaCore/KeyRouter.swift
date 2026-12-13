@@ -48,6 +48,13 @@ public struct KeyRouter: Sendable {
         recording = Recording(mode: config.shortcut.mode)
     }
 
+    public var isRecording: Bool { recording.isRecording }
+
+    /// Forgets a recording that was not allowed to start.
+    public mutating func reset() {
+        recording.reset()
+    }
+
     /// The silence timeout ran out.
     public mutating func silence(at time: TimeInterval) -> Recording.Action? {
         recording.handle(.silence, at: time)

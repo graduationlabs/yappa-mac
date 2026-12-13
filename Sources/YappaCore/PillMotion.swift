@@ -21,18 +21,19 @@ public enum PillMotion {
     /// `body` is the height of the open pill below the notch. `notch` is the notch's size on this screen,
     /// which is zero where there is none.
     public static func frame(
-        _ position: Config.Pill.Position, at progress: Double, body: CGFloat, notch: CGSize
+        _ position: Config.Pill.Position, at progress: Double, body: CGFloat, notch: CGSize,
+        width: CGFloat = PillLayout.width
     ) -> Frame {
         switch position {
         case .top:
             let start = notch.width > 0 ? notch.width : 60
             return Frame(
-                width: mix(start, PillLayout.width, overshoot(part(progress, 0, 0.75))),
+                width: mix(start, width, overshoot(part(progress, 0, 0.75))),
                 height: mix(notch.height, notch.height + body, easeOut(part(progress, 0, 0.6))),
                 wordsOpacity: part(progress, 0.5, 0.85))
         case .bottom:
             return Frame(
-                width: mix(120, PillLayout.width, easeOut(part(progress, 0, 0.7))),
+                width: mix(120, width, easeOut(part(progress, 0, 0.7))),
                 height: mix(3, body, easeOut(part(progress, 0.12, 0.75))),
                 wordsOpacity: part(progress, 0.55, 0.9))
         }

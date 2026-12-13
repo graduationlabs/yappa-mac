@@ -78,11 +78,14 @@ The C and R keys can be changed in the config.
 | No speech | Nothing is inserted and cleanup is skipped. |
 | Cleanup fails | The uncleaned text is inserted, with a warning. |
 | No text field | The text is copied to the clipboard. |
+| Yappa cannot tell whether there is a field | The text is pasted and also stays on the clipboard. Many apps do not say. |
 | Cleanup takes too long | As for a failure. The time limit is set when cleanup is built. |
 | Password field | Dictation is refused, with a warning and its own sound. |
 | Very short press in `hold` mode | Ignored. In `tap` and `auto`, a short press starts recording. |
 
-After inserting, the previous clipboard contents are restored.
+Text is inserted by pasting it. When the field is certain, the previous clipboard contents are then restored, unless something newer was copied meanwhile, and the pasted text is marked so that clipboard managers do not keep it. Otherwise the text is left on the clipboard.
+
+A password field is one macOS marks as secure, or one it says nothing about while secure input is on.
 
 ## Pill
 

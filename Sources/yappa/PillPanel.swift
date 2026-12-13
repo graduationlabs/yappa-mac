@@ -45,6 +45,8 @@ final class PillPanel {
         view.layoutSubtreeIfNeeded()
     }
 
+    var message: PillContent.Message? { model.content.message }
+
     /// Opens on the screen that has the keyboard.
     func open() {
         guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
@@ -54,6 +56,7 @@ final class PillPanel {
         model.height = PillLayout.height(lines: 1)
         model.still = reduceMotion()
         model.level = Glow.still
+        model.width = PillLayout.width
         window.setFrame(
             PillLayout.window(
                 position, screen: screen.frame, visible: screen.visibleFrame, notch: model.notch.height),
@@ -67,6 +70,22 @@ final class PillPanel {
         let height = PillLayout.height(lines: model.lines.count)
         if height != model.height {
             withAnimation(motion(.easeOut(duration: 0.15))) { model.height = height }
+        }
+    }
+
+    /// Shows a message, leaves it long enough to read and closes. Opens the pill if it is closed.
+    func say(_ message: PillContent.Message) {
+        if !model.content.isOpen { open() }
+        model.content.say(message)
+        withAnimation(motion(.easeOut(duration: 0.2))) {
+            model.width = message.width
+            model.height = PillLayout.height(lines: 1)
+        }
+        moves += 1
+        let saying = moves
+        Task {
+            try? await Task.sleep(for: message == .password ? .seconds(2) : .milliseconds(1_200))
+            if moves == saying { close() }
         }
     }
 

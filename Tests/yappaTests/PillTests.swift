@@ -110,3 +110,22 @@ func theWordsWaitForRoomAndThePillStaysInItsWindow(position: Config.Pill.Positio
     #expect(moving.window.isVisible, "it is still closing")
     moving.window.orderOut(nil)
 }
+
+@Test func aMessageReplacesTheWords() {
+    var pill = PillContent()
+    pill.say(.inserted)
+    #expect(pill.message == nil, "there is no pill to say it in")
+    pill.open()
+    pill.hear("see you")
+    pill.say(.copied)
+    pill.hear("too late")
+    #expect(pill.message == .copied && pill.words == "see you")
+    pill.open()
+    #expect(pill.message == nil)
+}
+
+@Test func theShortMessagesShrinkThePill() {
+    #expect(PillContent.Message.inserted.width < PillContent.Message.copied.width)
+    #expect(PillContent.Message.copied.width < Double(PillLayout.width))
+    #expect(PillContent.Message.password.width == Double(PillLayout.width))
+}
