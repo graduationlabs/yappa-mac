@@ -78,9 +78,27 @@ final class MenuModel {
 
 /// The menu bar item and its panel, laid out like the system's own, such as Focus.
 struct MenuApp: App {
+    /// The app icon's bubble and waves in one color, which macOS picks to suit the menu bar.
+    private static let icon: NSImage? = {
+        guard let url = Bundle.main.url(forResource: "menubar", withExtension: "svg"),
+            let image = NSImage(contentsOf: url)
+        else { return nil }
+        image.isTemplate = true
+        image.size = NSSize(width: 17, height: 17)
+        image.accessibilityDescription = "Yappa"
+        return image
+    }()
+
     var body: some Scene {
-        MenuBarExtra("Yappa", systemImage: "text.bubble") {
+        MenuBarExtra {
             if let model = MenuModel.shared { MenuContent(model: model) }
+        } label: {
+            if let icon = Self.icon {
+                Image(nsImage: icon)
+            } else {
+                // Run from outside the app, which has the icon.
+                Image(systemName: "text.bubble").accessibilityLabel("Yappa")
+            }
         }
         .menuBarExtraStyle(.window)
         Settings {
