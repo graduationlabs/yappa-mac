@@ -46,6 +46,7 @@ struct SettingsView: View {
                 }
             }
             .formStyle(.grouped)
+            .buttonStyle(.glass)
             .navigationTitle(page.rawValue)
         }
         // Switches and selectors as in Sage on the Mac; capsule buttons to go with them.
@@ -72,7 +73,7 @@ struct SettingsView: View {
                 Text("Bottom").tag(Config.Pill.Position.bottom)
                 Text("Floating").tag(Config.Pill.Position.floating)
             }
-            .pickerStyle(.segmented)
+            .selector()
             .labelsHidden()
             // Spans the row, as in Sage.
             .buttonSizing(.flexible)
@@ -94,7 +95,7 @@ private struct GeneralPage: View {
                 Text("Light").tag(Config.App.Appearance.light)
                 Text("System").tag(Config.App.Appearance.system)
             }
-            .pickerStyle(.segmented)
+            .selector()
             .labelsHidden()
             // Spans the row, as in Sage.
             .buttonSizing(.flexible)
@@ -227,4 +228,21 @@ private struct DockWhileOpen: NSViewRepresentable {
     func makeNSView(context: Context) -> View { View() }
 
     func updateNSView(_ view: View, context: Context) {}
+}
+
+extension View {
+    /// The system's selector: macOS 27's tabs style, or the segmented control before it. Large, so a capsule.
+    @ViewBuilder
+    fileprivate func selector() -> some View {
+        // The style is not in the SDK before Xcode 27.
+        #if compiler(>=6.4)
+            if #available(macOS 27.0, *) {
+                pickerStyle(.tabs).controlSize(.large)
+            } else {
+                pickerStyle(.segmented).controlSize(.large)
+            }
+        #else
+            pickerStyle(.segmented).controlSize(.large)
+        #endif
+    }
 }
