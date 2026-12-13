@@ -1,4 +1,4 @@
-.PHONY: hooks build run br clean test lint fmt check
+.PHONY: hooks build run br clean test lint fmt check numbers-library
 
 # Public dependencies need no login, so never ask the keychain for one.
 SWIFTFLAGS = --disable-keychain
@@ -31,3 +31,7 @@ fmt:
 	xcrun swift format --in-place --recursive $(SOURCES)
 
 check: lint test
+
+# Rebuilds the number converter in Docker. Only needed when its rules change: see numbers/README.md.
+numbers-library:
+	numbers/build.sh
