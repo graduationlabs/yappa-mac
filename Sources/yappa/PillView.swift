@@ -6,6 +6,7 @@ import YappaCore
 @Observable @MainActor
 final class PillModel {
     var content = PillContent()
+    var palette = Config.Pill.Palette.glBlue
     /// The words being edited in review, and the lines they take.
     var draft = ""
     var draftLines = 1
@@ -71,11 +72,9 @@ final class PillModel {
 
 struct PillView: View {
     let model: PillModel
-    let palette: Config.Pill.Palette
-
     var body: some View {
         PillBody(
-            model: model, palette: palette, progress: model.progress,
+            model: model, palette: model.palette, progress: model.progress,
             height: model.height,
             width: model.width
         )

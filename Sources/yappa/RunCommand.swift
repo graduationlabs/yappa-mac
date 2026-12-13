@@ -24,9 +24,10 @@ struct Run: ParsableCommand {
             FileHandle.standardError.write(Data("\(error)\n".utf8))
             return
         }
-        // No Dock icon and no menu: the pill is all there is to see.
+        // No Dock icon: the menu bar and the pill are all there is to see.
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
+        app.appearance = NSAppearance(named: .darkAqua)
         let speaker = Speaker()
         let pill = PillPanel(
             position: config.pill.position, palette: config.pill.color)
@@ -42,11 +43,16 @@ struct Run: ParsableCommand {
             config: config, pill: pill, cleanupModel: AppleCleanup(), record: record, remember: rememberFocus,
             play: { speaker.play($0) })
         Task { await pill.rehearse() }
+        let menu = MenuModel(config: config)
+        menu.onChange = { dictation.apply($0) }
+        menu.pasteLast = { dictation.pasteLast() }
+        MenuModel.shared = menu
         // The literal value of kAXTrustedCheckOptionPrompt, which Swift 6 cannot read safely.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         Task {
             _ = await AVCaptureDevice.requestAccess(for: .audio)
             await dictation.loadModels()
+            menu.loaded = true
         }
 
         let service = Service()
@@ -61,8 +67,11 @@ struct Run: ParsableCommand {
             while true {
                 if tap == nil, AXIsProcessTrusted() {
                     tap = KeyTap { input in MainActor.assumeIsolated { dictation.handle(input) } }
-                    if tap != nil { dictation.log("listening for \(config.shortcut.key)") }
+                    if tap != nil { dictation.log("listening for \(menu.config.shortcut.key)") }
                 }
+                menu.listening = tap != nil
+                // So that editing the file by hand works like using the menu.
+                menu.reload()
                 do {
                     try service.write(
                         ServiceReport(
@@ -75,7 +84,7 @@ struct Run: ParsableCommand {
                 try? await Task.sleep(for: .seconds(2))
             }
         }
-        // Delivers the key presses and draws the pill.
-        app.run()
+        // Delivers the key presses and draws the menu and the pill.
+        MenuApp.main()
     }
 }

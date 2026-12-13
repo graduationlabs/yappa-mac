@@ -5,7 +5,15 @@
     <key>CFBundleIdentifier</key>
     <string>co.graduationlabs.yappa</string>
     <key>CFBundleName</key>
+    <string>Yappa</string>
+    <key>CFBundleExecutable</key>
     <string>yappa</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>26.0</string>
+    <key>LSUIElement</key>
+    <true/>
     <key>NSMicrophoneUsageDescription</key>
     <string>Yappa listens only while you dictate, and turns your speech into text on this Mac.</string>
 </dict>

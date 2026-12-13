@@ -7,13 +7,16 @@ SOURCES = Package.swift Sources Tests
 hooks:
 	pre-commit install
 
+APP = .build/Yappa.app
+
 build:
 	swift build $(SWIFTFLAGS)
 	scripts/sign.sh .build/debug/yappa
+	scripts/bundle.sh .build/debug/yappa $(APP)
 
 # Arguments go in ARGS, for example: make br ARGS=--help
 run:
-	.build/debug/yappa $(ARGS)
+	$(APP)/Contents/MacOS/yappa $(ARGS)
 
 br: build run
 

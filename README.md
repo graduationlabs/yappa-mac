@@ -4,6 +4,10 @@ Local-first speech-to-text for macOS.
 
 **Status:** early development. Some commands are not built yet. See the [design](docs/design.md).
 
+## The menu bar app
+
+`make build` puts Yappa into `.build/Yappa.app`. `make br ARGS=start` builds it and runs it in the background, also after a restart; opening the app does the same. Its menu bar icon shows whether it is ready, pastes the last dictation, shows the everyday settings, opens the settings window and quits. Edits to the file apply without a restart, except for the speech model. macOS asks for the microphone and Accessibility permissions the first time.
+
 ## Doctor
 
 `yappa doctor` checks the config, the running service, its microphone and Accessibility permissions, the downloaded models and clashes with macOS shortcuts, and prints a fix for each problem. It changes nothing, and exits with an error when there is a problem.
@@ -40,4 +44,4 @@ Changes reach `main` through pull requests, which are squashed. Commit messages 
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE), except the Graduation Labs marks in [Resources/brand](Resources/brand/README.md).

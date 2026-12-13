@@ -14,14 +14,14 @@ Status: agreed. The open points at the end are decided as we build.
 
 ## App
 
-Status: agreed from mockups. Not built yet.
+Status: agreed from mockups. The bundle and the menu are built, and a first settings window with the everyday switches. The walkthrough and the settings tabs are not, and until they are About is macOS's own panel.
 
-- **Native components only.** SwiftUI's own menu, sidebar, switches, pickers and buttons, with the system's Liquid Glass, unrestyled, and no new UI dependency. Only the pill, the walkthrough's glow and the pill previews are drawn by Yappa.
+- **Native components only.** SwiftUI's own menu panel, sidebar, switches, pickers and buttons, with the system's Liquid Glass, unrestyled, and no new UI dependency. Only the pill, the walkthrough's glow, the pill previews and the highlight of the menu panel's rows are drawn by Yappa.
 - **Menu bar only:** no Dock icon and no main window.
 - **Dark by default.** Settings offers Dark, Light or System.
 - The config file stays the source of truth: the app, the command line and editing it by hand all work on it.
 
-**Menu.** Whether Yappa is ready and which key to press; switches for cleanup, review and numbers as digits; pill position; paste last dictation; Settings, About and Quit; and a small Graduation Labs bear at the foot.
+**Menu.** A panel like the system's own menu bar items, such as Focus: whether Yappa is ready, with a green, yellow or orange dot, and which key to press; paste last dictation, with its shortcut; the everyday settings, to read only, above a prominent Open Settings button; About and Quit; and a small Graduation Labs bear and wordmark, centered at the foot. It has no switches: settings are changed in the settings window.
 
 **Walkthrough,** at first run, in five steps with the step dots at the top and the pill's pulsing glow along the bottom. The start sound plays as it opens.
 
@@ -44,7 +44,7 @@ Status: agreed from mockups. Not built yet.
 
 **Command line.** `yappa` keeps `start`, `stop`, `status`, `doctor`, `stats` and the rest. Stats and history are shown there only, for now.
 
-**Graduation Labs.** The walkthrough shows the bear and wordmark, side by side, at the bottom center. Every settings tab, About included, ends with the bear and under it "a [graduation labs.] production, <year>." with the real wordmark, set in EB Garamond at weight 500. The menu has only the bear. Each leads to [graduationlabs.co](https://graduationlabs.co). The logo files are Graduation Labs' marks and are **not** covered by the MIT license. The app ships EB Garamond (SIL Open Font License), credited in the notices.
+**Graduation Labs.** The walkthrough shows the bear and wordmark, side by side, at the bottom center. Every settings tab, About included, ends with the bear and under it "a [graduation labs.] production, <year>." with the real wordmark, set in EB Garamond at weight 500. The menu has the bear and wordmark, small. Each leads to [graduationlabs.co](https://graduationlabs.co). The logo files are Graduation Labs' marks and are **not** covered by the MIT license. The app ships EB Garamond (SIL Open Font License), credited in the notices.
 
 The app icon is not drawn yet; a placeholder stands in.
 
