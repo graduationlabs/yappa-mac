@@ -19,6 +19,8 @@ final class PillPanel {
     /// Counts openings and closings, so that an old closing never hides a newer pill.
     private var moves = 0
     private let reduceMotion: () -> Bool
+    /// Whether the pill on the window now is the one nobody is meant to see.
+    private var rehearsing = false
 
     /// `reduceMotion` is asked each time, so that a change in System Settings applies at once.
     init(
@@ -47,6 +49,38 @@ final class PillPanel {
 
     var message: PillContent.Message? { model.content.message }
 
+    /// Opens, says something and closes without being seen. macOS prepares the window, the glow and the text
+    /// the first time they are drawn, which made the first opening move differently from all the later ones.
+    func rehearse() async {
+        guard !model.content.isOpen else { return }
+        show(nil)
+        rehearsing = true
+        // Not zero, so that it is still drawn, but far below anything a screen can show.
+        window.alphaValue = 0.001
+        let step = Duration.seconds(PillMotion.duration + 0.1)
+        try? await Task.sleep(for: step)
+        guard rehearsing else { return }
+        withAnimation(motion(.easeOut(duration: 0.2))) {
+            model.content.say(.inserted)
+            fit(.inserted)
+        }
+        try? await Task.sleep(for: step)
+        guard rehearsing else { return }
+        close()
+        try? await Task.sleep(for: step)
+        if rehearsing { endRehearsal() }
+    }
+
+    /// Puts the pill back as if it had never opened.
+    private func endRehearsal() {
+        rehearsing = false
+        moves += 1
+        model.content = PillContent()
+        model.progress = 0
+        window.orderOut(nil)
+        window.alphaValue = 1
+    }
+
     /// Opens on the screen that has the keyboard.
     func open() {
         show(nil)
@@ -54,6 +88,8 @@ final class PillPanel {
 
     private func show(_ message: PillContent.Message?) {
         guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
+        // A real pill takes over from the unseen one, and opens from closed like any other.
+        if rehearsing { endRehearsal() }
         moves += 1
         let wasOpen = model.content.isOpen
         model.notch = notch(of: screen)

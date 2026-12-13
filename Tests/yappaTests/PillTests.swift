@@ -151,3 +151,24 @@ func withoutANotchAMessageKeepsItsLineAndWords(message: PillContent.Message) {
     let size = PillLayout.size(of: message, notch: .zero, side: 60)
     #expect(size == CGSize(width: message.width, height: PillLayout.height(lines: 1)))
 }
+
+@MainActor @Test func theRehearsalLeavesNothingBehind() async {
+    _ = NSApplication.shared
+    let panel = PillPanel(position: .bottom) { false }
+    await panel.rehearse()
+    #expect(!panel.window.isVisible)
+    #expect(panel.window.alphaValue == 1)
+    #expect(panel.message == nil)
+}
+
+@MainActor @Test func aDictationDuringTheRehearsalIsSeen() async throws {
+    _ = NSApplication.shared
+    let panel = PillPanel(position: .bottom) { false }
+    let rehearsal = Task { await panel.rehearse() }
+    try await Task.sleep(for: .milliseconds(100))
+    panel.open()
+    await rehearsal.value
+    #expect(panel.window.isVisible)
+    #expect(panel.window.alphaValue == 1)
+    panel.window.orderOut(nil)
+}
