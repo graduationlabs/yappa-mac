@@ -6,6 +6,11 @@ import YappaCore
 @Observable @MainActor
 final class PillModel {
     var content = PillContent()
+    /// The words being edited in review, and the lines they take.
+    var draft = ""
+    var draftLines = 1
+    var onDraft: @MainActor (String?) -> Void = { _ in }
+    var onLines: @MainActor (Int) -> Void = { _ in }
     /// Where this opening is, which for a floating pill can fall back to the bottom.
     var position = Config.Pill.Position.top
     /// Floating: whether the pill hangs below it.
@@ -43,8 +48,13 @@ final class PillModel {
     /// The room left for the words beside the badge.
     var wordsWidth: CGFloat {
         let badge = content.badge.map { Self.width(of: $0) + 10 }
-        return textWidth - (badge ?? 0)
+        let keys = content.showsKeys && content.badge == nil ? Self.keysWidth + 10 : 0
+        return textWidth - (badge ?? 0) - keys
     }
+
+    static let keys = "C clean   R review   Esc cancel"
+    static let smallFont = NSFont.systemFont(ofSize: 11)
+    static let keysWidth = ceil((keys as NSString).size(withAttributes: [.font: smallFont]).width) + 1
 
     static let badgeFont = NSFont.systemFont(ofSize: 11, weight: .semibold)
 
@@ -120,6 +130,9 @@ private struct PillBody: View, Animatable {
                     } else if let message = model.content.message {
                         placed(MessageView(message: message), below: notch)
                             .transition(fade)
+                    } else if model.content.isReviewing {
+                        placed(review, below: notch)
+                            .transition(fade)
                     } else {
                         placed(words, below: notch)
                             .transition(fade)
@@ -143,6 +156,25 @@ private struct PillBody: View, Animatable {
         return .asymmetric(
             insertion: .opacity.animation(.easeIn(duration: 0.15).delay(0.1)),
             removal: .opacity.animation(.easeOut(duration: 0.1)))
+    }
+
+    private var review: some View {
+        let shown = min(model.draftLines, PillContent.reviewLines)
+        return VStack(alignment: .leading, spacing: 0) {
+            DraftEditor(
+                text: model.draft, onChange: { model.draft = $0 }, onLines: model.onLines,
+                onDone: model.onDraft
+            )
+            .frame(width: model.textWidth, height: CGFloat(shown) * PillLayout.lineHeight)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                // At full size the symbol stands taller than the capitals and looks raised.
+                Image(systemName: "return").imageScale(.small).offset(y: 0.5)
+                Text("insert   Esc discard")
+            }
+            .font(Font(PillModel.smallFont))
+            .foregroundStyle(Self.dim)
+            .frame(width: model.textWidth, height: PillLayout.hintHeight, alignment: .bottomTrailing)
+        }
     }
 
     private var words: some View {
@@ -179,6 +211,11 @@ private struct PillBody: View, Animatable {
         .overlay(alignment: .topTrailing) {
             if let badge = model.content.badge {
                 BadgeView(badge: badge).frame(height: PillLayout.lineHeight)
+            } else if model.content.showsKeys {
+                Text(PillModel.keys)
+                    .font(Font(PillModel.smallFont))
+                    .foregroundStyle(Self.dim)
+                    .frame(height: PillLayout.lineHeight)
             }
         }
     }
@@ -198,8 +235,8 @@ private struct BadgeView: View {
 
     private var color: Color {
         switch badge {
-        case .cleanupOn: Color(red: 0.66, green: 0.89, blue: 0.70)
-        case .cleanupOff: Color(red: 1, green: 0.78, blue: 0.4)
+        case .cleanupOn, .reviewOn: Color(red: 0.66, green: 0.89, blue: 0.70)
+        case .cleanupOff, .reviewOff: Color(red: 1, green: 0.78, blue: 0.4)
         }
     }
 }

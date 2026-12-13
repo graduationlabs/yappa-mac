@@ -30,7 +30,7 @@ public struct Config: Codable, Equatable, Sendable {
         /// Seconds of silence that end a dictation. 0 turns this off.
         public var silenceTimeout = 7
         public var cleanupKey = "c"
-        public var styleKey = "s"
+        public var reviewKey = "r"
         /// Puts the last dictation in again.
         public var pasteLastKey = "control+command+v"
 
@@ -38,7 +38,7 @@ public struct Config: Codable, Equatable, Sendable {
             case key, mode
             case silenceTimeout = "silence_timeout"
             case cleanupKey = "cleanup_key"
-            case styleKey = "style_key"
+            case reviewKey = "review_key"
             case pasteLastKey = "paste_last_key"
         }
     }
@@ -180,7 +180,7 @@ public struct Config: Codable, Equatable, Sendable {
         guard pasteLast != dictation else {
             throw ConfigError(description: "'shortcut.paste_last_key' is already the dictation shortcut")
         }
-        for name in [shortcut.cleanupKey, shortcut.styleKey] where KeyCombo.code(for: name) == nil {
+        for name in [shortcut.cleanupKey, shortcut.reviewKey] where KeyCombo.code(for: name) == nil {
             throw ConfigError(description: "'\(name)' is not a known key")
         }
         let checks = [

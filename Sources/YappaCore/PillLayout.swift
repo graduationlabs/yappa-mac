@@ -57,6 +57,24 @@ public enum PillLayout {
         CGFloat(min(max(lines, 1), PillContent.maxLines)) * lineHeight + padding.top + padding.bottom
     }
 
+    /// The line under the words in review that says what the keys do.
+    public static let hintHeight: CGFloat = 22
+
+    /// The height of a pill in review, with room for up to ten lines.
+    public static func reviewHeight(lines: Int) -> CGFloat {
+        CGFloat(min(max(lines, 1), PillContent.reviewLines)) * lineHeight + hintHeight + padding.top
+            + padding.bottom
+    }
+
+    /// The window made tall enough for review, keeping the edge the pill grows from and staying on the screen.
+    public static func taller(_ window: CGRect, height: CGFloat, fromTop: Bool, screen: CGRect) -> CGRect {
+        var result = window
+        result.size.height = height
+        result.origin.y = fromTop ? window.maxY - height : window.minY
+        result.origin.y = min(max(result.origin.y, screen.minY), screen.maxY - height)
+        return result
+    }
+
     /// The size of a pill that only holds a message. `notch` is the notch the pill hangs from, or zero,
     /// and `side` the width of the wider of the icon and the word. Beside a notch there is nothing below
     /// it, so the height, which is measured below the notch, is 0.

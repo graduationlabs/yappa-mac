@@ -47,3 +47,27 @@ func caretRect() -> CGRect? {
     guard let found, let first = NSScreen.screens.first else { return nil }
     return CGRect(x: found.minX, y: first.frame.maxY - found.maxY, width: 1, height: found.height)
 }
+
+/// Notes which app and field have the keyboard, and returns a way back to them.
+@MainActor
+func rememberFocus() -> @MainActor () async -> Void {
+    let app = NSWorkspace.shared.frontmostApplication?.processIdentifier
+    let system = AXUIElementCreateSystemWide()
+    AXUIElementSetMessagingTimeout(system, 0.2)
+    var focused: CFTypeRef?
+    AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &focused)
+    let element = focused
+    return {
+        // Through Accessibility, which works from the background where `activate` may be refused.
+        if let app, NSWorkspace.shared.frontmostApplication?.processIdentifier != app {
+            let target = AXUIElementCreateApplication(app)
+            AXUIElementSetMessagingTimeout(target, 0.5)
+            AXUIElementSetAttributeValue(target, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+        }
+        if let element, CFGetTypeID(element) == AXUIElementGetTypeID() {
+            AXUIElementSetAttributeValue(
+                element as! AXUIElement, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        }
+        try? await Task.sleep(for: .milliseconds(150))
+    }
+}
