@@ -1,4 +1,5 @@
 import AVFoundation
+import AppKit
 import ApplicationServices
 import ArgumentParser
 import Foundation
@@ -23,8 +24,10 @@ struct Run: ParsableCommand {
             FileHandle.standardError.write(Data("\(error)\n".utf8))
             return
         }
-        let dictation = try Dictation(config: config)
-        var tap: KeyTap?
+        // No Dock icon and no menu: the pill is all there is to see.
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        let dictation = try Dictation(config: config, pill: PillPanel(position: config.pill.position))
         // The literal value of kAXTrustedCheckOptionPrompt, which Swift 6 cannot read safely.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         Task {
@@ -39,17 +42,26 @@ struct Run: ParsableCommand {
                     + "If yapper is already switched on there, remove it with − and run `yapper start` again."
             )
         }
-        while true {
-            if tap == nil, AXIsProcessTrusted() {
-                tap = KeyTap { input in MainActor.assumeIsolated { dictation.handle(input) } }
-                if tap != nil { dictation.log("listening for \(config.shortcut.key)") }
+        Task {
+            var tap: KeyTap?
+            while true {
+                if tap == nil, AXIsProcessTrusted() {
+                    tap = KeyTap { input in MainActor.assumeIsolated { dictation.handle(input) } }
+                    if tap != nil { dictation.log("listening for \(config.shortcut.key)") }
+                }
+                do {
+                    try service.write(
+                        ServiceReport(
+                            pid: getpid(),
+                            microphone: AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
+                            accessibility: AXIsProcessTrusted()))
+                } catch {
+                    dictation.log("could not write the status: \(error)")
+                }
+                try? await Task.sleep(for: .seconds(2))
             }
-            try service.write(
-                ServiceReport(
-                    pid: getpid(),
-                    microphone: AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
-                    accessibility: AXIsProcessTrusted()))
-            RunLoop.current.run(until: Date(timeIntervalSinceNow: 2))
         }
+        // Delivers the key presses and draws the pill.
+        app.run()
     }
 }

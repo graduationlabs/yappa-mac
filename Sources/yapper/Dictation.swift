@@ -6,6 +6,7 @@ import YapperCore
 @MainActor
 final class Dictation {
     /// One press-to-finish recording.
+    @MainActor
     private final class Session {
         let audio: AsyncStream<[Float]>.Continuation
         var cancelled = false
@@ -20,11 +21,13 @@ final class Dictation {
     private let timeout: TimeInterval
     private let engine: any SpeechEngine
     private let microphone = Microphone()
+    private let pill: PillPanel
     private var detector: SpeechDetector?
     private var session: Session?
     private var work: Task<Void, Never>?
 
-    init(config: Config) throws {
+    init(config: Config, pill: PillPanel) throws {
+        self.pill = pill
         router = try KeyRouter(config: config)
         timeout = TimeInterval(config.shortcut.silenceTimeout)
         engine = makeSpeechEngine(config.speech.model)
@@ -76,6 +79,7 @@ final class Dictation {
         }
         let session = Session(continuation)
         self.session = session
+        pill.open()
         log("microphone on")
         var timer = SilenceTimer(timeout: timeout, start: now)
         let previous = work
@@ -84,8 +88,14 @@ final class Dictation {
             await previous?.value
             do {
                 await detector?.reset()
-                // Partial text will be shown by the pill; it is never logged.
-                try await engine.start { _ in }
+                // Shown in the pill and never logged. Words that arrive late, for a dictation that is over,
+                // are dropped.
+                try await engine.start { text in
+                    Task { @MainActor in
+                        guard self.session === session else { return }
+                        self.pill.hear(text)
+                    }
+                }
                 for await samples in stream {
                     await engine.feed(samples)
                     guard let detector, self.session === session else { continue }
@@ -118,6 +128,7 @@ final class Dictation {
         microphone.stop()
         session?.audio.finish()
         session = nil
+        pill.close()
         log("microphone off")
     }
 

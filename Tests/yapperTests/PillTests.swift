@@ -1,0 +1,65 @@
+import CoreGraphics
+import Foundation
+import Testing
+import YapperCore
+
+/// Every character one point wide.
+private func lines(_ text: String, width: Double) -> [String] {
+    PillContent.lines(of: text, width: width) { Double($0.count) }
+}
+
+@Test func thePillListensUntilWordsArrive() {
+    var pill = PillContent()
+    pill.open()
+    #expect(pill.isOpen && pill.text == "Listening")
+    pill.hear("send the report")
+    #expect(pill.text == "send the report")
+    pill.close()
+    #expect(!pill.isOpen)
+}
+
+@Test func wordsForADictationThatIsOverAreDropped() {
+    var pill = PillContent()
+    pill.hear("too early")
+    #expect(pill.words.isEmpty)
+    pill.open()
+    pill.hear("first")
+    pill.close()
+    pill.hear("too late")
+    #expect(pill.words == "first")
+    pill.open()
+    #expect(pill.text == "Listening")
+}
+
+@Test func wordsWrapToTheWidth() {
+    #expect(lines("one two three four", width: 9) == ["one two", "three", "four"])
+    #expect(lines("a enormously b", width: 5) == ["a", "enormously", "b"])
+    #expect(lines("", width: 5).isEmpty)
+}
+
+@Test func thePillGrowsToFourLines() {
+    #expect(PillLayout.height(lines: 0) == 44)
+    #expect(PillLayout.height(lines: 1) == 44)
+    #expect(PillLayout.height(lines: 3) == 86)
+    #expect(PillLayout.height(lines: 9) == PillLayout.height(lines: 4))
+}
+
+/// A second display to the left of the main one, with a menu bar and a Dock.
+private let screen = CGRect(x: -1512, y: 0, width: 1512, height: 982)
+private let visible = CGRect(x: -1512, y: 70, width: 1512, height: 874)
+
+@Test func theTopPillHangsFromTheTopEdgeAroundTheNotch() {
+    let window = PillLayout.window(.top, screen: screen, visible: visible, notch: 38)
+    #expect(window.maxY == screen.maxY)
+    #expect(window.midX == screen.midX)
+    #expect(window.height == PillLayout.height(lines: 4) + 38)
+    let without = PillLayout.window(.top, screen: screen, visible: visible, notch: 0)
+    #expect(without.maxY == screen.maxY && without.height == PillLayout.height(lines: 4))
+}
+
+@Test func theBottomPillSitsAboveTheDock() {
+    let window = PillLayout.window(.bottom, screen: screen, visible: visible, notch: 38)
+    #expect(window.minY == visible.minY + PillLayout.margin)
+    #expect(window.midX == screen.midX)
+    #expect(window.height == PillLayout.height(lines: 4), "the notch is not its concern")
+}
