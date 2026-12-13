@@ -92,8 +92,8 @@ The pill is a small black panel over other apps. It shows what is being said and
 
 | Position | Where | How it opens |
 | --- | --- | --- |
-| `top` | From the notch, or from the top edge on a Mac without one. | Grows out of the notch and stays attached. |
-| `bottom` (default) | Above the bottom edge of the screen. | Opens from a line. |
+| `top` (default) | From the notch, or from the top edge on a Mac without one. | Grows out of the notch and stays attached. |
+| `bottom` | Above the bottom edge of the screen. | Opens from a line. |
 
 It closes the same way in reverse. Opening takes about 0.4 seconds.
 
@@ -113,7 +113,7 @@ It closes the same way in reverse. Opening takes about 0.4 seconds.
 | Review | The text, editable, and "Return insert". |
 | Inserted | It shrinks to a check mark and "Inserted". |
 | No text field | It shrinks to a copy icon and "Copied to clipboard". |
-| Cleanup failed | It shrinks to a warning mark and "Inserted without cleanup". |
+| Cleanup failed | It shrinks to a warning icon and "Cleanup failed". The uncleaned text is inserted. |
 | Password field | A lock and "Password field. Dictation is off here." |
 
 **Colors.** Four to pick from, and no others. Strength is how opaque the glow is at its strongest.
@@ -297,7 +297,7 @@ cleanup:
 review: false
 
 pill:
-  position: bottom      # top | bottom
+  position: top         # top | bottom
   color: gl-blue        # gl-blue | pastel-blue | pastel-ochre | pastel-sienna
 
 history:
