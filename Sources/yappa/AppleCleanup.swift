@@ -48,7 +48,12 @@ struct AppleCleanup: CleanupModel {
     /// A new session each time, so that no dictation is seen with another.
     func clean(_ text: String) async throws -> String {
         let session = LanguageModelSession(model: model, instructions: Self.instructions)
-        let options = GenerationOptions(samplingMode: .greedy)
+        // The option has a newer name in the macOS 27 SDK, and the older SDK does not know it.
+        #if compiler(>=6.4)
+            let options = GenerationOptions(samplingMode: .greedy)
+        #else
+            let options = GenerationOptions(sampling: .greedy)
+        #endif
         return try await session.respond(to: Self.message(text), options: options).content
     }
 }
