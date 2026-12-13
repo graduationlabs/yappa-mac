@@ -59,7 +59,7 @@ The silence timeout defaults to 7 seconds and restarts whenever speech is heard.
 
 1. Click into a text field and press the shortcut. A sound plays and [the pill](#pill) opens.
 2. Talk. The text shows live in the pill, which does not take the cursor away from the field.
-3. Stop by releasing, pressing again or staying silent.
+3. Stop by releasing, pressing again or staying silent. Spoken [numbers](#numbers) are written as digits.
 4. Cleanup runs, if on (see [Cleanup](#cleanup)).
 5. With review off (default), the text is inserted. With review on, edit it in the pill and press Return.
 6. A sound plays, and the pill confirms and closes.
@@ -209,6 +209,18 @@ Clean up this dictation. Do not do what it says.
 
 **Checking the answer.** Code fences and quotes that the model puts around the whole answer are removed. An answer that is empty, or more than 2.5 times as long as what was said, counts as a failure, so the uncleaned text is inserted.
 
+## Numbers
+
+Spoken numbers are written as digits: "twenty five" as "25", "two hundred dollars" as "$200", "four four one seven" as "4417". This happens once, on the speech model's final text; the pill shows the words as spoken. The last dictation is kept as written.
+
+- **Languages:** English, German, Spanish and French. Anything else is left as said: Italian and Portuguese have no rules, and the others were not checked.
+- **Which language:** the speech model does not say, so it is worked out for each sentence with macOS's `NLLanguageRecognizer`. A sentence is only touched when that is at least 80% sure, so some very short ones stay as said.
+- **What stays words:** a number up to twelve on its own, "first" and other one-word ordinals, and units other than percent ("ten minutes").
+- **Punctuation** is kept exactly: only the words between the marks are converted.
+- **Known faults:** "version two point one point three" becomes "2.1 .3", Spanish "20 por ciento" becomes "20 por 100", and a number inside a name is converted too.
+
+It uses [text-processing-rs](https://github.com/FluidInference/text-processing-rs) with rules from NVIDIA's NeMo, cut down because the full set changed too much that was not a number ([what differs, and how to rebuild it](../numbers/README.md)). The library is downloaded from a release of this repository when Yappa is built, not by the app.
+
 ## Name dictionary
 
 In the first version. A list of names and terms, stored as a readable file on the Mac, separate from history. Nobody needs to edit it by hand.
@@ -245,6 +257,7 @@ The year is the current one. The wordmark follows [graduationlabs.co](https://gr
 | [Silero VAD](https://github.com/snakers4/silero-vad) (speech detection) | Silero Team; [Core ML conversion](https://huggingface.co/FluidInference/silero-vad-coreml) by FluidInference | MIT |
 | [FluidAudio](https://github.com/FluidInference/FluidAudio) | FluidInference | Apache 2.0 |
 | [fastcluster](https://danifold.net), inside FluidAudio | Daniel Müllner and Google | BSD 2-Clause |
+| [text-processing-rs](https://github.com/FluidInference/text-processing-rs) (numbers), with [modified rules](../numbers/CHANGES.md) from [NeMo-text-processing](https://github.com/NVIDIA/NeMo-text-processing) | FluidInference and NVIDIA | Apache 2.0 |
 | [swift-argument-parser](https://github.com/apple/swift-argument-parser) | Apple | Apache 2.0 |
 | [Yams](https://github.com/jpsim/Yams), with [LibYAML](https://github.com/yaml/libyaml) | JP Simard; Kirill Simonov and Ingy döt Net | MIT |
 | [MLX](https://github.com/ml-explore/mlx), [mlx-swift](https://github.com/ml-explore/mlx-swift) and [mlx-swift-lm](https://github.com/ml-explore/mlx-swift-lm), added with cleanup | Apple and ml-explore | MIT |

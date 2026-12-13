@@ -178,8 +178,14 @@ final class Dictation {
             endEmpty(session)
             return
         }
-        lastText = text
-        await insert(text, for: session)
+        let written = await Self.withDigits(text)
+        lastText = written
+        await insert(written, for: session)
+    }
+
+    /// Away from the main thread: loading a language's rules takes a moment.
+    @concurrent private static func withDigits(_ text: String) async -> String {
+        Numbers.written(text)
     }
 
     private func pasteLast() {
