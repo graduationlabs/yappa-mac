@@ -24,7 +24,7 @@ func eachSoundIsSoftAndFadesToSilence(sound: Sound, milliseconds: Int) {
 }
 
 /// A microphone that hands over `seconds` of audio as soon as it starts.
-private final class Fake: Listening {
+final class Fake: Listening {
     let seconds: Double
     init(seconds: Double) { self.seconds = seconds }
     func start(onSamples: @escaping @Sendable ([Float]) -> Void) throws {
@@ -34,7 +34,7 @@ private final class Fake: Listening {
 }
 
 /// A speech model that always hears the same words.
-private actor Fixed: SpeechEngine {
+actor Fixed: SpeechEngine {
     let words: String
     private(set) var fed = 0
     init(_ words: String) { self.words = words }
@@ -47,8 +47,9 @@ private actor Fixed: SpeechEngine {
 
 /// A dictation into a text field, with nothing real behind it, and a note of the sounds it asks for.
 @MainActor
-private final class Rig {
+final class Rig {
     var played: [Sound] = []
+    var recorded: [StatsEntry] = []
     private let desk = Desk()
     private let panel = PillPanel(position: .bottom) { true }
     private var dictation: Dictation!
@@ -67,8 +68,9 @@ private final class Rig {
         config.numbers = numbers
         dictation = try Dictation(
             config: config, pill: panel, inserter: desk.inserter(into: .textField),
-            microphone: Fake(seconds: seconds), engine: engine
-        ) { [unowned self] in played.append($0) }
+            microphone: Fake(seconds: seconds), engine: engine,
+            record: { [unowned self] in recorded.append($0) }, frontApp: { "com.apple.mail" },
+            play: { [unowned self] in played.append($0) })
     }
 
     /// Presses and releases the dictation key.
