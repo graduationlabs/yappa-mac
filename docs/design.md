@@ -8,12 +8,49 @@ Status: agreed. The open points at the end are decided as we build.
 
 ## Shape
 
-- A command line tool written in Swift, running in the background and started at login.
+- A [menu bar app](#app) written in Swift, started at login, with the `yappa` command line tool beside it.
 - macOS only. Linux and Windows would be a separate build, sharing this design and the config, history and stats formats where possible.
-- A menu bar menu may come later. A pill overlay is the only UI in version one.
 - Everything runs on the Mac. No tracking. The network is only needed to download models.
 
+## App
+
+Status: agreed from mockups. Not built yet.
+
+- **Native components only.** SwiftUI's own menu, sidebar, switches, pickers and buttons, with the system's Liquid Glass, unrestyled, and no new UI dependency. Only the pill, the walkthrough's glow and the pill previews are drawn by Yappa.
+- **Menu bar only:** no Dock icon and no main window.
+- **Dark by default.** Settings offers Dark, Light or System.
+- The config file stays the source of truth: the app, the command line and editing it by hand all work on it.
+
+**Menu.** Whether Yappa is ready and which key to press; switches for cleanup, review and numbers as digits; pill position; paste last dictation; Settings, About and Quit; and a small Graduation Labs bear at the foot.
+
+**Walkthrough,** at first run, in five steps with the step dots at the top and the pill's pulsing glow along the bottom. The start sound plays as it opens.
+
+1. Welcome: app icon, microphone and Accessibility permissions, speech model download.
+2. Shortcut, recording mode and silence timeout.
+3. Cleanup, review, numbers (English, German, Spanish and French only) and sounds.
+4. Pill position and color, with animated previews of each position in its real shape.
+5. A test dictation, and start at login.
+
+**Settings,** with a sidebar:
+
+| Tab | Holds |
+| --- | --- |
+| General | Appearance, start at login, shortcuts, sounds, permissions, the doctor's checks |
+| Dictation | Speech model, cleanup, review, numbers |
+| Pill | Position and color, as in the walkthrough |
+| Names | The [name dictionary](#name-dictionary) |
+| Commands | Install the `yappa` command; each command with a button to copy it |
+| About | Version, license, links, notices |
+
+**Command line.** `yappa` keeps `start`, `stop`, `status`, `doctor`, `stats` and the rest. Stats and history are shown there only, for now.
+
+**Graduation Labs.** The walkthrough shows the bear and wordmark, side by side, at the bottom center. Every settings tab, About included, ends with the bear and under it "a [graduation labs.] production, <year>." with the real wordmark, set in EB Garamond at weight 500. The menu has only the bear. Each leads to [graduationlabs.co](https://graduationlabs.co). The logo files are Graduation Labs' marks and are **not** covered by the MIT license. The app ships EB Garamond (SIL Open Font License), credited in the notices.
+
+The app icon is not drawn yet; a placeholder stands in.
+
 ## Setup (`yappa setup`)
+
+The walkthrough is the usual way to set Yappa up. This is the same for those who prefer a terminal, and is built after the app.
 
 Setup is a guided, interactive walk through the settings, one question at a time. Choices are picked from a list, with the current or default one preselected, so Return keeps it.
 
