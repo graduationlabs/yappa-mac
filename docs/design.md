@@ -139,7 +139,7 @@ Built: all of this.
 | State | The pill shows |
 | --- | --- |
 | Cleaning up | It shrinks to a spinner and "Cleaning up" ("Cleaning" beside the notch), with no glow, until the next message. |
-| Review | The text, editable, up to ten lines and then scrolling, over "Return insert   Esc discard". Return inserts, Shift-Return starts a new line, Esc discards. It waits if something else is clicked. The dictation key brings the keyboard back to it. |
+| Review | The text, editable, up to ten lines and then scrolling, over "↩ insert   Esc discard". Return inserts, Shift-Return starts a new line, Esc discards. It waits if something else is clicked. The dictation key brings the keyboard back to it. |
 | Inserted | It shrinks to a green check mark and "Inserted". |
 | No text field | It shrinks to a copy icon and "Copied to clipboard". |
 | Cleanup failed | It shrinks to a warning icon and "Cleanup failed". The uncleaned text is inserted. |

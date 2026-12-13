@@ -166,7 +166,7 @@ private struct PillBody: View, Animatable {
                 onDone: model.onDraft
             )
             .frame(width: model.textWidth, height: CGFloat(shown) * PillLayout.lineHeight)
-            Text("Return insert   Esc discard")
+            Text("↩ insert   Esc discard")
                 .font(Font(PillModel.smallFont))
                 .foregroundStyle(Self.dim)
                 .frame(width: model.textWidth, height: PillLayout.hintHeight, alignment: .bottomTrailing)
