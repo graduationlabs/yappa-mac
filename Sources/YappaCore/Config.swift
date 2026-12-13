@@ -61,7 +61,9 @@ public struct Config: Codable, Equatable, Sendable {
     }
 
     public struct Pill: Codable, Equatable, Sendable {
-        public enum Position: String, Choice { case top, bottom }
+        public enum Position: String, Choice { case top, bottom, cursor }
+        /// How wide the pill is beside the cursor. To be settled once both have been tried.
+        public enum CursorWidth: String, Choice { case narrow, full }
         /// The colours of the glow.
         public enum Palette: String, Choice {
             case glBlue = "gl-blue"
@@ -72,6 +74,12 @@ public struct Config: Codable, Equatable, Sendable {
 
         public var position = Position.top
         public var color = Palette.glBlue
+        public var cursorWidth = CursorWidth.narrow
+
+        enum CodingKeys: String, CodingKey {
+            case position, color
+            case cursorWidth = "cursor_width"
+        }
     }
 
     public struct History: Codable, Equatable, Sendable {

@@ -32,7 +32,7 @@ public enum PillMotion {
                 width: mix(start, max(width, notch.width), overshoot(part(progress, 0, 0.75))),
                 height: mix(notch.height, notch.height + body, easeOut(part(progress, 0, 0.6))),
                 wordsOpacity: part(progress, 0.5, 0.85))
-        case .bottom:
+        case .bottom, .cursor:
             return Frame(
                 width: mix(120, width, easeOut(part(progress, 0, 0.7))),
                 height: mix(3, body, easeOut(part(progress, 0.12, 0.75))),
