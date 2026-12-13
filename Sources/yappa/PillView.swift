@@ -1,7 +1,7 @@
 import AppKit
 import Observation
 import SwiftUI
-import YapperCore
+import YappaCore
 
 @Observable @MainActor
 final class PillModel {

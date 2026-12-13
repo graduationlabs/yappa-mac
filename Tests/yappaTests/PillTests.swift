@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 import Testing
-import YapperCore
+import YappaCore
 
 /// Every character one point wide.
 private func lines(_ text: String, width: Double) -> [String] {

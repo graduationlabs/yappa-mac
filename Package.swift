@@ -2,20 +2,20 @@
 import PackageDescription
 
 let package = Package(
-    name: "yapper",
+    name: "yappa",
     platforms: [.macOS(.v26)],
-    products: [.executable(name: "yapper", targets: ["yapper"])],
+    products: [.executable(name: "yappa", targets: ["yappa"])],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.8.0"),
         .package(url: "https://github.com/jpsim/Yams", from: "6.0.0"),
         .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.18.6", traits: []),
     ],
     targets: [
-        .target(name: "YapperCore", dependencies: ["Yams"]),
+        .target(name: "YappaCore", dependencies: ["Yams"]),
         .executableTarget(
-            name: "yapper",
+            name: "yappa",
             dependencies: [
-                "YapperCore",
+                "YappaCore",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "FluidAudio", package: "FluidAudio"),
             ],
@@ -25,10 +25,10 @@ let package = Package(
             linkerSettings: [
                 .unsafeFlags([
                     "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist",
-                    "-Xlinker", "Sources/yapper/Info.plist",
+                    "-Xlinker", "Sources/yappa/Info.plist",
                 ])
             ]
         ),
-        .testTarget(name: "yapperTests", dependencies: ["yapper", "YapperCore"], path: "Tests/yapperTests"),
+        .testTarget(name: "yappaTests", dependencies: ["yappa", "YappaCore"], path: "Tests/yappaTests"),
     ]
 )

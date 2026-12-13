@@ -1,6 +1,6 @@
 import Foundation
 
-/// The line that ends everything Yapper displays.
+/// The line that ends everything Yappa displays.
 public enum SignOff {
     private static let dim = "\u{1B}[2m"
     private static let reset = "\u{1B}[0m"

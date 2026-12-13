@@ -1,5 +1,5 @@
 import AVFoundation
-import YapperCore
+import YappaCore
 
 /// Captures the default input as 16 kHz mono. It only runs while dictating, so the microphone
 /// indicator is off the rest of the time.

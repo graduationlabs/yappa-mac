@@ -3,7 +3,7 @@ import AppKit
 import ApplicationServices
 import ArgumentParser
 import Foundation
-import YapperCore
+import YappaCore
 
 /// The service itself, started by launchd.
 struct Run: ParsableCommand {
@@ -39,7 +39,7 @@ struct Run: ParsableCommand {
         if !AXIsProcessTrusted() {
             dictation.log(
                 "waiting for Accessibility: System Settings, Privacy & Security, Accessibility. "
-                    + "If yapper is already switched on there, remove it with − and run `yapper start` again."
+                    + "If yappa is already switched on there, remove it with − and run `yappa start` again."
             )
         }
         Task {

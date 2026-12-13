@@ -14,7 +14,7 @@ private func needsTests(_ file: String) throws -> Bool {
     return process.terminationStatus == 0
 }
 
-@Test(arguments: ["Sources/yapper/Main.swift", "Tests/yapperTests/A.swift", "Package.swift", "Makefile"])
+@Test(arguments: ["Sources/yappa/Main.swift", "Tests/yappaTests/A.swift", "Package.swift", "Makefile"])
 func codeChangesRunTheTests(file: String) throws {
     #expect(try needsTests(file))
 }

@@ -1,4 +1,4 @@
-# Yapper Mac design
+# Yappa Mac design
 
 A small, local-first dictation tool for macOS: press a shortcut, talk, and the text lands in the field you are in.
 
@@ -11,7 +11,7 @@ Status: agreed. The open points at the end are decided as we build.
 - A menu bar menu may come later. A pill overlay is the only UI in version one.
 - Everything runs on the Mac. No tracking. The network is only needed to download models.
 
-## Setup (`yapper setup`)
+## Setup (`yappa setup`)
 
 Setup is a guided, interactive walk through the settings, one question at a time. Choices are picked from a list, with the current or default one preselected, so Return keeps it.
 
@@ -24,19 +24,19 @@ Setup is a guided, interactive walk through the settings, one question at a time
 7. Pick where the pill opens: top or bottom.
 8. Pick the pill's color. Each name is shown with a swatch of its color.
 9. Enter your typing speed, used to estimate time saved. Press Return to accept the default of 52 words per minute.
-10. Yapper starts and is set to start at login.
+10. Yappa starts and is set to start at login.
 
 Each part can also be changed on its own, with the same questions:
 
 | Command | Changes |
 | --- | --- |
-| `yapper setup shortcut` | Shortcut and recording mode |
-| `yapper setup speech` | Speech model |
-| `yapper setup cleanup` | Cleanup on or off, and its model |
-| `yapper setup review` | Review on or off |
-| `yapper setup position` | Where the pill opens |
-| `yapper setup colors` | The pill's color |
-| `yapper setup typing` | Typing speed |
+| `yappa setup shortcut` | Shortcut and recording mode |
+| `yappa setup speech` | Speech model |
+| `yappa setup cleanup` | Cleanup on or off, and its model |
+| `yappa setup review` | Review on or off |
+| `yappa setup position` | Where the pill opens |
+| `yappa setup colors` | The pill's color |
+| `yappa setup typing` | Typing speed |
 
 A section command changes only its own settings, and the running service picks them up at once.
 
@@ -143,7 +143,7 @@ Cleanup is on or off. When on, it uses one of two models:
 | S1-mini | `s1-mini` (default) | Recommended. 645 MB download. |
 | Apple's on-device model | `apple` | Nothing to download. Needs Apple Intelligence turned on, and is not offered without it. Makes more mistakes and no lists. |
 
-The user picks one. Yapper does not switch between them by itself.
+The user picks one. Yappa does not switch between them by itself.
 
 For both, "um", "uh" and "erm" are first removed by a plain rule.
 
@@ -190,15 +190,15 @@ In the first version. A list of names and terms, stored as a readable file on th
 
 Words are added in three ways:
 
-1. **Select and add:** select the correctly spelled word in any app and press a shortcut. Yapper adds it and matches it to the similar-sounding word in the last dictation.
+1. **Select and add:** select the correctly spelled word in any app and press a shortcut. Yappa adds it and matches it to the similar-sounding word in the last dictation.
 2. **From review edits:** when a correction sounds or looks like the word it replaced, and has been made twice, the pill asks before adding it.
-3. **A command:** `yapper words add`, `list` and `remove`.
+3. **A command:** `yappa words add`, `list` and `remove`.
 
-Known misspellings are replaced by Yapper itself, with cleanup on or off. S1-mini takes no word list, so cleanup is not given one. No name tagging is used: Apple's `NLTagger` missed most names in a small test.
+Known misspellings are replaced by Yappa itself, with cleanup on or off. S1-mini takes no word list, so cleanup is not given one. No name tagging is used: Apple's `NLTagger` missed most names in a small test.
 
 ## About and sign-off
 
-`yapper about` shows the version, license and repository.
+`yappa about` shows the version, license and repository.
 
 Every command that displays information ends with this line, including `about`, `notices`, `--help`, `status`, `doctor`, `stats`, `history` and `words list`:
 
@@ -210,7 +210,7 @@ The year is the current one. The wordmark follows [graduationlabs.co](https://gr
 
 ## Notices
 
-`yapper notices` credits everything by others that Yapper ships or downloads, with its author, license and link. `yapper notices --full` prints the license texts, which several of these licenses require to travel with the program.
+`yappa notices` credits everything by others that Yappa ships or downloads, with its author, license and link. `yappa notices --full` prints the license texts, which several of these licenses require to travel with the program.
 
 | What | By | License |
 | --- | --- | --- |
@@ -232,8 +232,8 @@ Off unless the user turns it on. Text only, never audio. `keep_days` defaults to
 
 - Records are encrypted with a public key, so saving never prompts.
 - Reading needs Touch ID or the Mac login password, which unlocks the private key in the Secure Enclave. This needs testing with app signing.
-- `yapper history` shows entries. `yapper history clear` deletes them.
-- `yapper history export` and `import` move history between Macs. The export file is protected by a one-time password, with plain JSON only on explicit request.
+- `yappa history` shows entries. `yappa history clear` deletes them.
+- `yappa history export` and `import` move history between Macs. The export file is protected by a one-time password, with plain JSON only on explicit request.
 
 One record, after unlocking:
 
@@ -241,7 +241,7 @@ One record, after unlocking:
 {
   "id": "0f8c2a9e-5b1d-4c77-9a43-2f6d1e8b7c10",
   "created_at": "2026-12-12T18:42:07+01:00",
-  "yapper_version": "0.1.0",
+  "yappa_version": "0.1.0",
   "duration_seconds": 8.4,
   "app": { "bundle_id": "com.apple.mail", "name": "Mail" },
   "speech_model": "parakeet",
@@ -269,11 +269,11 @@ Websites and browser tabs are not recorded.
 
 On by default, stored in SQLite on the Mac, with no transcript text. The file is readable only by its owner.
 
-Daily totals per app type: `date`, `app_type`, `yapper_version`, `dictations`, `seconds_spoken`, `words`, `cancelled`, `cleanup_runs`, `cleanup_failures`.
+Daily totals per app type: `date`, `app_type`, `yappa_version`, `dictations`, `seconds_spoken`, `words`, `cancelled`, `cleanup_runs`, `cleanup_failures`.
 
 `app_type` is one of `browser`, `email`, `chat`, `documents`, `notes`, `code`, `terminal`, `other`.
 
-`yapper stats` shows the last 30 days with colored graphs in the terminal, `--all` shows everything, and `clear` deletes them. It compares speaking speed with typing speed and estimates the time saved. The typing speed is asked during setup and defaults to 52 words per minute, the average in an [Aalto University and University of Cambridge study](https://www.aalto.fi/en/news/the-traits-of-fast-typists-discovered-by-analysing-136-million-keystrokes) of 168,000 people.
+`yappa stats` shows the last 30 days with colored graphs in the terminal, `--all` shows everything, and `clear` deletes them. It compares speaking speed with typing speed and estimates the time saved. The typing speed is asked during setup and defaults to 52 words per minute, the average in an [Aalto University and University of Cambridge study](https://www.aalto.fi/en/news/the-traits-of-fast-typists-discovered-by-analysing-136-million-keystrokes) of 168,000 people.
 
 ## Config
 
@@ -311,13 +311,13 @@ stats:
 
 ## Commands
 
-`setup` (and its [section commands](#setup-yapper-setup)), `start`, `stop`, `status`, `doctor` (checks permissions, models and shortcut clashes), `disable` (stops Yapper and does not start it at login), `history`, `stats`, `words`, `about` and `notices`.
+`setup` (and its [section commands](#setup-yappa-setup)), `start`, `stop`, `status`, `doctor` (checks permissions, models and shortcut clashes), `disable` (stops Yappa and does not start it at login), `history`, `stats`, `words`, `about` and `notices`.
 
 ## Later
 
 - Cleanup styles (light or polished), and turning list formatting on or off. These wait for a better model, or for time to fine-tune our own.
 - Menu bar menu.
-- Learning names by watching for fixes made in the text field after inserting. Left out because Yapper would be reading field contents.
+- Learning names by watching for fixes made in the text field after inserting. Left out because Yappa would be reading field contents.
 - Text appearing directly in the field while talking.
 
 ## Release

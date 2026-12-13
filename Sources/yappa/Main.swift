@@ -1,14 +1,14 @@
 import ArgumentParser
 import Foundation
-import YapperCore
+import YappaCore
 
 @main
 enum Main {
     static func main() {
         do {
-            var command = try Yapper.parseAsRoot()
-            // A bare `yapper` asks for help, which parses as the root command.
-            if command is Yapper { throw CleanExit.helpRequest() }
+            var command = try Yappa.parseAsRoot()
+            // A bare `yappa` asks for help, which parses as the root command.
+            if command is Yappa { throw CleanExit.helpRequest() }
             try command.run()
         } catch {
             exit(showing: error)
@@ -16,8 +16,8 @@ enum Main {
     }
 
     private static func exit(showing error: Error) -> Never {
-        let code = Yapper.exitCode(for: error)
-        let message = Yapper.fullMessage(for: error)
+        let code = Yappa.exitCode(for: error)
+        let message = Yappa.fullMessage(for: error)
         if code == .success {
             let terminal = isatty(STDOUT_FILENO) == 1
             print(SignOff.appended(to: message, terminal: terminal))

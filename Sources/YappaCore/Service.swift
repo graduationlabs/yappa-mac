@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the running service writes down for `yapper status`.
+/// What the running service writes down for `yappa status`.
 public struct ServiceReport: Codable, Equatable, Sendable {
     public var pid: Int32
     public var microphone: Bool
@@ -24,9 +24,9 @@ public struct LaunchctlResult: Sendable {
     }
 }
 
-/// The launchd agent that runs Yapper in the background and starts it at login.
+/// The launchd agent that runs Yappa in the background and starts it at login.
 public struct Service {
-    public static let label = "co.graduationlabs.yapper"
+    public static let label = "co.graduationlabs.yappa"
 
     public enum State: Equatable, Sendable {
         case stopped
@@ -50,8 +50,8 @@ public struct Service {
     }
 
     public var agentFile: URL { home.appending(path: "Library/LaunchAgents/\(Self.label).plist") }
-    public var logFile: URL { home.appending(path: "Library/Logs/yapper.log") }
-    public var reportFile: URL { home.appending(path: "Library/Application Support/Yapper/status.json") }
+    public var logFile: URL { home.appending(path: "Library/Logs/yappa.log") }
+    public var reportFile: URL { home.appending(path: "Library/Application Support/Yappa/status.json") }
 
     private var domain: String { "gui/\(userID)" }
     private var target: String { "\(domain)/\(Self.label)" }
@@ -118,20 +118,20 @@ public struct Service {
         try JSONEncoder().encode(report).write(to: reportFile, options: .atomic)
     }
 
-    /// The text of `yapper status`.
+    /// The text of `yappa status`.
     public func describe(_ state: State) -> String {
         let login = FileManager.default.fileExists(atPath: agentFile.path) ? "yes" : "no"
         var lines: [String]
         switch state {
         case .stopped:
-            lines = ["Yapper is stopped. Run `yapper start`."]
+            lines = ["Yappa is stopped. Run `yappa start`."]
         case .notResponding:
-            lines = ["Yapper is loaded but not running. See \(logFile.path)."]
+            lines = ["Yappa is loaded but not running. See \(logFile.path)."]
         case .running(let pid, nil):
-            lines = ["Yapper is running (process \(pid)). Permissions are not reported yet."]
+            lines = ["Yappa is running (process \(pid)). Permissions are not reported yet."]
         case .running(let pid, let report?):
             lines = [
-                "Yapper is running (process \(pid)).",
+                "Yappa is running (process \(pid)).",
                 "Microphone:     \(report.microphone ? "granted" : "missing")",
                 "Accessibility:  \(report.accessibility ? "granted" : "missing")",
             ]

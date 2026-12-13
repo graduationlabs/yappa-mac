@@ -1,9 +1,9 @@
 import ArgumentParser
 import Foundation
 import Testing
-import YapperCore
+import YappaCore
 
-@testable import yapper
+@testable import yappa
 
 private let commands = [
     "setup", "start", "stop", "status", "doctor", "disable",
@@ -12,21 +12,21 @@ private let commands = [
 private let signOff = "graduation labs."
 
 @Test func helpListsEveryCommand() {
-    let help = Yapper.help(for: Yapper.self, terminal: false)
+    let help = Yappa.help(for: Yappa.self, terminal: false)
     for command in commands {
         #expect(help.contains("\n  \(command) "), "\(command) is missing from help")
     }
-    let listed = Yapper.configuration.subcommands.filter { $0.configuration.shouldDisplay }
+    let listed = Yappa.configuration.subcommands.filter { $0.configuration.shouldDisplay }
     #expect(listed.count == commands.count)
 }
 
 @Test func unknownCommandFails() {
-    #expect(throws: (any Error).self) { try Yapper.parseAsRoot(["dance"]) }
+    #expect(throws: (any Error).self) { try Yappa.parseAsRoot(["dance"]) }
 }
 
 @Test func everyHelpPageEndsWithTheSignOff() {
-    for command in [Yapper.self] + Yapper.configuration.subcommands {
-        let help = Yapper.help(for: command, terminal: true)
+    for command in [Yappa.self] + Yappa.configuration.subcommands {
+        let help = Yappa.help(for: command, terminal: true)
         #expect(help.contains(" production, ") && help.hasSuffix("."), "\(command) has no sign-off")
         #expect(help.contains(signOff))
     }

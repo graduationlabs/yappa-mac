@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import YapperCore
+import YappaCore
 
 @Test func emptyFileGivesTheDefaults() throws {
     for yaml in ["", "# only a comment\n", "shortcut:\n"] {

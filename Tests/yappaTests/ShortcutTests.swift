@@ -1,5 +1,5 @@
 import Testing
-import YapperCore
+import YappaCore
 
 private func run(_ mode: Config.Shortcut.Mode, _ events: [(Recording.Event, Double)]) -> [Recording.Action?] {
     var recording = Recording(mode: mode)

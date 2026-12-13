@@ -5,7 +5,7 @@
   "packages": {
     ".": {
       "extra-files": [
-        "Sources/YapperCore/Version.swift"
+        "Sources/YappaCore/Version.swift"
       ],
       "changelog-path": "CHANGELOG.md"
     }

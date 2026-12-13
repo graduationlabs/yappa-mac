@@ -1,6 +1,6 @@
 # Choosing the cleanup model
 
-What was tried in December 2026 ([issue #30](https://github.com/graduationlabs/yapper-mac/issues/30)), and what was chosen. The evaluation code and data are not in the repository.
+What was tried in December 2026 ([issue #30](https://github.com/graduationlabs/yappa-mac/issues/30)), and what was chosen. The evaluation code and data are not in the repository.
 
 ## Decision
 

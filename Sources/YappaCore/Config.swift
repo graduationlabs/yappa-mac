@@ -94,7 +94,7 @@ public struct Config: Codable, Equatable, Sendable {
     public init() {}
 
     public static var defaultFile: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appending(path: ".config/yapper/config.yaml")
+        FileManager.default.homeDirectoryForCurrentUser.appending(path: ".config/yappa/config.yaml")
     }
 
     /// Reads YAML. Settings that are left out keep their defaults; unknown ones are errors, so that a

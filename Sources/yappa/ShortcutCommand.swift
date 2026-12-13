@@ -1,6 +1,6 @@
 import ArgumentParser
 import Foundation
-import YapperCore
+import YappaCore
 
 struct Shortcut: ParsableCommand {
     static let configuration = CommandConfiguration(abstract: "Change the dictation shortcut.")
@@ -55,7 +55,7 @@ struct Shortcut: ParsableCommand {
         guard tap != nil else {
             throw ValidationError(
                 "Your terminal needs the Accessibility permission to read key presses. "
-                    + "Or name the keys: yapper shortcut control+space")
+                    + "Or name the keys: yappa shortcut control+space")
         }
         print("Press the new shortcut (Escape cancels)…")
         while found == nil { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05)) }
