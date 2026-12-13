@@ -6,32 +6,79 @@ import YappaCore
 @Observable @MainActor
 final class PillModel {
     var content = PillContent()
-    /// The height of the notch on the screen the pill is on, or 0.
-    var notch: CGFloat = 0
+    /// The size of the notch on the screen the pill is on, or zero.
+    var notch = CGSize.zero
+    /// How far the pill has opened, from 0 to 1.
+    var progress = 0.0
+    /// The height of the words and the room around them.
+    var height = PillLayout.height(lines: 1)
+
+    static let font = NSFont.systemFont(ofSize: 14)
+
+    var lines: [String] {
+        PillContent.lines(of: content.text, width: PillLayout.textWidth) {
+            ($0 as NSString).size(withAttributes: [.font: Self.font]).width
+        }
+    }
 }
 
-/// The black pill and its words.
 struct PillView: View {
     let model: PillModel
     let position: Config.Pill.Position
 
-    private static let font = NSFont.systemFont(ofSize: 14)
+    var body: some View {
+        PillBody(model: model, position: position, progress: model.progress, height: model.height)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: position == .top ? .top : .bottom)
+            // The top pill lies over the menu bar and the notch on purpose.
+            .ignoresSafeArea()
+    }
+}
+
+/// The black pill and its words, at one moment of opening or growing.
+private struct PillBody: View, Animatable {
+    let model: PillModel
+    let position: Config.Pill.Position
+    var progress: Double
+    var height: CGFloat
+
+    nonisolated var animatableData: AnimatablePair<Double, CGFloat> {
+        get { AnimatablePair(progress, height) }
+        set { (progress, height) = (newValue.first, newValue.second) }
+    }
+
     private static let white = Color(red: 0.96, green: 0.96, blue: 0.97)
     private static let dim = Color(red: 0.71, green: 0.71, blue: 0.73)
 
     var body: some View {
-        let all = PillContent.lines(of: model.content.text, width: PillLayout.textWidth) {
-            ($0 as NSString).size(withAttributes: [.font: Self.font]).width
-        }
+        let notch = position == .top ? model.notch : .zero
+        let frame = PillMotion.frame(position, at: progress, body: height, notch: notch)
+        let size = CGSize(width: frame.width + 2 * PillLayout.flare, height: frame.height)
+        let shape = PillShape(position: position)
+
+        shape.fill(.black)
+            .frame(width: size.width, height: size.height)
+            // The words keep their place and size while the pill moves around them.
+            .overlay(alignment: position == .top ? .top : .bottom) {
+                words
+                    .opacity(frame.wordsOpacity)
+                    .padding(.top, position == .top ? PillLayout.padding.top + notch.height : 0)
+                    .padding(.bottom, position == .bottom ? PillLayout.padding.bottom : 0)
+                    .fixedSize()
+            }
+            .clipShape(shape)
+    }
+
+    private var words: some View {
+        let all = model.lines
         let shown = Array(all.suffix(PillContent.maxLines))
         let capped = all.count > shown.count
 
-        VStack(alignment: .leading, spacing: 0) {
+        return VStack(alignment: .leading, spacing: 0) {
             ForEach(shown.indices, id: \.self) { index in
                 Text(shown[index]).lineLimit(1).frame(height: PillLayout.lineHeight)
             }
         }
-        .font(Font(Self.font))
+        .font(Font(PillModel.font))
         .foregroundStyle(model.content.words.isEmpty ? Self.dim : Self.white)
         .frame(width: PillLayout.textWidth, alignment: .leading)
         // Once the oldest words have moved up, the top line fades to say there was more.
@@ -49,14 +96,8 @@ struct PillView: View {
                 Color.black.padding(.top, PillLayout.lineHeight * 1.25)
             }
         }
-        .padding(.top, PillLayout.padding.top + (position == .top ? model.notch : 0))
-        .padding(.bottom, PillLayout.padding.bottom)
-        .padding(.horizontal, PillLayout.padding.side)
-        .padding(.horizontal, PillLayout.flare)
-        .background { PillShape(position: position).fill(.black) }
-        .frame(maxHeight: .infinity, alignment: position == .top ? .top : .bottom)
-        // The top pill lies over the menu bar and the notch on purpose.
-        .ignoresSafeArea()
+        // New words appear at once; only the pill's size is animated.
+        .transaction { $0.animation = nil }
     }
 }
 
@@ -66,11 +107,12 @@ struct PillShape: Shape {
 
     func path(in rect: CGRect) -> Path {
         let body = rect.insetBy(dx: PillLayout.flare, dy: 0)
-        let radius = PillLayout.radius
+        // A pill that is only a line has no room for its full corners.
+        let radius = min(PillLayout.radius, rect.height / 2)
         if position == .bottom {
             return Path(roundedRect: body, cornerRadius: radius)
         }
-        let flare = PillLayout.flare
+        let flare = min(PillLayout.flare, rect.height - radius)
         var path = Path()
         path.move(to: CGPoint(x: rect.minX, y: rect.minY))
         path.addQuadCurve(

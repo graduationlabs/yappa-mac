@@ -97,6 +97,8 @@ The pill is a small black panel over other apps. It shows what is being said and
 
 It closes the same way in reverse. Opening takes about 0.4 seconds.
 
+With Reduce Motion on in macOS, nothing moves: the pill appears, grows and disappears at once, and the glow holds still.
+
 **Shape.** 520 points wide, with corners of 12 points to match the notch, and 14 point text in lines of 21.
 
 **Words.** "Listening" until the first word. The pill grows as the user speaks, down from the top or up from the bottom, to at most four lines. After that the oldest words move up and fade out.
