@@ -17,6 +17,19 @@ struct SettingsView: View {
             } else if let problem = model.problem {
                 Text("Not saved: \(problem)").foregroundStyle(.orange)
             }
+            Section("Pill") {
+                PillChoices(model: model)
+            }
+            Section {
+                Toggle("Cleanup", isOn: model.binding(\.cleanup.enabled))
+                Toggle("Review Before Inserting", isOn: model.binding(\.review))
+                Toggle("Numbers as Digits", isOn: model.binding(\.numbers))
+            } header: {
+                Text("Dictation")
+            } footer: {
+                Text("Numbers are written as digits in English, German, Spanish and French only.")
+            }
+            shortcuts
             Section("Appearance") {
                 Picker("Appearance", selection: model.binding(\.app.appearance)) {
                     Text("Dark").tag(Config.App.Appearance.dark)
@@ -31,26 +44,6 @@ struct SettingsView: View {
             Section("App") {
                 Toggle("Start at Login", isOn: model.binding(\.app.startAtLogin))
                 Toggle("Start, Finish and Alert Sounds", isOn: model.binding(\.sounds))
-            }
-            shortcuts
-            Section {
-                Toggle("Cleanup", isOn: model.binding(\.cleanup.enabled))
-                Toggle("Review Before Inserting", isOn: model.binding(\.review))
-                Toggle("Numbers as Digits", isOn: model.binding(\.numbers))
-            } header: {
-                Text("Dictation")
-            } footer: {
-                Text("Numbers are written as digits in English, German, Spanish and French only.")
-            }
-            Section("Pill Position") {
-                Picker("Pill Position", selection: model.binding(\.pill.position)) {
-                    Text("Top").tag(Config.Pill.Position.top)
-                    Text("Bottom").tag(Config.Pill.Position.bottom)
-                    Text("Floating").tag(Config.Pill.Position.floating)
-                }
-                .selector()
-                .labelsHidden()
-                .buttonSizing(.flexible)
             }
             Section("Permissions") {
                 permission("Microphone", granted: model.microphone, pane: "Privacy_Microphone")
@@ -68,7 +61,7 @@ struct SettingsView: View {
         // Switches and selectors as in Sage on the Mac; capsule buttons to go with them.
         .toggleStyle(.switch)
         .buttonBorderShape(.capsule)
-        .frame(minWidth: 520, minHeight: 480)
+        .frame(minWidth: 720, minHeight: 480)
         .windowFullScreenBehavior(.enabled)
         .windowResizeBehavior(.enabled)
         .background(DockWhileOpen())

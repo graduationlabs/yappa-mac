@@ -16,7 +16,7 @@ Status: agreed. The open points at the end are decided as we build.
 
 Status: agreed from mockups. The bundle, the menu and the settings page are built. The walkthrough, the names and the commands are not; the menu's About still opens macOS's own panel.
 
-- **Native components only.** SwiftUI's own menu panel, sidebar, switches, pickers and buttons, with the system's Liquid Glass, unrestyled, and no new UI dependency. Only the pill, the walkthrough's glow, the pill previews and the highlight of the menu panel's rows are drawn by Yappa.
+- **Native components only.** SwiftUI's own menu panel, sidebar, switches, pickers and buttons, with the system's Liquid Glass, unrestyled, and no new UI dependency. Only the pill, the walkthrough's glow, the pill previews, its color swatches and the highlight of the menu panel's rows are drawn by Yappa.
 - **Menu bar only:** no Dock icon and no main window. While the settings window is open the icon is in the Dock and the window can go full screen; closing it removes the icon.
 - **Dark by default.** Settings offers Dark, Light or System.
 - The config file stays the source of truth: the app, the command line and editing it by hand all work on it.
@@ -31,7 +31,7 @@ Status: agreed from mockups. The bundle, the menu and the settings page are buil
 4. Pill position and color, with animated previews of each position in its real shape.
 5. A test dictation, and start at login.
 
-**Settings,** one page of sections: appearance, app (start at login, sounds), shortcuts, dictation (cleanup, review, numbers), pill position, permissions, checks and about (version, license, source, notices). The checks show one line when they all pass, and only the failures otherwise. Still to come: the [name dictionary](#name-dictionary), as one row that opens a sheet, and installing and copying the `yappa` commands. Selectors, switches and buttons are the system's: tabs-style pickers, switches and glass buttons.
+**Settings,** one page of sections, the most often changed first: the pill (position, from moving previews, and color, from swatches), dictation (cleanup, review, numbers), shortcuts, appearance, app (start at login, sounds), permissions, checks and about (version, license, source, notices). The checks show one line when they all pass, and only the failures otherwise. Still to come: the [name dictionary](#name-dictionary), as one row that opens a sheet, and installing and copying the `yappa` commands. Selectors, switches and buttons are the system's: tabs-style pickers, switches and glass buttons.
 
 **Command line.** `yappa` keeps `start`, `stop`, `status`, `doctor`, `stats` and the rest. Stats and history are shown there only, for now.
 

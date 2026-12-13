@@ -79,3 +79,10 @@ private func withMenu(_ body: (MenuModel, URL, () -> [Config]) throws -> Void) t
     let year = Calendar(identifier: .gregorian).component(.year, from: .now)
     #expect(Signature.credit() == "A Graduation Labs production, \(year).")
 }
+
+@Test func thePillPreviewOpensListensAndCloses() {
+    #expect(PillPreview.progress(at: 0) == 0)
+    #expect(PillPreview.progress(at: 1) == 1)
+    #expect(PillPreview.progress(at: PillPreview.loop - 0.1) == 0)
+    #expect(PillPreview.progress(at: PillPreview.loop + 1) == 1, "and again")
+}
