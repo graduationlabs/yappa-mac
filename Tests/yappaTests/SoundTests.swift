@@ -1,0 +1,162 @@
+import AppKit
+import Testing
+import YappaCore
+
+@testable import yappa
+
+@Test(arguments: zip(Sound.allCases, [570, 680, 620]))
+func eachSoundIsSoftAndFadesToSilence(sound: Sound, milliseconds: Int) {
+    let samples = sound.samples.map { abs(Int($0)) }
+    #expect(samples.count == Sound.rate * milliseconds / 1000)
+    #expect(samples.max() == Int(0.32 * 32767))
+    // The last 30 ms are all but silent: a sound that ends loud seems cut off.
+    #expect(samples.suffix(Sound.rate * 30 / 1000).max()! < samples.max()! / 100)
+    #expect(samples.first == 0)
+}
+
+@MainActor @Test func macOSCanPlayEverySound() {
+    let speaker = Speaker()
+    for sound in Sound.allCases {
+        let player = speaker.sounds[sound] ?? nil
+        #expect(
+            player.map { abs($0.duration - Double(sound.samples.count) / Double(Sound.rate)) < 0.01 } == true)
+    }
+}
+
+/// A microphone that hands over `seconds` of audio as soon as it starts.
+private final class Fake: Listening {
+    let seconds: Double
+    init(seconds: Double) { self.seconds = seconds }
+    func start(onSamples: @escaping @Sendable ([Float]) -> Void) throws {
+        for _ in 0..<Int(seconds * 10) { onSamples([Float](repeating: 0, count: 1_600)) }
+    }
+    func stop() {}
+}
+
+/// A speech model that always hears the same words.
+private actor Fixed: SpeechEngine {
+    let words: String
+    private(set) var fed = 0
+    init(_ words: String) { self.words = words }
+    func load() {}
+    func start(onPartial: @escaping @Sendable (String) -> Void) {}
+    func feed(_ samples: [Float]) { fed += samples.count }
+    func finish() -> String { words }
+    func cancel() {}
+}
+
+/// A dictation into a text field, with nothing real behind it, and a note of the sounds it asks for.
+@MainActor
+private final class Rig {
+    var played: [Sound] = []
+    private let desk = Desk()
+    private let panel = PillPanel(position: .bottom) { true }
+    private var dictation: Dictation!
+    let engine: Fixed
+
+    init(hears words: String = "see you Friday", sounds: Bool = true, audio seconds: Double = 0) throws {
+        engine = Fixed(words)
+        _ = NSApplication.shared
+        var config = Config()
+        config.sounds = sounds
+        dictation = try Dictation(
+            config: config, pill: panel, inserter: desk.inserter(into: .textField),
+            microphone: Fake(seconds: seconds), engine: engine
+        ) { [unowned self] in played.append($0) }
+    }
+
+    /// Presses and releases the dictation key.
+    func tap() {
+        _ = dictation.handle(KeyInput(.modifiersChanged, code: 61, pressed: true))
+        _ = dictation.handle(KeyInput(.modifiersChanged, code: 61))
+    }
+
+    func escape() {
+        _ = dictation.handle(KeyInput(.down, code: 53))
+    }
+
+    /// Holds the dictation key and types with it.
+    func typeWithKey() {
+        _ = dictation.handle(KeyInput(.modifiersChanged, code: 61, pressed: true))
+        _ = dictation.handle(KeyInput(.down, code: 14))
+    }
+
+    func done() async {
+        await dictation.work?.value
+        panel.close()
+    }
+}
+
+@MainActor @Test func aDictationStartsAndFinishesWithASound() async throws {
+    let rig = try Rig()
+    rig.tap()
+    #expect(rig.played == [.start])
+    rig.tap()
+    await rig.done()
+    #expect(rig.played == [.start, .finish])
+}
+
+@MainActor @Test func cancellingWithEscEndsWithASound() async throws {
+    let rig = try Rig()
+    rig.tap()
+    rig.escape()
+    await rig.done()
+    #expect(rig.played == [.start, .finish])
+}
+
+@MainActor @Test func typingWithTheDictationKeyDoesNotChimeTwice() async throws {
+    let rig = try Rig()
+    rig.typeWithKey()
+    await rig.done()
+    #expect(rig.played == [.start])
+}
+
+@MainActor @Test func nothingToInsertEndsWithASound() async throws {
+    let rig = try Rig(hears: "")
+    rig.tap()
+    rig.tap()
+    await rig.done()
+    #expect(rig.played == [.start, .finish])
+}
+
+@MainActor @Test func theStartSoundIsNotRecorded() async throws {
+    let rig = try Rig(audio: 2)
+    rig.tap()
+    rig.tap()
+    await rig.done()
+    #expect(await rig.engine.fed == 32_000 - Int(StartSoundWindow.seconds * 16_000))
+
+    let quiet = try Rig(sounds: false, audio: 2)
+    quiet.tap()
+    quiet.tap()
+    await quiet.done()
+    #expect(await quiet.engine.fed == 32_000)
+}
+
+@MainActor @Test func aDictationThatANewerOneOvertookEndsWithoutASound() async throws {
+    let rig = try Rig()
+    rig.tap()
+    rig.tap()
+    // The next one starts before the first has been put in.
+    rig.tap()
+    rig.tap()
+    await rig.done()
+    #expect(rig.played == [.start, .start, .finish])
+}
+
+@MainActor @Test func soundsCanBeTurnedOff() async throws {
+    let rig = try Rig(sounds: false)
+    rig.tap()
+    rig.tap()
+    await rig.done()
+    #expect(rig.played.isEmpty)
+    #expect(try Config(yaml: "sounds: false").sounds == false)
+}
+
+@Test func recordingStartsAfterTheStartSound() {
+    var window = StartSoundWindow(sounds: true)
+    let piece = [Float](repeating: 0.5, count: 5_000)
+    #expect((0..<4).map { _ in window.after(piece).count } == [0, 0, 3_000, 5_000])
+    var quiet = StartSoundWindow(sounds: false)
+    #expect(quiet.after(piece) == piece, "with sounds off there is nothing to wait for")
+}

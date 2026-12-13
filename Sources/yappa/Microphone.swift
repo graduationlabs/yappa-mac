@@ -1,9 +1,15 @@
 import AVFoundation
 import YappaCore
 
+/// Where a dictation's audio comes from, as 16 kHz mono.
+protocol Listening: AnyObject {
+    func start(onSamples: @escaping @Sendable ([Float]) -> Void) throws
+    func stop()
+}
+
 /// Captures the default input as 16 kHz mono. It only runs while dictating, so the microphone
 /// indicator is off the rest of the time.
-final class Microphone {
+final class Microphone: Listening {
     private var engine: AVAudioEngine?
 
     /// A new engine each time picks up a changed input device.

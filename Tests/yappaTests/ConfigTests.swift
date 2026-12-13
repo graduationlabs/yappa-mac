@@ -17,6 +17,7 @@ import YappaCore
     #expect(config.cleanup.model == .apple)
     #expect(config.cleanup.style == .polished)
     #expect(!config.review)
+    #expect(config.sounds)
     #expect(config.pill.position == .top)
     #expect(config.pill.color == .glBlue)
     #expect(!config.history.enabled)

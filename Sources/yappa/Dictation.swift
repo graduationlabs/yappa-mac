@@ -19,7 +19,9 @@ final class Dictation {
     private var router: KeyRouter
     private let timeout: TimeInterval
     private let engine: any SpeechEngine
-    private let microphone = Microphone()
+    private let microphone: any Listening
+    private let sounds: Bool
+    private let player: @MainActor (Sound) -> Void
     private let pill: PillPanel
     private var detector: SpeechDetector?
     private var session: Session?
@@ -30,12 +32,20 @@ final class Dictation {
     /// The newest words, to be pasted again if they did not arrive. In memory only: never saved or logged.
     var lastText: String?
 
-    init(config: Config, pill: PillPanel, inserter: Inserter = Inserter()) throws {
+    /// `play` has no default, so that nothing makes a noise unless it is meant to.
+    init(
+        config: Config, pill: PillPanel, inserter: Inserter = Inserter(),
+        microphone: any Listening = Microphone(), engine: (any SpeechEngine)? = nil,
+        play: @escaping @MainActor (Sound) -> Void
+    ) throws {
         self.pill = pill
         self.inserter = inserter
+        self.microphone = microphone
+        sounds = config.sounds
+        player = play
         router = try KeyRouter(config: config)
         timeout = TimeInterval(config.shortcut.silenceTimeout)
-        engine = makeSpeechEngine(config.speech.model)
+        self.engine = engine ?? makeSpeechEngine(config.speech.model)
     }
 
     func loadModels() async {
@@ -58,7 +68,11 @@ final class Dictation {
     /// Returns whether to hide the key from the focused app.
     func handle(_ input: KeyInput) -> Bool {
         let result = router.handle(input, at: now)
-        if let action = result.action { perform(action) }
+        if let action = result.action {
+            perform(action)
+            // Only Esc is answered. A press that turns out to be typing is cancelled too, and must not chime.
+            if action == .cancel && input.code == 53 { play(.finish) }
+        }
         if result.pasteLast { pasteLast() }
         return result.swallow
     }
@@ -82,6 +96,7 @@ final class Dictation {
         if inserter.target() == .password {
             router.reset()
             pill.say(.password)
+            play(.refused)
             log("password field, not recording")
             return
         }
@@ -101,8 +116,10 @@ final class Dictation {
         self.session = session
         latest = session
         pill.open()
+        play(.start)
         log("microphone on")
         var timer = SilenceTimer(timeout: timeout, start: now)
+        var window = StartSoundWindow(sounds: sounds)
         let previous = work
         work = Task {
             // The one before may still be transcribing; this one's audio waits in the stream.
@@ -117,8 +134,9 @@ final class Dictation {
                         self.pill.hear(text)
                     }
                 }
-                for await samples in stream {
-                    await engine.feed(samples)
+                for await captured in stream {
+                    let samples = window.after(captured)
+                    if !samples.isEmpty { await engine.feed(samples) }
                     guard let detector, self.session === session else { continue }
                     if try await detector.hears(samples) {
                         session.heardSpeech = true
@@ -135,7 +153,7 @@ final class Dictation {
                 } else if detector != nil && !session.heardSpeech {
                     await engine.cancel()
                     log("no speech heard")
-                    close(after: session)
+                    endEmpty(session)
                 } else {
                     await deliver(try await engine.finish(), of: session)
                 }
@@ -157,7 +175,7 @@ final class Dictation {
     private func deliver(_ text: String, of session: Session) async {
         guard !text.isEmpty else {
             log("no text")
-            close(after: session)
+            endEmpty(session)
             return
         }
         lastText = text
@@ -167,6 +185,7 @@ final class Dictation {
     private func pasteLast() {
         if inserter.target() == .password {
             pill.say(.password)
+            play(.refused)
             log("password field, not pasting")
             return
         }
@@ -180,13 +199,26 @@ final class Dictation {
         }
     }
 
-    /// Puts the words in and says in the pill how that went, unless a newer dictation is using it.
+    /// Puts the words in and says how that went, unless a newer dictation has taken the pill.
     private func insert(_ text: String, for session: Session?) async {
         let words = text.split(whereSeparator: \.isWhitespace).count
         await inserter.insert(text) { inserted in
             log(inserted ? "inserted \(words) words" : "left \(words) words on the clipboard")
-            if latest === session { pill.say(inserted ? .inserted : .copied) }
+            guard latest === session else { return }
+            pill.say(inserted ? .inserted : .copied)
+            play(.finish)
         }
+    }
+
+    private func play(_ sound: Sound) {
+        if sounds { player(sound) }
+    }
+
+    /// Ends a dictation that has nothing to put in, with the sound that says it is over.
+    private func endEmpty(_ session: Session) {
+        guard latest === session else { return }
+        pill.close()
+        play(.finish)
     }
 
     /// Closes the pill, unless a newer dictation is using it.
