@@ -35,9 +35,6 @@ private func describe(_ abstract: String) -> CommandConfiguration {
 }
 
 struct Setup: PlannedCommand { static let configuration = describe("Set up Yappa.") }
-struct Doctor: PlannedCommand {
-    static let configuration = describe("Check permissions, models and shortcuts.")
-}
 struct Words: PlannedCommand { static let configuration = describe("Manage the name dictionary.") }
 struct History: PlannedCommand { static let configuration = describe("Show past transcripts.") }
 struct Stats: PlannedCommand { static let configuration = describe("Show usage statistics.") }

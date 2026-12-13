@@ -2,7 +2,11 @@
 
 Local-first speech-to-text for macOS.
 
-**Status:** early development. The commands exist but do nothing yet. See the [design](docs/design.md).
+**Status:** early development. Some commands are not built yet. See the [design](docs/design.md).
+
+## Doctor
+
+`yappa doctor` checks the config, the running service, its microphone and Accessibility permissions, the downloaded models and clashes with macOS shortcuts, and prints a fix for each problem. It changes nothing, and exits with an error when there is a problem.
 
 ## Numbers
 
