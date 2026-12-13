@@ -2,63 +2,72 @@ import AppKit
 import SwiftUI
 import YappaCore
 
-/// The name dictionary: what is in it, and how to add to it.
-struct NamesSheet: View {
+/// The name dictionary, listed on the page and added to with the system's own dialog, as Sage does tags.
+struct NamesSection: View {
     var file = NameDictionary.defaultFile
-    @Environment(\.dismiss) private var dismiss
     @State private var names = NameDictionary()
+    @State private var editing = false
+    /// The entry being changed, or nil while a new one is added.
+    @State private var original: NameDictionary.Entry?
     @State private var spelled = ""
     @State private var heard = ""
     @State private var problem: String?
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 0) {
-            Form {
-                if let problem { Text(problem).foregroundStyle(.orange) }
-                Section("Add a Name") {
-                    TextField("Your spelling", text: $spelled)
-                    TextField("Heard as (optional)", text: $heard)
-                    Button("Add") { add() }.disabled(spelled.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-                Section("Names") {
-                    if names.entries.isEmpty { Text("No names yet.").foregroundStyle(.secondary) }
-                    ForEach(names.entries, id: \.self) { entry in
-                        LabeledContent {
-                            Button("Remove") { change { $0.remove(entry.spelled) } }
-                        } label: {
-                            Text(entry.spelled)
-                            if let heard = entry.heard { Text("Heard as \(heard)") }
-                        }
-                    }
+        Section {
+            if let problem { Text(problem).foregroundStyle(.orange) }
+            ForEach(names.entries, id: \.self) { entry in
+                LabeledContent {
+                    Button("Edit", systemImage: "pencil") { edit(entry) }
+                        .labelStyle(.iconOnly)
+                    Button("Remove", systemImage: "trash") { change { $0.remove(entry) } }
+                        .labelStyle(.iconOnly)
+                } label: {
+                    Text(entry.spelled)
+                    if let heard = entry.heard { Text("Heard as \(heard)") }
                 }
             }
-            .formStyle(.grouped)
-            .onSubmit(add)
-            Button("Done") { dismiss() }.keyboardShortcut(.cancelAction).padding([.trailing, .bottom], 20)
+            Button("Add Name…") { edit(nil) }
+        } header: {
+            Text("Names")
+        } footer: {
+            Text("Names and terms Yappa should spell your way.")
         }
-        .buttonStyle(.glass)
-        .frame(width: 480, height: 440)
-        .onAppear {
-            do { names = try NameDictionary.load(from: file) } catch { problem = "\(error)" }
+        .onAppear { change { _ in } }
+        .alert(original == nil ? "New Name" : "Edit Name", isPresented: $editing) {
+            TextField("Your spelling", text: $spelled)
+            TextField("Heard as (optional)", text: $heard)
+            Button(original == nil ? "Add" : "Save") { save() }
+            Button("Cancel", role: .cancel) {}
         }
     }
 
-    private func add() {
-        change { $0.add(spelled, heard: heard) }
-        spelled = ""
-        heard = ""
+    private func edit(_ entry: NameDictionary.Entry?) {
+        original = entry
+        spelled = entry?.spelled ?? ""
+        heard = entry?.heard ?? ""
+        editing = true
+    }
+
+    private func save() {
+        guard !spelled.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        change {
+            if let original { $0.remove(original) }
+            $0.add(spelled, heard: heard)
+        }
     }
 
     /// Changes the file, on top of whatever was added to it in the meantime.
     private func change(_ edit: (inout NameDictionary) -> Void) {
         do {
             var next = try NameDictionary.load(from: file)
+            let before = next
             edit(&next)
-            try next.save(to: file)
+            if next != before { try next.save(to: file) }
             names = next
             problem = nil
         } catch {
-            problem = "Not saved: \(error)"
+            problem = "The names could not be read or saved: \(error)"
         }
     }
 }

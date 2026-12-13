@@ -56,6 +56,11 @@ public struct NameDictionary: Equatable, Sendable {
         return entries.count < count
     }
 
+    /// Removes exactly this entry, and no other with the same spelling.
+    public mutating func remove(_ entry: Entry) {
+        entries.removeAll { $0 == entry }
+    }
+
     private static func key(_ entry: Entry) -> String {
         (entry.heard ?? entry.spelled).lowercased()
     }

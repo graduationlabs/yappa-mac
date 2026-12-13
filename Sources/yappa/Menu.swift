@@ -163,7 +163,11 @@ private struct SettingsCommand: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button("Settings…") { openWindow(id: MenuApp.settings) }.keyboardShortcut(",")
+        Button("Settings…") {
+            openWindow(id: MenuApp.settings)
+            SettingsWindow.bringForward()
+        }
+        .keyboardShortcut(",")
     }
 }
 
@@ -240,6 +244,7 @@ struct MenuContent: View {
                 // Without this the window opens behind the app in front.
                 NSApp.activate()
                 openWindow(id: MenuApp.settings)
+                SettingsWindow.bringForward()
             } label: {
                 Label("Open Settings…", systemImage: "gearshape").frame(maxWidth: .infinity)
             }

@@ -25,6 +25,9 @@ private func inFolder(_ body: (URL) throws -> Void) throws {
         #expect(read.entries == [.init("Parakeet")])
         let again = read.remove("yappa")
         #expect(!again)
+        read.add("Parakeet", heard: "para keet")
+        read.remove(NameDictionary.Entry("Parakeet"))
+        #expect(read.entries == [.init("Parakeet", heard: "para keet")])
     }
 }
 

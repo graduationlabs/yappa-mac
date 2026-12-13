@@ -8,7 +8,6 @@ struct SettingsView: View {
     @State private var failures: [Diagnosis.Check] = []
     @State private var checking = true
     @State private var noticesShown = false
-    @State private var namesShown = false
 
     var body: some View {
         Form {
@@ -47,14 +46,7 @@ struct SettingsView: View {
                     "Press a key shown here while dictating to switch it for that dictation. Format Numbers "
                         + "writes “twenty five” as “25”, in English, German, Spanish and French only.")
             }
-            Section("Names") {
-                LabeledContent {
-                    Button("Edit…") { namesShown = true }
-                } label: {
-                    Text("Name Dictionary")
-                    Text("Names and terms Yappa should spell your way.")
-                }
-            }
+            NamesSection()
             shortcuts
             Section("App") {
                 Toggle("Start at Login", isOn: model.binding(\.app.startAtLogin))
@@ -84,7 +76,6 @@ struct SettingsView: View {
         .onDisappear { model.stopRecording() }
         .task { await check() }
         .sheet(isPresented: $noticesShown) { notices }
-        .sheet(isPresented: $namesShown) { NamesSheet() }
     }
 
     private var shortcuts: some View {
@@ -159,6 +150,7 @@ struct SettingsView: View {
             }
             Button("Done") { noticesShown = false }
                 .buttonStyle(.glass)
+                .buttonBorderShape(.capsule)
                 .keyboardShortcut(.defaultAction)
         }
         .padding(20)
@@ -256,6 +248,23 @@ struct Signature: View {
     }
 }
 
+/// Puts the settings window in front of other apps' windows. An app that has only just stopped being a
+/// menu bar item is not always brought forward when asked.
+@MainActor
+enum SettingsWindow {
+    static weak var current: NSWindow?
+
+    static func bringForward() {
+        NSApp.setActivationPolicy(.regular)
+        Task {
+            try? await Task.sleep(for: .milliseconds(150))
+            NSApp.activate()
+            current?.makeKeyAndOrderFront(nil)
+            current?.orderFrontRegardless()
+        }
+    }
+}
+
 /// While the settings window is open Yappa is an ordinary app, with its icon in the Dock and a menu bar, which
 /// is also what lets the window go full screen. Closing it leaves only the menu bar item again.
 private struct DockWhileOpen: NSViewRepresentable {
@@ -264,6 +273,7 @@ private struct DockWhileOpen: NSViewRepresentable {
             super.viewDidMoveToWindow()
             NotificationCenter.default.removeObserver(self)
             guard let window else { return }
+            SettingsWindow.current = window
             // A closed window that is opened again keeps its views, so both are watched.
             NotificationCenter.default.addObserver(
                 self, selector: #selector(opened), name: NSWindow.didBecomeKeyNotification, object: window)
