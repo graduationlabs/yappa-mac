@@ -38,11 +38,10 @@ private func flow(_ answers: [String]) -> SetupFlow {
     #expect(throws: SetupFlow.Ended.self) { try flow([]).run([.review], on: Config()) }
 }
 
-@MainActor @Test func theWalkthroughOpensAtFirstRunOnly() {
-    let name = "yappa-tests-\(UUID().uuidString)"
-    let defaults = UserDefaults(suiteName: name)!
-    defer { defaults.removePersistentDomain(forName: name) }
+@MainActor @Test func theWalkthroughOpensAtFirstRunOnly() throws {
+    // Registered values stay in memory, so the test leaves no settings file behind.
+    let defaults = try #require(UserDefaults(suiteName: "yappa-tests"))
     #expect(WalkthroughView.isNeeded(defaults))
-    defaults.set(true, forKey: "walkthrough.shown")
+    defaults.register(defaults: ["walkthrough.shown": true])
     #expect(!WalkthroughView.isNeeded(defaults))
 }
