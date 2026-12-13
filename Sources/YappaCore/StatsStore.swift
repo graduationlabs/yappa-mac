@@ -54,12 +54,20 @@ public struct StatsEntry: Equatable, Sendable {
     public var words = 0
     public var seconds = 0.0
     public var cancelled = false
+    /// Whether the cleanup model was asked, and whether that gave nothing to use.
+    public var cleanupRan = false
+    public var cleanupFailed = false
 
-    public init(app: AppType, words: Int = 0, seconds: Double = 0, cancelled: Bool = false) {
+    public init(
+        app: AppType, words: Int = 0, seconds: Double = 0, cancelled: Bool = false, cleanupRan: Bool = false,
+        cleanupFailed: Bool = false
+    ) {
         self.app = app
         self.words = words
         self.seconds = seconds
         self.cancelled = cancelled
+        self.cleanupRan = cleanupRan
+        self.cleanupFailed = cleanupFailed
     }
 }
 
@@ -120,12 +128,14 @@ public struct StatsStore: Sendable {
         try create()
         try withDatabase { database in
             let sql = """
-                INSERT INTO daily VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, 0)
+                INSERT INTO daily VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
                 ON CONFLICT (date, app_type, yappa_version) DO UPDATE SET
                     dictations = dictations + excluded.dictations,
                     seconds_spoken = seconds_spoken + excluded.seconds_spoken,
                     words = words + excluded.words,
-                    cancelled = cancelled + excluded.cancelled
+                    cancelled = cancelled + excluded.cancelled,
+                    cleanup_runs = cleanup_runs + excluded.cleanup_runs,
+                    cleanup_failures = cleanup_failures + excluded.cleanup_failures
                 """
             let statement = try prepare(sql, in: database)
             defer { sqlite3_finalize(statement) }
@@ -138,6 +148,8 @@ public struct StatsStore: Sendable {
             sqlite3_bind_double(statement, 5, entry.cancelled ? 0 : entry.seconds)
             sqlite3_bind_int64(statement, 6, entry.cancelled ? 0 : Int64(entry.words))
             sqlite3_bind_int64(statement, 7, entry.cancelled ? 1 : 0)
+            sqlite3_bind_int64(statement, 8, entry.cleanupRan ? 1 : 0)
+            sqlite3_bind_int64(statement, 9, entry.cleanupFailed ? 1 : 0)
             guard sqlite3_step(statement) == SQLITE_DONE else { throw failure(database) }
         }
     }

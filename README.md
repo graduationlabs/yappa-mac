@@ -12,6 +12,10 @@ Local-first speech-to-text for macOS.
 
 Spoken numbers are written as digits: "twenty five" becomes "25". **This works in English, German, Spanish and French only.** In every other language the words are left as said. It is on by default; `numbers: false` in `~/.config/yappa/config.yaml` turns it off.
 
+## Cleanup
+
+Cleanup removes fillers and fixes punctuation with Apple's on-device model, so it needs Apple Intelligence turned on. It is off by default: set `cleanup.enabled: true` in `~/.config/yappa/config.yaml`, or press C while dictating to turn it on for that dictation. S1-mini, the planned default, is not built yet.
+
 ## Development
 
 Needs Xcode 26 or later and `pre-commit`. Run once per clone to install the hooks:

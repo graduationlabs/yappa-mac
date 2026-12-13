@@ -4,6 +4,8 @@ A small, local-first dictation tool for macOS: press a shortcut, talk, and the t
 
 Status: agreed. The open points at the end are decided as we build.
 
+**Cleanup so far:** only Apple's model is built. S1-mini is not built yet, so cleanup is off by default and `apple` is the only `cleanup.model`. It becomes on by default, with `s1-mini`, when S1-mini is in.
+
 ## Shape
 
 - A command line tool written in Swift, running in the background and started at login.
@@ -123,6 +125,8 @@ With Reduce Motion on in macOS, nothing moves: the pill appears, grows and disap
 
 **Words.** "Listening" until the first word. The pill grows as the user speaks, down from the top or up from the bottom, to at most four lines. After that the oldest words move up and fade out.
 
+Built so far: the note for C and the "raw" tag, not the shortcut hints.
+
 **Shortcuts.** "C clean", "R review" and "Esc cancel" sit on the line for the first 2 seconds, then fold away so the words get the full width. Pressing C or R shows "Cleanup off" or "Review on" (and the reverse) there for about 1.6 seconds. After that a small "raw" or "review" tag stays for as long as it applies.
 
 **Glow.** A soft gradient drifts along the bottom edge of the pill and breathes in a slow pulse, every 1.8 seconds. It lifts while the user speaks, settles at pauses, quickens during cleanup and is gone when done. There is no waveform.
@@ -171,7 +175,9 @@ Cleanup is on or off. When on, it uses one of two models:
 
 The user picks one. Yappa does not switch between them by itself.
 
-For both, "um", "uh" and "erm" are first removed by a plain rule.
+For both, "um", "uh" and "erm" are first removed by a plain rule, except in text that looks German or Portuguese, where "um" is a word.
+
+**When it runs.** After numbers are written as digits. The time limit is 5 seconds. Cleanup is skipped, with a line in the log, when Apple Intelligence is not available, or when the transcript's language is at least 80% surely one the model does not support.
 
 **S1-mini** by Superwhisper, in the [8-bit MLX build](https://huggingface.co/mlx-community/S1-mini-MLX-8bit) by mlx-community, pinned to revision `f0d7fe6b2f57e53f454f7da2110412f9820c490e`. It is always asked the same way: `[Styling: semi-formal] [Structure: lists] [Context: general]`. It may turn an enumeration of three or more items into a list. A dictation longer than about 1,000 tokens is split at sentence ends and cleaned in pieces. Its license requires that it keeps the name "S1-mini" by "Superwhisper" wherever it is used.
 
@@ -333,8 +339,8 @@ speech:
   model: parakeet       # parakeet | apple
 
 cleanup:
-  enabled: true
-  model: s1-mini        # s1-mini | apple
+  enabled: false        # true once S1-mini is built
+  model: apple          # s1-mini is not built yet
 
 review: false
 

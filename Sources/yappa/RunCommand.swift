@@ -37,7 +37,9 @@ struct Run: ParsableCommand {
                 FileHandle.standardError.write(Data("\(error)\n".utf8))
             }
         }
-        let dictation = try Dictation(config: config, pill: pill, record: record, play: { speaker.play($0) })
+        let dictation = try Dictation(
+            config: config, pill: pill, cleanupModel: AppleCleanup(), record: record,
+            play: { speaker.play($0) })
         Task { await pill.rehearse() }
         // The literal value of kAXTrustedCheckOptionPrompt, which Swift 6 cannot read safely.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)

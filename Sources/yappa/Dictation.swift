@@ -16,8 +16,13 @@ final class Dictation {
         let started: TimeInterval
         var lastSpeech: TimeInterval
         var seconds = 0.0
+        /// Whether to clean the words up. The cleanup key changes it, for this dictation only.
+        var cleanup: Bool
 
-        init(_ audio: AsyncStream<[Float]>.Continuation, app: AppType, started: TimeInterval) {
+        init(
+            _ audio: AsyncStream<[Float]>.Continuation, app: AppType, started: TimeInterval, cleanup: Bool
+        ) {
+            self.cleanup = cleanup
             self.audio = audio
             self.app = app
             self.started = started
@@ -31,6 +36,8 @@ final class Dictation {
     private let microphone: any Listening
     private let sounds: Bool
     private let numbers: Bool
+    private let cleans: Bool
+    private let cleanup: Cleanup?
     private let player: @MainActor (Sound) -> Void
     private let record: @MainActor (StatsEntry) -> Void
     private let frontApp: @MainActor () -> String?
@@ -45,10 +52,11 @@ final class Dictation {
     var lastText: String?
 
     /// `play` has no default, so that nothing makes a noise unless it is meant to. Nothing is recorded
-    /// unless `record` says where.
+    /// unless `record` says where, and nothing is cleaned up unless `cleanupModel` says with what.
     init(
         config: Config, pill: PillPanel, inserter: Inserter = Inserter(),
         microphone: any Listening = Microphone(), engine: (any SpeechEngine)? = nil,
+        cleanupModel: (any CleanupModel)? = nil, cleanupLimit: Duration = Cleanup.limit,
         record: @escaping @MainActor (StatsEntry) -> Void = { _ in },
         frontApp: @escaping @MainActor () -> String? = {
             NSWorkspace.shared.frontmostApplication?.bundleIdentifier
@@ -60,6 +68,8 @@ final class Dictation {
         self.microphone = microphone
         sounds = config.sounds
         numbers = config.numbers
+        cleans = config.cleanup.enabled
+        cleanup = cleanupModel.map { Cleanup(model: $0, limit: cleanupLimit) }
         player = play
         self.record = record
         self.frontApp = frontApp
@@ -112,7 +122,11 @@ final class Dictation {
             session?.cancelled = true
             stop()
             pill.close()
-        case .toggleCleanup, .toggleStyle: break
+        case .toggleCleanup:
+            guard let session else { break }
+            session.cleanup.toggle()
+            pill.cleanup(session.cleanup)
+        case .toggleStyle: break
         }
     }
 
@@ -136,7 +150,8 @@ final class Dictation {
             log("microphone failed to start: \(error)")
             return
         }
-        let session = Session(continuation, app: AppType(bundleID: frontApp()), started: now)
+        let session = Session(
+            continuation, app: AppType(bundleID: frontApp()), started: now, cleanup: cleans)
         self.session = session
         latest = session
         pill.open()
@@ -206,11 +221,33 @@ final class Dictation {
             endEmpty(session)
             return
         }
-        let written = numbers ? await Self.withDigits(text) : text
+        var written = numbers ? await Self.withDigits(text) : text
+        var entry = StatsEntry(app: session.app, seconds: session.seconds)
+        if session.cleanup {
+            switch await cleanUp(written, of: session) {
+            case .cleaned(let cleaned):
+                written = cleaned
+                entry.cleanupRan = true
+            case .failed(let reason):
+                log("cleanup failed: \(reason)")
+                entry.cleanupRan = true
+                entry.cleanupFailed = true
+            case .skipped(let reason):
+                log("cleanup skipped: \(reason)")
+            }
+        }
         lastText = written
-        let words = written.split(whereSeparator: \.isWhitespace).count
-        record(StatsEntry(app: session.app, words: words, seconds: session.seconds))
-        await insert(written, for: session)
+        entry.words = written.split(whereSeparator: \.isWhitespace).count
+        record(entry)
+        await insert(written, for: session, cleanupFailed: entry.cleanupFailed)
+    }
+
+    private func cleanUp(_ text: String, of session: Session) async -> Cleanup.Outcome {
+        guard let cleanup else { return .skipped("there is no cleanup model") }
+        if latest === session { pill.clean(text) }
+        let outcome = await cleanup.run(text)
+        if latest === session { pill.cleaned() }
+        return outcome
     }
 
     /// Away from the main thread: loading a language's rules takes a moment.
@@ -236,12 +273,13 @@ final class Dictation {
     }
 
     /// Puts the words in and says how that went, unless a newer dictation has taken the pill.
-    private func insert(_ text: String, for session: Session?) async {
+    private func insert(_ text: String, for session: Session?, cleanupFailed: Bool = false) async {
         let words = text.split(whereSeparator: \.isWhitespace).count
         await inserter.insert(text) { inserted in
             log(inserted ? "inserted \(words) words" : "left \(words) words on the clipboard")
             guard latest === session else { return }
-            pill.say(inserted ? .inserted : .copied)
+            // Where the words are matters more than how they read.
+            pill.say(!inserted ? .copied : cleanupFailed ? .cleanupFailed : .inserted)
             play(.finish)
         }
     }

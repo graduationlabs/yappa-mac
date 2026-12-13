@@ -9,11 +9,13 @@ struct GlowView: View {
     let level: Double
     /// Whether to hold it motionless.
     let still: Bool
+    /// Whether to drift and pulse faster, as during cleanup.
+    var quick = false
 
     var body: some View {
         // The drift is slow, so 30 frames a second is plenty.
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { timeline in
-            let time = still ? 0 : timeline.date.timeIntervalSinceReferenceDate
+            let time = still ? 0 : timeline.date.timeIntervalSinceReferenceDate * (quick ? 2 : 1)
             let now = Glow.shape(level: level, pulse: still ? 0.5 : Glow.pulse(at: time))
             Canvas { context, size in
                 draw(&context, size, at: time)

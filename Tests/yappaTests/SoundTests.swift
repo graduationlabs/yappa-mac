@@ -51,7 +51,7 @@ final class Rig {
     var played: [Sound] = []
     var recorded: [StatsEntry] = []
     private let desk = Desk()
-    private let panel = PillPanel(position: .bottom) { true }
+    let panel = PillPanel(position: .bottom) { true }
     private var dictation: Dictation!
     let engine: Fixed
 
@@ -59,16 +59,18 @@ final class Rig {
 
     init(
         hears words: String = "see you Friday", sounds: Bool = true, numbers: Bool = true,
-        audio seconds: Double = 0
+        audio seconds: Double = 0, cleanup: Bool = false, model: (any CleanupModel)? = nil,
+        limit: Duration = .seconds(5)
     ) throws {
         engine = Fixed(words)
         _ = NSApplication.shared
         var config = Config()
         config.sounds = sounds
         config.numbers = numbers
+        config.cleanup.enabled = cleanup
         dictation = try Dictation(
             config: config, pill: panel, inserter: desk.inserter(into: .textField),
-            microphone: Fake(seconds: seconds), engine: engine,
+            microphone: Fake(seconds: seconds), engine: engine, cleanupModel: model, cleanupLimit: limit,
             record: { [unowned self] in recorded.append($0) }, frontApp: { "com.apple.mail" },
             play: { [unowned self] in played.append($0) })
     }
@@ -82,6 +84,10 @@ final class Rig {
     func tap() {
         _ = dictation.handle(KeyInput(.modifiersChanged, code: 61, pressed: true))
         _ = dictation.handle(KeyInput(.modifiersChanged, code: 61))
+    }
+
+    func cleanupKey() {
+        _ = dictation.handle(KeyInput(.down, code: 8))
     }
 
     func escape() {
