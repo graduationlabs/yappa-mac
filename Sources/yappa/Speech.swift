@@ -131,6 +131,12 @@ actor AppleSpeech: SpeechEngine {
         return SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
     }
 
+    /// Whether the model is on the Mac. Downloads nothing.
+    func isInstalled() async -> Bool {
+        guard let transcriber = try? await makeTranscriber() else { return false }
+        return await AssetInventory.status(forModules: [transcriber]) == .installed
+    }
+
     func load() async throws {
         let transcriber = try await makeTranscriber()
         if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
