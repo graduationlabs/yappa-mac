@@ -5,6 +5,7 @@ import YappaCore
 /// The settings window: one page of sections, all standard controls. The names are still to come.
 struct SettingsView: View {
     let model: MenuModel
+    @Environment(\.openWindow) private var openWindow
     @State private var failures: [Diagnosis.Check] = []
     @State private var checking = true
     @State private var noticesShown = false
@@ -151,6 +152,12 @@ struct SettingsView: View {
                     Link("GitHub", destination: url)
                 }
             }
+            LabeledContent("Walkthrough") {
+                Button("Show Again") {
+                    openWindow(id: WalkthroughView.window)
+                    SettingsWindow.bringForward()
+                }
+            }
             LabeledContent("Models and Libraries") {
                 Button("Notices…") { noticesShown = true }
             }
@@ -282,7 +289,7 @@ enum SettingsWindow {
 
 /// While the settings window is open Yappa is an ordinary app, with its icon in the Dock and a menu bar, which
 /// is also what lets the window go full screen. Closing it leaves only the menu bar item again.
-private struct DockWhileOpen: NSViewRepresentable {
+struct DockWhileOpen: NSViewRepresentable {
     final class View: NSView {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
@@ -324,7 +331,7 @@ private struct DockWhileOpen: NSViewRepresentable {
 extension View {
     /// The system's selector: macOS 27's tabs style, or the segmented control before it. Large, so a capsule.
     @ViewBuilder
-    fileprivate func selector() -> some View {
+    func selector() -> some View {
         // The style is not in the SDK before Xcode 27.
         #if compiler(>=6.4)
             if #available(macOS 27.0, *) {

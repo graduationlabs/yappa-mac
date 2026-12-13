@@ -1,0 +1,298 @@
+import AppKit
+import SwiftUI
+import YappaCore
+
+/// The first run, in five steps. It changes the same settings as the settings window.
+struct WalkthroughView: View {
+    static let window = "walkthrough"
+    static let steps = 5
+    private static let shown = "walkthrough.shown"
+
+    /// Whether this is the first run.
+    static func isNeeded(_ defaults: UserDefaults = .standard) -> Bool { !defaults.bool(forKey: shown) }
+
+    let model: MenuModel
+    @State var step = 1
+    @State private var tried = ""
+    @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(spacing: 0) {
+            dots.padding(.top, 14)
+            page.frame(maxWidth: .infinity, maxHeight: .infinity)
+            footer.padding([.horizontal, .bottom], 20)
+        }
+        .background(alignment: .bottom) { glow }
+        .toggleStyle(.switch)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .frame(minWidth: 760, minHeight: 560)
+        .windowFullScreenBehavior(.enabled)
+        .background(DockWhileOpen())
+        .onAppear {
+            UserDefaults.standard.set(true, forKey: Self.shown)
+            model.playStart()
+        }
+        // It starts from the first step when shown again.
+        .onDisappear {
+            model.stopRecording()
+            step = 1
+        }
+    }
+
+    private var dots: some View {
+        HStack(spacing: 6) {
+            ForEach(1...Self.steps, id: \.self) { number in
+                Circle().fill(number == step ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary))
+                    .frame(width: 7, height: 7)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Step \(step) of \(Self.steps)")
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        switch step {
+        case 1: welcome
+        case 2: shortcut
+        case 3: words
+        case 4: pill
+        default: trial
+        }
+    }
+
+    private func heading(_ title: String, _ text: String, top: CGFloat = 14) -> some View {
+        VStack(spacing: 6) {
+            Text(title).font(.system(size: 22, weight: .bold))
+            Text(text).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }
+        .padding(.top, top)
+        .padding(.horizontal, 40)
+    }
+
+    private func form(@ViewBuilder _ content: () -> some View) -> some View {
+        Form(content: content).formStyle(.grouped).scrollContentBackground(.hidden).frame(maxWidth: 600)
+    }
+
+    private var welcome: some View {
+        VStack(spacing: 6) {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72)
+                .accessibilityHidden(true)
+                .padding(.top, 14)
+            heading(
+                "Welcome to Yappa",
+                "Press a key, talk, and the words land where you are typing. Everything stays on this Mac.",
+                top: 0)
+            Button("Play the Start Sound") { model.playStart() }.buttonStyle(.link)
+            form {
+                Section {
+                    permission(
+                        "Microphone", "To hear you while you dictate", granted: model.microphone,
+                        pane: "Privacy_Microphone")
+                    permission(
+                        "Accessibility", "To see the shortcut and type the words for you",
+                        granted: model.accessibility, pane: "Privacy_Accessibility")
+                }
+                Section {
+                    LabeledContent {
+                        if model.loaded {
+                            Text("Ready").foregroundStyle(.green)
+                        } else {
+                            ProgressView().controlSize(.small)
+                        }
+                    } label: {
+                        Text("Speech Model")
+                        if !model.loaded { Text("Downloading or loading; you can carry on") }
+                    }
+                }
+            }
+        }
+    }
+
+    private var shortcut: some View {
+        VStack {
+            heading("Your Shortcut", "One key or a combination. Click Change and press the new one.")
+            form {
+                Section {
+                    row("Dictation", model.listening ? nil : "Grant Accessibility first, to change it.") {
+                        if model.recording == \.shortcut.key {
+                            Text("Press the keys, or Escape").foregroundStyle(.secondary)
+                            Button("Cancel") { model.stopRecording() }.buttonStyle(.glass)
+                        } else {
+                            Text(MenuContent.label(for: model.config.shortcut.key)).font(.title3.bold())
+                            Button("Change…") { model.startRecording(\.shortcut.key) }
+                                .buttonStyle(.glass)
+                                .disabled(!model.listening)
+                        }
+                    }
+                }
+                Section {
+                    row("Recording") {
+                        Picker("Recording", selection: model.binding(\.shortcut.mode)) {
+                            Text("Auto").tag(Config.Shortcut.Mode.auto)
+                            Text("Hold").tag(Config.Shortcut.Mode.hold)
+                            Text("Tap").tag(Config.Shortcut.Mode.tap)
+                        }
+                        .selector()
+                        .labelsHidden()
+                        .fixedSize()
+                    }
+                    row("Stop After Silence") {
+                        Picker("Stop After Silence", selection: model.binding(\.shortcut.silenceTimeout)) {
+                            ForEach(silences, id: \.self) { seconds in
+                                Text(seconds == 0 ? "Never" : "\(seconds) s").tag(seconds)
+                            }
+                        }
+                        .selector()
+                        .labelsHidden()
+                        .fixedSize()
+                    }
+                } footer: {
+                    Text("Auto: hold while you talk, or tap to start and tap to stop.")
+                }
+            }
+        }
+    }
+
+    /// A name level with the middle of its control. A form's own row lines it up with the control's top.
+    private func row(_ name: String, _ note: String? = nil, @ViewBuilder control: () -> some View)
+        -> some View
+    {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name)
+                if let note { Text(note).font(.subheadline).foregroundStyle(.secondary) }
+            }
+            Spacer()
+            control()
+        }
+    }
+
+    private var silences: [Int] {
+        Set([0, 5, 7, 10, model.config.shortcut.silenceTimeout]).sorted()
+    }
+
+    private var words: some View {
+        VStack {
+            heading("What Happens to Your Words", "Each can be changed later, in Settings.")
+            form {
+                Section {
+                    Toggle(isOn: model.binding(\.cleanup.enabled)) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("Cleanup")
+                            KeyHint(key: model.config.shortcut.cleanupKey)
+                        }
+                        Text("Removes fillers and tidies sentences, with Apple's on-device model")
+                    }
+                    Toggle(isOn: model.binding(\.review)) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("Review Before Inserting")
+                            KeyHint(key: model.config.shortcut.reviewKey)
+                        }
+                        Text("Read and edit in the pill, then press Return")
+                    }
+                    Toggle(isOn: model.binding(\.numbers)) {
+                        Text("Format Numbers")
+                        Text("“twenty five” as “25”, in English, German, Spanish and French only")
+                    }
+                    Toggle(isOn: model.binding(\.sounds)) {
+                        Text("Sounds")
+                        Text("When recording starts and stops")
+                    }
+                }
+            }
+        }
+    }
+
+    private var pill: some View {
+        VStack(spacing: 18) {
+            heading("The Dictation Pill", "It shows your words as you talk, without taking the cursor.")
+            PillChoices(model: model)
+            Spacer()
+        }
+    }
+
+    private var trial: some View {
+        VStack {
+            heading(
+                "Try It",
+                "Click into the box, press \(MenuContent.label(for: model.config.shortcut.key)) and say something."
+            )
+            form {
+                Section {
+                    TextEditor(text: $tried).font(.system(size: 14)).frame(height: 110)
+                        .scrollContentBackground(.hidden)
+                        .accessibilityLabel("Your first dictation")
+                }
+                Section {
+                    Toggle(isOn: model.binding(\.app.startAtLogin)) {
+                        Text("Start Yappa at Login")
+                        Text("It lives in the menu bar")
+                    }
+                }
+            }
+        }
+    }
+
+    private func permission(_ name: String, _ why: String, granted: Bool, pane: String) -> some View {
+        LabeledContent {
+            if granted {
+                Text("Allowed").foregroundStyle(.green)
+            } else {
+                Button("Open System Settings…") {
+                    let link = "x-apple.systempreferences:com.apple.preference.security?\(pane)"
+                    if let url = URL(string: link) { NSWorkspace.shared.open(url) }
+                }
+                .buttonStyle(.glass)
+            }
+        } label: {
+            Text(name)
+            Text(why)
+        }
+    }
+
+    private var footer: some View {
+        ZStack {
+            Button {
+                if let url = URL(string: YappaCore.About.website) { NSWorkspace.shared.open(url) }
+            } label: {
+                if let url = Bundle.main.url(forResource: "lockup-white", withExtension: "svg"),
+                    let image = NSImage(contentsOf: url)
+                {
+                    Image(nsImage: image).resizable().renderingMode(.template).scaledToFit()
+                        .frame(height: 30).foregroundStyle(Color(white: 0.64))
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("graduationlabs.co")
+            HStack {
+                if step > 1 { Button("Back") { move(-1) }.buttonStyle(.glass) }
+                Spacer()
+                Button(step == Self.steps ? "Done" : "Continue") {
+                    if step == Self.steps { dismissWindow(id: Self.window) } else { move(1) }
+                }
+                .buttonStyle(.glassProminent)
+            }
+        }
+    }
+
+    private func move(_ by: Int) {
+        model.stopRecording()
+        step = min(max(step + by, 1), Self.steps)
+    }
+
+    /// The pill's glow, breathing along the bottom.
+    private var glow: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { timeline in
+            let time = timeline.date.timeIntervalSinceReferenceDate
+            GlowView(
+                palette: model.config.pill.color,
+                level: reduceMotion ? Glow.still : 0.7 + 0.2 * sin(time * 1.3), still: reduceMotion)
+        }
+        .scaleEffect(y: 2.5, anchor: .bottom)
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+}

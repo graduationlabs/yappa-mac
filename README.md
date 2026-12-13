@@ -8,6 +8,10 @@ Local-first speech-to-text for macOS.
 
 `make build` puts Yappa into `.build/Yappa.app`. `make br ARGS=start` builds it and runs it in the background, also after a restart; opening the app does the same. Its menu bar icon shows whether it is ready, pastes the last dictation, shows the everyday settings, opens the settings window and quits. Edits to the file apply without a restart, except for the speech model. macOS asks for the microphone and Accessibility permissions the first time.
 
+## Setup
+
+The first time the app runs, a five-step walkthrough covers the permissions, the shortcut, cleanup and review, and where the dictation pill sits. It can be shown again from Settings. In a terminal, `yappa setup` asks the same kind of questions, and `yappa setup shortcut` (or `speech`, `cleanup`, `review`, `position`, `colors`, `typing`) changes one part. Nothing is saved until every question is answered.
+
 ## Names
 
 Names and terms that should be spelled your way are replaced in what you dictate. Add them in Settings, or with `yappa words add Yappa --heard yapper`; `yappa words list` and `remove` do the rest. They are kept in `~/.config/yappa/words.yaml`.

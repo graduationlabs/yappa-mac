@@ -22,6 +22,7 @@ final class MenuModel {
     var loaded = false
     @ObservationIgnored var onChange: (Config) -> Void = { _ in }
     @ObservationIgnored var pasteLast: () -> Void = {}
+    @ObservationIgnored var playStart: () -> Void = {}
     @ObservationIgnored private let file: URL
     @ObservationIgnored private var changed: Date?
 
@@ -135,12 +136,7 @@ struct MenuApp: App {
         MenuBarExtra {
             if let model = MenuModel.shared { MenuContent(model: model) }
         } label: {
-            if let icon = Self.icon {
-                Image(nsImage: icon)
-            } else {
-                // Run from outside the app, which has the icon.
-                Image(systemName: "text.bubble").accessibilityLabel("Yappa")
-            }
+            MenuIcon(icon: Self.icon)
         }
         .menuBarExtraStyle(.window)
         // A normal window rather than a `Settings` scene, which cannot be resized or maximized.
@@ -155,6 +151,14 @@ struct MenuApp: App {
         .commands {
             CommandGroup(replacing: .appSettings) { SettingsCommand() }
         }
+        Window("Welcome to Yappa", id: WalkthroughView.window) {
+            if let model = MenuModel.shared { WalkthroughView(model: model) }
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentMinSize)
+        .defaultSize(width: 820, height: 600)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
     }
 }
 
@@ -168,6 +172,29 @@ private struct SettingsCommand: View {
             SettingsWindow.bringForward()
         }
         .keyboardShortcut(",")
+    }
+}
+
+/// The menu bar icon. It is there from the start, so it is what opens the walkthrough at first run.
+private struct MenuIcon: View {
+    let icon: NSImage?
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Group {
+            if let icon {
+                Image(nsImage: icon)
+            } else {
+                // Run from outside the app, which has the icon.
+                Image(systemName: "text.bubble").accessibilityLabel("Yappa")
+            }
+        }
+        .task {
+            // Only the app has its own settings and window to remember this by.
+            guard Bundle.main.bundlePath.hasSuffix(".app"), WalkthroughView.isNeeded() else { return }
+            openWindow(id: WalkthroughView.window)
+            SettingsWindow.bringForward()
+        }
     }
 }
 
