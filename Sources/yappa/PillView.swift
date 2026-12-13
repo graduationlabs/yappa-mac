@@ -136,8 +136,11 @@ private struct MessageView: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: icon.name).foregroundStyle(icon.color)
-            Text(message.text).foregroundStyle(Color(red: 0.96, green: 0.96, blue: 0.97))
+            Image(systemName: icon.name).foregroundStyle(icon.color).accessibilityLabel(
+                message == .inserted ? "Inserted" : "")
+            if !message.text.isEmpty {
+                Text(message.text).foregroundStyle(Color(red: 0.96, green: 0.96, blue: 0.97))
+            }
         }
         .font(Font(PillModel.font))
         .frame(height: PillLayout.lineHeight)

@@ -24,7 +24,7 @@ func theTargetIsReadCautiously(
     #expect(target == expected)
 }
 
-/// A private clipboard holding a link, and a field that reads it when told to paste.
+/// A private clipboard holding a link, and an app that may or may not read it when told to paste.
 @MainActor
 private final class Desk {
     let pasteboard = NSPasteboard.withUniqueName()
@@ -39,51 +39,68 @@ private final class Desk {
         pasteboard.writeObjects([item])
     }
 
-    func inserter(_ target: InsertionTarget) -> Inserter {
+    /// Returns whether Yappa reported the words as taken.
+    func insert(into target: InsertionTarget, reads: Bool = true) async -> Bool? {
         var inserter = Inserter()
         inserter.pasteboard = pasteboard
         inserter.target = { target }
         inserter.paste = {
-            self.pasted.append(self.pasteboard.string(forType: .string) ?? "")
+            if reads { self.pasted.append(self.pasteboard.string(forType: .string) ?? "") }
             if let newer = self.meanwhile {
                 self.pasteboard.clearContents()
                 self.pasteboard.setString(newer, forType: .string)
             }
         }
+        inserter.patience = .zero
         inserter.settle = .zero
-        return inserter
+        var taken: Bool?
+        await inserter.insert("see you Friday") { taken = $0 }
+        return taken
     }
 
     var held: String? { pasteboard.string(forType: .string) }
 }
 
-@MainActor @Test func theClipboardIsPutBackAfterInserting() async {
+@MainActor @Test(arguments: [InsertionTarget.textField, .unknown])
+func whenTheWordsAreReadTheClipboardIsPutBack(target: InsertionTarget) async {
     let desk = Desk()
-    #expect(await desk.inserter(.textField).insert("see you Friday"))
+    #expect(await desk.insert(into: target) == true)
     #expect(desk.pasted == ["see you Friday"])
     #expect(desk.held == "a link")
     #expect(desk.pasteboard.string(forType: .html) == "<a>a link</a>", "every kind of content")
 }
 
-@MainActor @Test func whenItCannotTellTheWordsStayOnTheClipboard() async {
+@MainActor @Test(arguments: [InsertionTarget.textField, .unknown])
+func whenNothingReadsTheWordsTheyStay(target: InsertionTarget) async {
     let desk = Desk()
-    #expect(await desk.inserter(.unknown).insert("see you Friday") == false)
-    #expect(desk.pasted == ["see you Friday"] && desk.held == "see you Friday")
-    #expect(desk.pasteboard.data(forType: Inserter.transient) == nil)
+    #expect(await desk.insert(into: target, reads: false) == false)
+    #expect(desk.held == "see you Friday")
+    #expect(desk.pasteboard.data(forType: Inserter.transient) == nil, "an ordinary copy")
 }
 
 @MainActor @Test(arguments: [InsertionTarget.noTextField, .password])
 func withoutAFieldTheWordsAreOnlyCopied(target: InsertionTarget) async {
     let desk = Desk()
-    #expect(await desk.inserter(target).insert("see you Friday") == false)
+    #expect(await desk.insert(into: target) == false)
     #expect(desk.pasted.isEmpty && desk.held == "see you Friday")
 }
 
 @MainActor @Test func somethingCopiedMeanwhileIsKept() async {
     let desk = Desk()
     desk.meanwhile = "newer"
-    _ = await desk.inserter(.textField).insert("see you Friday")
+    _ = await desk.insert(into: .textField)
     #expect(desk.held == "newer")
+}
+
+@Test func aReadBeforeThePasteDoesNotCount() {
+    for (early, expected) in [(true, Offer.Read.early), (false, .afterPaste)] {
+        let offer = Offer("words")
+        let item = NSPasteboardItem()
+        if !early { offer.pasteStarts() }
+        offer.pasteboard(nil, item: item, provideDataForType: .string)
+        #expect(offer.read == expected)
+        #expect(item.string(forType: .string) == "words")
+    }
 }
 
 @MainActor @Test func dictationIsRefusedInAPasswordField() throws {

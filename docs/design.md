@@ -78,12 +78,12 @@ The C and R keys can be changed in the config.
 | No speech | Nothing is inserted and cleanup is skipped. |
 | Cleanup fails | The uncleaned text is inserted, with a warning. |
 | No text field | The text is copied to the clipboard. |
-| Yappa cannot tell whether there is a field | The text is pasted and also stays on the clipboard. Many apps do not say. |
+| Nothing takes the pasted text | It stays on the clipboard. |
 | Cleanup takes too long | As for a failure. The time limit is set when cleanup is built. |
 | Password field | Dictation is refused, with a warning and its own sound. |
 | Very short press in `hold` mode | Ignored. In `tap` and `auto`, a short press starts recording. |
 
-Text is inserted by pasting it. When the field is certain, the previous clipboard contents are then restored, unless something newer was copied meanwhile, and the pasted text is marked so that clipboard managers do not keep it. Otherwise the text is left on the clipboard.
+Text is inserted by pasting it. Yappa hands the text over only when something asks for it, so it knows whether the paste was taken. If it was, the previous clipboard contents are restored, unless something newer was copied meanwhile. If nothing asks within a second, the text stays on the clipboard. The pasted text is marked so that clipboard managers do not keep it. Many apps do not say where the cursor is, so this is also how Yappa decides what happened there; a read is good evidence, not proof, that the text arrived.
 
 A password field is one macOS marks as secure, or one it says nothing about while secure input is on.
 
@@ -116,7 +116,7 @@ With Reduce Motion on in macOS, nothing moves: the pill appears, grows and disap
 | --- | --- |
 | Cleaning up | A spinner and the words, dimmed, at the same size. |
 | Review | The text, editable, and "Return insert". |
-| Inserted | It shrinks to a check mark and "Inserted". |
+| Inserted | It shrinks to a green check mark and "Inserted". |
 | No text field | It shrinks to a copy icon and "Copied to clipboard". |
 | Cleanup failed | It shrinks to a warning icon and "Cleanup failed". The uncleaned text is inserted. |
 | Password field | A lock and "Password field. Dictation is off here." |

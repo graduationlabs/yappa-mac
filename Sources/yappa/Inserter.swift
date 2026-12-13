@@ -3,6 +3,41 @@ import ApplicationServices
 import Carbon.HIToolbox
 import YappaCore
 
+/// The words on the clipboard, handed over only when something asks for them. That is how Yappa knows
+/// whether anything took them.
+final class Offer: NSObject, NSPasteboardItemDataProvider, @unchecked Sendable {
+    enum Read: Equatable {
+        case no
+        /// Asked for before Command-V, such as by a clipboard manager. A later read cannot then be seen.
+        case early
+        case afterPaste
+    }
+
+    private let text: String
+    private let lock = NSLock()
+    private var pasting = false
+    private var state = Read.no
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var read: Read { lock.withLock { state } }
+
+    /// Call just before pressing Command-V.
+    func pasteStarts() {
+        lock.withLock { pasting = true }
+    }
+
+    func pasteboard(
+        _ pasteboard: NSPasteboard?, item: NSPasteboardItem,
+        provideDataForType type: NSPasteboard.PasteboardType
+    ) {
+        lock.withLock { state = pasting ? .afterPaste : .early }
+        item.setString(text, forType: type)
+    }
+}
+
 /// Puts the words where the cursor is, by way of the clipboard. Needs the Accessibility permission.
 @MainActor
 struct Inserter {
@@ -14,27 +49,51 @@ struct Inserter {
     var pasteboard = NSPasteboard.general
     var target: @MainActor () -> InsertionTarget = focusedTarget
     var paste: @MainActor () async -> Void = pressPaste
-    /// How long the app gets to read the clipboard before it is put back.
+    /// How long to wait for something to ask for the words.
+    var patience = Duration.seconds(1)
+    /// How long the app then has to finish, before the clipboard is put back.
     var settle = Duration.milliseconds(500)
 
-    /// Returns whether the words are known to be in a field. If not, they are on the clipboard.
-    func insert(_ text: String) async -> Bool {
-        let delivery = target().delivery
-        let previous = delivery == .pasteAndRestore ? contents() : []
+    /// Calls `report` as soon as it is known whether the words were taken. If they were, the clipboard is
+    /// then put back as it was; if not, they stay on it.
+    func insert(_ text: String, report: (Bool) -> Void) async {
+        let target = target()
+        guard target.takesPaste else {
+            keep(text)
+            return report(false)
+        }
+        let previous = contents()
+        let offer = Offer(text)
+        let item = NSPasteboardItem()
+        item.setDataProvider(offer, forTypes: [.string])
+        item.setData(Data(), forType: Self.transient)
+        pasteboard.clearContents()
+        pasteboard.writeObjects([item])
+        let ours = pasteboard.changeCount
+
+        offer.pasteStarts()
+        await paste()
+        let deadline = ContinuousClock.now + patience
+        while offer.read == .no, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        // After an early read nothing more can be seen, so only a certain field counts.
+        let taken = offer.read == .afterPaste || (offer.read == .early && target == .textField)
+        report(taken)
+        if taken { try? await Task.sleep(for: settle) }
+        // Something copied in the meantime is newer, and stays.
+        guard pasteboard.changeCount == ours else { return }
+        if taken {
+            pasteboard.clearContents()
+            if !previous.isEmpty { pasteboard.writeObjects(previous) }
+        } else {
+            keep(text)
+        }
+    }
+
+    private func keep(_ text: String) {
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
-        if delivery == .pasteAndRestore { pasteboard.setData(Data(), forType: Self.transient) }
-        let ours = pasteboard.changeCount
-        guard delivery != .copy else { return false }
-
-        await paste()
-        guard delivery == .pasteAndRestore else { return false }
-        try? await Task.sleep(for: settle)
-        // Something copied in the meantime is newer, and stays.
-        guard pasteboard.changeCount == ours else { return true }
-        pasteboard.clearContents()
-        if !previous.isEmpty { pasteboard.writeObjects(previous) }
-        return true
     }
 
     /// A copy of everything on the clipboard, which may be more than text.

@@ -157,10 +157,11 @@ final class Dictation {
             close(after: session)
             return
         }
-        let inserted = await inserter.insert(text)
         let words = text.split(whereSeparator: \.isWhitespace).count
-        log(inserted ? "inserted \(words) words" : "left \(words) words on the clipboard")
-        if latest === session { pill.say(inserted ? .inserted : .copied) }
+        await inserter.insert(text) { inserted in
+            log(inserted ? "inserted \(words) words" : "left \(words) words on the clipboard")
+            if latest === session { pill.say(inserted ? .inserted : .copied) }
+        }
     }
 
     /// Closes the pill, unless a newer dictation is using it.

@@ -29,20 +29,8 @@ public enum InsertionTarget: Equatable, Sendable {
         }
     }
 
-    /// What happens to the words.
-    public var delivery: Delivery {
-        switch self {
-        case .textField: .pasteAndRestore
-        case .unknown: .pasteAndKeep
-        case .noTextField, .password: .copy
-        }
+    /// Whether to try pasting. Otherwise the words are only copied.
+    public var takesPaste: Bool {
+        self == .textField || self == .unknown
     }
-}
-
-public enum Delivery: Equatable, Sendable {
-    /// Paste, then put the clipboard back as it was.
-    case pasteAndRestore
-    /// Paste and leave the words on the clipboard, in case nothing took them.
-    case pasteAndKeep
-    case copy
 }

@@ -129,3 +129,10 @@ func theWordsWaitForRoomAndThePillStaysInItsWindow(position: Config.Pill.Positio
     #expect(PillContent.Message.copied.width < Double(PillLayout.width))
     #expect(PillContent.Message.password.width == Double(PillLayout.width))
 }
+
+@Test func aShortMessageNeverMakesThePillNarrowerThanTheNotch() {
+    let tick: CGFloat = 120
+    let top = PillMotion.frame(.top, at: 1, body: 44, notch: notch, width: tick)
+    #expect(top.width == notch.width)
+    #expect(PillMotion.frame(.bottom, at: 1, body: 44, notch: .zero, width: tick).width == tick)
+}
