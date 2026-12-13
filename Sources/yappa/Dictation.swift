@@ -117,7 +117,10 @@ final class Dictation {
         log("\(action)")
         switch action {
         case .start: start()
-        case .finish: stop()
+        case .finish:
+            stop()
+            // Says at once that the microphone is off, however long the words take.
+            play(.finish)
         case .cancel:
             session?.cancelled = true
             stop()
@@ -266,19 +269,22 @@ final class Dictation {
             // A dictation that is still on its way is the last one.
             await previous?.value
             guard let lastText else { return log("nothing to paste yet") }
-            await insert(lastText, for: current)
+            // Nothing was recorded, so this is the only sound there is to say it happened.
+            await insert(lastText, for: current, sound: .finish)
         }
     }
 
     /// Puts the words in and says how that went, unless a newer dictation has taken the pill.
-    private func insert(_ text: String, for session: Session?, cleanupFailed: Bool = false) async {
+    private func insert(
+        _ text: String, for session: Session?, cleanupFailed: Bool = false, sound: Sound? = nil
+    ) async {
         let words = text.split(whereSeparator: \.isWhitespace).count
         await inserter.insert(text) { inserted in
             log(inserted ? "inserted \(words) words" : "left \(words) words on the clipboard")
             guard latest === session else { return }
             // Where the words are matters more than how they read.
             pill.say(!inserted ? .copied : cleanupFailed ? .cleanupFailed : .inserted)
-            play(.finish)
+            if cleanupFailed { play(.refused) } else if let sound { play(sound) }
         }
     }
 
@@ -286,11 +292,10 @@ final class Dictation {
         if sounds { player(sound) }
     }
 
-    /// Ends a dictation that has nothing to put in, with the sound that says it is over.
+    /// Ends a dictation that has nothing to put in.
     private func endEmpty(_ session: Session) {
         guard latest === session else { return }
         pill.close()
-        play(.finish)
     }
 
     /// Closes the pill, unless a newer dictation is using it.

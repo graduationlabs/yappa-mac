@@ -152,7 +152,7 @@ final class Rig {
     #expect(await quiet.engine.fed == 32_000)
 }
 
-@MainActor @Test func aDictationThatANewerOneOvertookEndsWithoutASound() async throws {
+@MainActor @Test func eachRecordingEndsWithASoundAndInsertingAddsNone() async throws {
     let rig = try Rig()
     rig.tap()
     rig.tap()
@@ -160,7 +160,7 @@ final class Rig {
     rig.tap()
     rig.tap()
     await rig.done()
-    #expect(rig.played == [.start, .start, .finish])
+    #expect(rig.played == [.start, .finish, .start, .finish])
 }
 
 @MainActor @Test func soundsCanBeTurnedOff() async throws {

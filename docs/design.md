@@ -62,10 +62,10 @@ The silence timeout defaults to 7 seconds and restarts whenever speech is heard.
 
 1. Click into a text field and press the shortcut. A sound plays and [the pill](#pill) opens.
 2. Talk. The text shows live in the pill, which does not take the cursor away from the field.
-3. Stop by releasing, pressing again or staying silent. Spoken [numbers](#numbers) are written as digits.
+3. Stop by releasing, pressing again or staying silent. A sound plays. Spoken [numbers](#numbers) are written as digits.
 4. Cleanup runs, if on (see [Cleanup](#cleanup)).
 5. With review off (default), the text is inserted. With review on, edit it in the pill and press Return.
-6. A sound plays, and the pill confirms and closes.
+6. The pill confirms and closes.
 
 While recording:
 
@@ -99,10 +99,10 @@ A password field is one macOS marks as secure, or one it says nothing about whil
 | Sound | Plays when |
 | --- | --- |
 | Start | Recording starts. |
-| Finish | The pill says "Inserted" or "Copied to clipboard", also after pasting the last dictation again. Also when a dictation ends with nothing to insert: Esc, or no speech heard, including after the silence timeout. It is left out if a newer dictation has started by then. |
-| Refusal | Dictating or pasting is tried in a password field. |
+| Finish | Recording stops: the shortcut is released or pressed again, silence or Esc. It says the microphone is off, however long the words then take. Also after pasting the last dictation again, where nothing was recorded. |
+| Refusal | Dictating or pasting is tried in a password field, or cleanup fails. |
 
-Failures are silent, and so is a press of the shortcut that turns out to be typing. `sounds: false` turns all three off.
+Other failures are silent, and so is a press of the shortcut that turns out to be typing. `sounds: false` turns all three off.
 
 The microphone picks up the start sound, and the speech model then writes "Hmm." for it. So recording starts when the sound is over: what is captured in the first 0.75 seconds is thrown away. The cost: words said while the sound plays are lost. With `sounds: false`, recording starts at once.
 
