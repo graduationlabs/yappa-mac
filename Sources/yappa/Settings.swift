@@ -196,10 +196,12 @@ struct SettingsView: View {
     }
 }
 
-/// The bear and the credit at the foot of the page, as in Sage's settings.
+/// The bear and the credit at the foot of the page, the lab's name set as its wordmark.
 struct Signature: View {
-    static func credit(_ date: Date = .now) -> String {
-        "A Graduation Labs production, \(Calendar(identifier: .gregorian).component(.year, from: date))."
+    var resources = Bundle.main.resourceURL
+
+    static func year(_ date: Date = .now) -> Int {
+        Calendar(identifier: .gregorian).component(.year, from: date)
     }
 
     var body: some View {
@@ -207,19 +209,34 @@ struct Signature: View {
             if let url = URL(string: YappaCore.About.website) { NSWorkspace.shared.open(url) }
         } label: {
             VStack(spacing: 8) {
-                if let url = Bundle.main.url(forResource: "bear", withExtension: "svg"),
-                    let bear = NSImage(contentsOf: url)
-                {
-                    Image(nsImage: bear).resizable().renderingMode(.template).scaledToFit()
-                        .frame(width: 40, height: 40)
+                mark("bear", width: 40, height: 40)
+                HStack(spacing: 4) {
+                    Text("a")
+                    mark("wordmark-white", width: 116, height: 13)
+                        // Its baseline is a little above the text's when both are centered.
+                        .offset(y: 1.5)
+                    // Written out, so that the year has no thousands separator.
+                    Text(verbatim: "production, \(Self.year()).")
                 }
-                Text(Self.credit()).font(.system(size: 12))
+                .font(.system(size: 12))
             }
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain)
         .help("graduationlabs.co")
+        .accessibilityLabel("a graduation labs production, \(Self.year()). graduationlabs.co")
+    }
+
+    /// One of the lab's marks, drawn in the text's color.
+    @ViewBuilder
+    private func mark(_ name: String, width: CGFloat, height: CGFloat) -> some View {
+        if let url = resources?.appending(path: "\(name).svg"), let image = NSImage(contentsOf: url) {
+            Image(nsImage: image).resizable().renderingMode(.template).scaledToFit()
+                .frame(width: width, height: height)
+                // In the secondary style a drawn mark comes out much dimmer than the text beside it.
+                .foregroundStyle(.primary.opacity(0.6))
+        }
     }
 }
 

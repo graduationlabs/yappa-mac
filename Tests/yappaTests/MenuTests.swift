@@ -76,8 +76,7 @@ private func withMenu(_ body: (MenuModel, URL, () -> [Config]) throws -> Void) t
 }
 
 @Test func theCreditCarriesTheCurrentYear() {
-    let year = Calendar(identifier: .gregorian).component(.year, from: .now)
-    #expect(Signature.credit() == "A Graduation Labs production, \(year).")
+    #expect(Signature.year() == Calendar(identifier: .gregorian).component(.year, from: .now))
 }
 
 @Test func thePillPreviewOpensListensAndCloses() {
