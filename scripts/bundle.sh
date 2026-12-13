@@ -14,4 +14,11 @@ cp Resources/brand/lockup-white.svg "$app/Contents/Resources/"
 for key in CFBundleShortVersionString CFBundleVersion; do
     /usr/libexec/PlistBuddy -c "Add :$key string $version" "$app/Contents/Info.plist"
 done
+# Compiles the Icon Composer file into the app's icon, with its default and dark appearances.
+info=$(mktemp)
+xcrun actool Resources/yappa.icon --compile "$app/Contents/Resources" --app-icon yappa \
+    --platform macosx --minimum-deployment-target 26.0 --output-partial-info-plist "$info" \
+    --errors --warnings --output-format human-readable-text >/dev/null
+/usr/libexec/PlistBuddy -c "Merge $info" "$app/Contents/Info.plist" >/dev/null
+rm "$info"
 exec scripts/sign.sh "$app"

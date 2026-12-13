@@ -46,7 +46,7 @@ Status: agreed from mockups. The bundle and the menu are built, and a first sett
 
 **Graduation Labs.** The walkthrough shows the bear and wordmark, side by side, at the bottom center. Every settings tab, About included, ends with the bear and under it "a [graduation labs.] production, <year>." with the real wordmark, set in EB Garamond at weight 500. The menu has the bear and wordmark, small. Each leads to [graduationlabs.co](https://graduationlabs.co). The logo files are Graduation Labs' marks and are **not** covered by the MIT license. The app ships EB Garamond (SIL Open Font License), credited in the notices.
 
-The app icon is not drawn yet; a placeholder stands in.
+The app icon is a speech bubble with a waveform, with default and dark appearances, kept as an Icon Composer file in `Resources/yappa.icon`.
 
 ## Setup (`yappa setup`)
 
