@@ -43,7 +43,7 @@ The app icon is a speech bubble with a waveform, with default and dark appearanc
 
 The walkthrough is the usual way to set Yappa up. This is the same for those who prefer a terminal, and is built after the app.
 
-Setup is a guided, interactive walk through the settings, one question at a time. Choices are picked from a list, with the current or default one preselected, so Return keeps it.
+Setup is a guided, interactive walk through the settings, one question at a time. Choices are picked from a list with the arrow keys, starting on the current or default one, so Return keeps it. The prompts, lists and spinners are [Noora](https://github.com/tuist/Noora)'s. Ctrl+C leaves, and nothing is saved until every question is answered.
 
 1. Grant microphone and Accessibility permissions.
 2. Pick a speech model, which is then downloaded.

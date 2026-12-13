@@ -4,22 +4,55 @@ import YappaCore
 
 @testable import yappa
 
-private func flow(_ answers: [String]) -> SetupFlow {
-    var left = answers
-    return SetupFlow(read: { left.isEmpty ? nil : left.removeFirst() }, write: { _ in })
+/// Answers from a script. A nil answer takes what the question starts on, as Return does.
+private final class Script: SetupScreen {
+    private var answers: [String?]
+    var asked: [String] = []
+    var told: [String] = []
+
+    init(_ answers: [String?] = []) { self.answers = answers }
+
+    private func next(_ question: String) -> String? {
+        asked.append(question)
+        return answers.isEmpty ? nil : answers.removeFirst()
+    }
+
+    func pick(_ title: String, _ question: String, note: String?, options: [String], current: Int) -> Int {
+        next(question).flatMap { answer in options.firstIndex { $0.hasPrefix(answer) } } ?? current
+    }
+    func confirm(_ title: String, _ question: String, note: String?, current: Bool) -> Bool {
+        next(question).map { $0 == "yes" } ?? current
+    }
+    func ask(
+        _ title: String, _ question: String, note: String?, current: String,
+        problem: @escaping (String) -> String?
+    ) -> String {
+        var answer = next(question) ?? current
+        while problem(answer) != nil { answer = next(question) ?? current }
+        return answer
+    }
+    func tell(_ message: String) { told.append(message) }
+    func warn(_ message: String) { told.append(message) }
+    func wait(_ message: String, done: String, seconds: Double, until ready: @escaping () -> Bool) -> Bool {
+        ready()
+    }
+    func swatch(_ color: UInt32) -> String { "" }
 }
 
-@Test func returnKeepsEveryCurrentAnswer() throws {
+@Test func returnKeepsEveryCurrentAnswer() {
     var config = Config()
     config.pill.position = .floating
     config.review = true
-    let result = try flow(Array(repeating: "", count: 12)).run(SetupFlow.Part.allCases, on: config)
-    #expect(result == config)
+    config.shortcut.mode = .tap
+    #expect(SetupFlow(Script()).run(SetupFlow.Part.allCases, on: config) == config)
 }
 
-@Test func answersChangeTheConfigAndBadOnesAreAskedAgain() throws {
-    let answers = ["2", "y", "nonsense", "control+space", "9", "3", "yes", "n", "2", "4", "-1", "70"]
-    let result = try flow(answers).run(SetupFlow.Part.allCases, on: Config())
+@Test func answersChangeTheConfigAndBadOnesAreAskedAgain() {
+    let screen = Script([
+        "Apple", "yes", "Type", "nonsense", "control+space", nil, "Tap", "yes", "no", "Bottom",
+        "Pastel Sienna", "-1", "70",
+    ])
+    let result = SetupFlow(screen).run(SetupFlow.Part.allCases, on: Config())
     #expect(result.speech.model == .apple)
     #expect(result.cleanup.enabled && result.review && !result.numbers)
     #expect(result.shortcut.key == "control+space" && result.shortcut.mode == .tap)
@@ -27,15 +60,38 @@ private func flow(_ answers: [String]) -> SetupFlow {
     #expect(result.stats.typingWPM == 70)
 }
 
-@Test func aPartChangesOnlyItsOwnSettings() throws {
-    let result = try flow(["3"]).run([.position], on: Config())
+@Test func aPartChangesOnlyItsOwnSettings() {
+    let result = SetupFlow(Script(["Floating"])).run([.position], on: Config())
     var expected = Config()
     expected.pill.position = .floating
     #expect(result == expected)
 }
 
-@Test func anEndedInputChangesNothing() {
-    #expect(throws: SetupFlow.Ended.self) { try flow([]).run([.review], on: Config()) }
+@Test func aPressedShortcutIsTestedAndAClashSendsItBack() throws {
+    let combos = [try KeyCombo("f13"), try KeyCombo("f14")]
+    var left = combos
+    var tested: [KeyCombo] = []
+    let mac = SetupFlow.Mac(
+        canReadKeys: true, capture: { left.removeFirst() },
+        pressed: {
+            tested.append($0)
+            return true
+        })
+    // Press one, another app reacts; press another, nothing does.
+    let screen = Script(["Press", "yes", "Press", "no"])
+    let result = SetupFlow(screen, mac: mac).run([.shortcut], on: Config())
+    #expect(result.shortcut.key == "f14")
+    #expect(tested == combos)
+    #expect(screen.told.contains("Yappa saw f14."))
+}
+
+@Test func aMissingPermissionOpensSystemSettingsOrIsSkipped() {
+    var opened: [SetupFlow.Permission] = []
+    let mac = SetupFlow.Mac(granted: { $0 == .microphone }, openSettings: { opened.append($0) })
+    let screen = Script(["Open System Settings", "Skip"])
+    _ = SetupFlow(screen, mac: mac).run([.permissions], on: Config())
+    #expect(opened == [.accessibility])
+    #expect(screen.asked.count == 2)
 }
 
 @MainActor @Test func theWalkthroughOpensAtFirstRunOnly() throws {

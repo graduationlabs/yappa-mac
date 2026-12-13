@@ -30,7 +30,7 @@ struct Doctor: ParsableCommand {
             })
     }
 
-    private static func isDownloaded(_ model: Config.Speech.Model) -> Bool {
+    static func isDownloaded(_ model: Config.Speech.Model) -> Bool {
         switch model {
         case .parakeet:
             return AsrModels.modelsExist(
