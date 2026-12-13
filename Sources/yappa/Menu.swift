@@ -256,7 +256,7 @@ struct MenuContent: View {
     }
 
     private func value(_ name: String, _ value: String, key: String? = nil) -> some View {
-        HStack {
+        HStack(alignment: .firstTextBaseline) {
             Text(name)
             if let key { KeyHint(key: key) }
             Spacer()

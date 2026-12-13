@@ -29,13 +29,13 @@ struct SettingsView: View {
                 }
                 .selector()
                 Toggle(isOn: model.binding(\.cleanup.enabled)) {
-                    HStack {
+                    HStack(alignment: .firstTextBaseline) {
                         Text("Cleanup")
                         KeyHint(key: model.config.shortcut.cleanupKey)
                     }
                 }
                 Toggle(isOn: model.binding(\.review)) {
-                    HStack {
+                    HStack(alignment: .firstTextBaseline) {
                         Text("Review Before Inserting")
                         KeyHint(key: model.config.shortcut.reviewKey)
                     }
