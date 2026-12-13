@@ -4,13 +4,14 @@ public struct PillContent: Equatable, Sendable {
 
     /// What the pill says when there is nothing more to hear.
     public enum Message: Equatable, Sendable {
-        case inserted, copied, password, cleanupFailed
+        case inserted, copied, password, cleaning, cleanupFailed
 
         public var text: String {
             switch self {
             case .inserted: "Inserted"
             case .copied: "Copied to clipboard"
             case .password: "Password field. Dictation is off here."
+            case .cleaning: "Cleaning up"
             case .cleanupFailed: "Cleanup failed"
             }
         }
@@ -21,6 +22,7 @@ public struct PillContent: Equatable, Sendable {
             case .inserted: "Inserted"
             case .copied: "Copied"
             case .password: "Password"
+            case .cleaning: "Cleaning"
             case .cleanupFailed: "Failed"
             }
         }
@@ -28,7 +30,7 @@ public struct PillContent: Equatable, Sendable {
         /// The pill's width where there is no notch to sit beside.
         public var width: Double {
             switch self {
-            case .inserted, .cleanupFailed: 220
+            case .inserted, .cleaning, .cleanupFailed: 220
             case .copied: 250
             case .password: Double(PillLayout.width)
             }
@@ -40,7 +42,7 @@ public struct PillContent: Equatable, Sendable {
     public private(set) var isOpen = false
     public private(set) var words = ""
     /// Whether the words are being cleaned up.
-    public private(set) var isCleaning = false
+    public var isCleaning: Bool { message == .cleaning }
     /// A short note at the end of the first line, such as "raw".
     public private(set) var tag: String?
 
@@ -53,7 +55,6 @@ public struct PillContent: Equatable, Sendable {
         isOpen = true
         words = ""
         message = nil
-        isCleaning = false
         tag = nil
     }
 
@@ -62,19 +63,14 @@ public struct PillContent: Equatable, Sendable {
     }
 
     public mutating func hear(_ words: String) {
-        if isOpen, message == nil, !isCleaning { self.words = words }
+        if isOpen, message == nil { self.words = words }
     }
 
     /// The talking is over and these words are being cleaned up.
     public mutating func clean(_ words: String) {
         guard isOpen, message == nil else { return }
         self.words = words
-        isCleaning = true
-    }
-
-    /// The cleanup is over, whatever came of it.
-    public mutating func cleaned() {
-        isCleaning = false
+        message = .cleaning
     }
 
     public mutating func mark(_ tag: String?) {

@@ -245,9 +245,7 @@ final class Dictation {
     private func cleanUp(_ text: String, of session: Session) async -> Cleanup.Outcome {
         guard let cleanup else { return .skipped("there is no cleanup model") }
         if latest === session { pill.clean(text) }
-        let outcome = await cleanup.run(text)
-        if latest === session { pill.cleaned() }
-        return outcome
+        return await cleanup.run(text)
     }
 
     /// Away from the main thread: loading a language's rules takes a moment.

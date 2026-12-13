@@ -156,7 +156,8 @@ func theCleanupKeyTurnsItOnOrOffForOneDictation(enabled: Bool, presses: Int, run
     pill.clean("see you")
     pill.hear("too late")
     #expect(pill.isCleaning && pill.words == "see you")
-    pill.cleaned()
+    #expect(pill.message == .cleaning)
+    pill.say(.inserted)
     #expect(!pill.isCleaning)
 }
 

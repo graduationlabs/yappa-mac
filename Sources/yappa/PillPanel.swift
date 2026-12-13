@@ -140,15 +140,14 @@ final class PillPanel {
 
     var content: PillContent { model.content }
 
-    /// Shows the words dimmed, with a spinner, until `cleaned` or a message.
+    /// Shrinks to a spinner and "Cleaning up", which stays until the next message says how it went.
     func clean(_ words: String) {
-        model.content.clean(words)
+        guard model.content.isOpen, model.content.message == nil else { return }
         model.level = Glow.still
-        grow()
-    }
-
-    func cleaned() {
-        model.content.cleaned()
+        withAnimation(motion(.easeOut(duration: 0.2))) {
+            model.content.clean(words)
+            fit(.cleaning)
+        }
     }
 
     /// Says that cleanup was turned on or off, and then leaves "raw" for as long as it is off.

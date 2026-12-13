@@ -135,7 +135,7 @@ Built so far: the note for C and the "raw" tag, not the shortcut hints.
 
 | State | The pill shows |
 | --- | --- |
-| Cleaning up | A spinner and the words, dimmed, at the same size. |
+| Cleaning up | It shrinks to a spinner and "Cleaning up" ("Cleaning" beside the notch), with the glow quickened, until the next message. |
 | Review | The text, editable, and "Return insert". |
 | Inserted | It shrinks to a green check mark and "Inserted". |
 | No text field | It shrinks to a copy icon and "Copied to clipboard". |
