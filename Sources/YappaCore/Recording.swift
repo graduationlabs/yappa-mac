@@ -35,6 +35,11 @@ public struct Recording: Sendable {
 
     public var isRecording: Bool { state != .idle }
 
+    /// Forgets a recording that was not allowed to start.
+    public mutating func reset() {
+        state = .idle
+    }
+
     public mutating func handle(_ event: Event, at time: TimeInterval) -> Action? {
         switch (event, state) {
         case (.shortcutDown, .idle):

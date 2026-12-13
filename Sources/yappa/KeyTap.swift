@@ -36,6 +36,8 @@ final class KeyTap {
             if let port { CGEvent.tapEnable(tap: port, enable: true) }
             return false
         }
+        // The paste Yappa presses itself passes straight through.
+        if event.getIntegerValueField(.eventSourceUserData) == Inserter.marker { return false }
         let code = Int(event.getIntegerValueField(.keyboardEventKeycode))
         let flags = event.flags
         var modifiers: Set<Modifier> = []

@@ -27,14 +27,18 @@ public struct KeyRouter: Sendable {
     public struct Result: Equatable, Sendable {
         public var action: Recording.Action?
         public var swallow: Bool
+        /// The last dictation is wanted again.
+        public var pasteLast: Bool
 
-        public init(action: Recording.Action? = nil, swallow: Bool = false) {
+        public init(action: Recording.Action? = nil, swallow: Bool = false, pasteLast: Bool = false) {
             self.action = action
             self.swallow = swallow
+            self.pasteLast = pasteLast
         }
     }
 
     private let shortcut: KeyCombo
+    private let pasteLast: KeyCombo
     private let cleanupCode: Int?
     private let styleCode: Int?
     private var recording: Recording
@@ -43,9 +47,17 @@ public struct KeyRouter: Sendable {
 
     public init(config: Config) throws {
         shortcut = try KeyCombo(config.shortcut.key)
+        pasteLast = try KeyCombo(config.shortcut.pasteLastKey)
         cleanupCode = KeyCombo.code(for: config.shortcut.cleanupKey)
         styleCode = KeyCombo.code(for: config.shortcut.styleKey)
         recording = Recording(mode: config.shortcut.mode)
+    }
+
+    public var isRecording: Bool { recording.isRecording }
+
+    /// Forgets a recording that was not allowed to start.
+    public mutating func reset() {
+        recording.reset()
     }
 
     /// The silence timeout ran out.
@@ -67,6 +79,10 @@ public struct KeyRouter: Sendable {
             return Result(swallow: wasHidden)
         case .down:
             if input.isRepeat { return Result(swallow: hidden.contains(input.code)) }
+            if !recording.isRecording, input.code == pasteLast.code, input.modifiers == pasteLast.modifiers {
+                hidden.insert(input.code)
+                return Result(swallow: true, pasteLast: true)
+            }
             if !shortcut.isModifierKey, input.code == shortcut.code, input.modifiers == shortcut.modifiers {
                 hidden.insert(input.code)
                 return Result(action: recording.handle(.shortcutDown, at: time), swallow: true)

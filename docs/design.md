@@ -44,6 +44,7 @@ A section command changes only its own settings, and the running service picks t
 
 - Any single key or combination.
 - There is only one dictation shortcut. A new one replaces the old everywhere, and the running service picks it up at once.
+- A second shortcut, Control+Command+V (`paste_last_key`), puts the last dictation in again, for when the words did not arrive. It does not paste while recording, does nothing before the first dictation and is refused in a password field. Only the newest dictation is kept, in memory: it is never written to disk or logged, and a restart forgets it.
 - Clashes with macOS shortcuts are flagged. Setup tests the shortcut and asks whether anything else reacted, because other apps' shortcuts cannot all be detected.
 
 | Mode | Behavior |
@@ -78,11 +79,17 @@ The C and R keys can be changed in the config.
 | No speech | Nothing is inserted and cleanup is skipped. |
 | Cleanup fails | The uncleaned text is inserted, with a warning. |
 | No text field | The text is copied to the clipboard. |
+| Nothing takes the pasted text | It stays on the clipboard. |
+| Finder, with no text box open | It is copied only: Finder would make a file of a paste. |
 | Cleanup takes too long | As for a failure. The time limit is set when cleanup is built. |
 | Password field | Dictation is refused, with a warning and its own sound. |
 | Very short press in `hold` mode | Ignored. In `tap` and `auto`, a short press starts recording. |
 
-After inserting, the previous clipboard contents are restored.
+Text is inserted by pasting it. Yappa hands the text over only when something asks for it, so it knows whether the paste was taken. If it was, the previous clipboard contents are restored, unless something newer was copied meanwhile. If nothing asks within a second, the text stays on the clipboard. The pasted text is marked so that clipboard managers do not keep it. Many apps do not say where the cursor is, so this is also how Yappa decides what happened there; a read is good evidence, not proof, that the text arrived.
+
+Not every app can be read this way. [What was measured](pasting.md), and why the last dictation can be pasted again.
+
+A password field is one macOS marks as secure, or one it says nothing about while secure input is on.
 
 ## Pill
 
@@ -113,10 +120,14 @@ With Reduce Motion on in macOS, nothing moves: the pill appears, grows and disap
 | --- | --- |
 | Cleaning up | A spinner and the words, dimmed, at the same size. |
 | Review | The text, editable, and "Return insert". |
-| Inserted | It shrinks to a check mark and "Inserted". |
+| Inserted | It shrinks to a green check mark and "Inserted". |
 | No text field | It shrinks to a copy icon and "Copied to clipboard". |
 | Cleanup failed | It shrinks to a warning icon and "Cleanup failed". The uncleaned text is inserted. |
 | Password field | A lock and "Password field. Dictation is off here." |
+
+**Beside the notch.** At the top of a screen with a notch, a message does not hang below it: the pill pulls up to the notch's height, with the icon on one side and one word on the other ("Inserted", "Copied", "Password"), each the same distance from its edge of the pill. A new message takes the same form, with a word that fits one side.
+
+**Changing.** What the pill shows fades out before a message fades in.
 
 **Colors.** Four to pick from, and no others. Strength is the glow's opacity at full voice, which the pulse takes a little above and well below.
 
@@ -288,6 +299,7 @@ shortcut:
   silence_timeout: 7    # seconds, 0 = off
   cleanup_key: c        # while recording
   review_key: r         # while recording
+  paste_last_key: control+command+v
 
 speech:
   model: parakeet       # parakeet | apple

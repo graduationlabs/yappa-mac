@@ -14,10 +14,22 @@ final class PillModel {
     var height = PillLayout.height(lines: 1)
     /// How high the glow is, following the voice.
     var level = Glow.still
+    /// The pill's width, which is less when it only has a short message.
+    var width = PillLayout.width
     /// Whether nothing may move.
     var still = false
 
     static let font = NSFont.systemFont(ofSize: 14)
+
+    /// The notch a pill in this position hangs from, or zero.
+    func hangsFrom(_ position: Config.Pill.Position) -> CGSize {
+        position == .top ? notch : .zero
+    }
+
+    /// The width each side of the notch needs for a message: its word, or its icon if that is wider.
+    static func side(_ message: PillContent.Message) -> CGFloat {
+        max(ceil((message.word as NSString).size(withAttributes: [.font: font]).width) + 1, 18)
+    }
 
     var lines: [String] {
         PillContent.lines(of: content.text, width: PillLayout.textWidth) {
@@ -33,7 +45,9 @@ struct PillView: View {
 
     var body: some View {
         PillBody(
-            model: model, position: position, palette: palette, progress: model.progress, height: model.height
+            model: model, position: position, palette: palette, progress: model.progress,
+            height: model.height,
+            width: model.width
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: position == .top ? .top : .bottom)
         // The top pill lies over the menu bar and the notch on purpose.
@@ -48,18 +62,19 @@ private struct PillBody: View, Animatable {
     let palette: Config.Pill.Palette
     var progress: Double
     var height: CGFloat
+    var width: CGFloat
 
-    nonisolated var animatableData: AnimatablePair<Double, CGFloat> {
-        get { AnimatablePair(progress, height) }
-        set { (progress, height) = (newValue.first, newValue.second) }
+    nonisolated var animatableData: AnimatablePair<Double, AnimatablePair<CGFloat, CGFloat>> {
+        get { AnimatablePair(progress, AnimatablePair(height, width)) }
+        set { (progress, height, width) = (newValue.first, newValue.second.first, newValue.second.second) }
     }
 
     private static let white = Color(red: 0.96, green: 0.96, blue: 0.97)
     private static let dim = Color(red: 0.71, green: 0.71, blue: 0.73)
 
     var body: some View {
-        let notch = position == .top ? model.notch : .zero
-        let frame = PillMotion.frame(position, at: progress, body: height, notch: notch)
+        let notch = model.hangsFrom(position)
+        let frame = PillMotion.frame(position, at: progress, body: height, notch: notch, width: width)
         let size = CGSize(width: frame.width + 2 * PillLayout.flare, height: frame.height)
         let shape = PillShape(position: position)
 
@@ -67,23 +82,47 @@ private struct PillBody: View, Animatable {
             .frame(width: size.width, height: size.height)
             // The glow arrives with the words. It is not there at all while the pill is closed.
             .overlay(alignment: .bottom) {
-                if frame.wordsOpacity > 0 {
+                if frame.wordsOpacity > 0, model.content.message == nil {
                     GlowView(
                         palette: palette, level: model.still ? Glow.still : model.level, still: model.still
                     )
                     .frame(width: frame.width)
                     .opacity(frame.wordsOpacity)
+                    .transition(fade)
                 }
             }
             // The words keep their place and size while the pill moves around them.
             .overlay(alignment: position == .top ? .top : .bottom) {
-                words
-                    .opacity(frame.wordsOpacity)
-                    .padding(.top, position == .top ? PillLayout.padding.top + notch.height : 0)
-                    .padding(.bottom, position == .bottom ? PillLayout.padding.bottom : 0)
-                    .fixedSize()
+                ZStack(alignment: position == .top ? .top : .bottom) {
+                    if let message = model.content.message, notch.width > 0 {
+                        NotchMessageView(message: message, notch: notch)
+                            .transition(fade)
+                    } else if let message = model.content.message {
+                        placed(MessageView(message: message), below: notch)
+                            .transition(fade)
+                    } else {
+                        placed(words, below: notch)
+                            .transition(fade)
+                    }
+                }
+                .opacity(frame.wordsOpacity)
+                .fixedSize()
             }
             .clipShape(shape)
+    }
+
+    private func placed(_ content: some View, below notch: CGSize) -> some View {
+        content
+            .padding(.top, position == .top ? PillLayout.padding.top + notch.height : 0)
+            .padding(.bottom, position == .bottom ? PillLayout.padding.bottom : 0)
+    }
+
+    /// What was there leaves before the new arrives. With Reduce Motion it changes at once.
+    private var fade: AnyTransition {
+        if model.still { return .identity }
+        return .asymmetric(
+            insertion: .opacity.animation(.easeIn(duration: 0.15).delay(0.1)),
+            removal: .opacity.animation(.easeOut(duration: 0.1)))
     }
 
     private var words: some View {
@@ -116,6 +155,60 @@ private struct PillBody: View, Animatable {
         }
         // New words appear at once; only the pill's size is animated.
         .transaction { $0.animation = nil }
+    }
+}
+
+/// An icon and a few words.
+private struct MessageView: View {
+    let message: PillContent.Message
+
+    var body: some View {
+        HStack(spacing: 10) {
+            MessageIcon(message: message)
+            MessageWords(text: message.text)
+        }
+        .font(Font(PillModel.font))
+        .frame(height: PillLayout.lineHeight)
+    }
+}
+
+/// The icon on one side of the notch and a word on the other, each the same distance from its edge.
+private struct NotchMessageView: View {
+    let message: PillContent.Message
+    let notch: CGSize
+
+    var body: some View {
+        let side = PillModel.side(message)
+        HStack(spacing: notch.width + 2 * PillLayout.notchGap) {
+            MessageIcon(message: message).frame(width: side, alignment: .leading)
+            MessageWords(text: message.word).frame(width: side, alignment: .trailing)
+        }
+        .font(Font(PillModel.font))
+        .frame(height: notch.height)
+    }
+}
+
+private struct MessageWords: View {
+    let text: String
+
+    var body: some View {
+        Text(text).lineLimit(1).foregroundStyle(Color(red: 0.96, green: 0.96, blue: 0.97))
+    }
+}
+
+private struct MessageIcon: View {
+    let message: PillContent.Message
+
+    var body: some View {
+        Image(systemName: icon.name).foregroundStyle(icon.color).accessibilityHidden(true)
+    }
+
+    private var icon: (name: String, color: Color) {
+        switch message {
+        case .inserted: ("checkmark", Color(red: 0.44, green: 0.86, blue: 0.55))
+        case .copied: ("doc.on.doc", Color(red: 0.54, green: 0.71, blue: 1))
+        case .password: ("lock.fill", Color(red: 1, green: 0.54, blue: 0.5))
+        }
     }
 }
 

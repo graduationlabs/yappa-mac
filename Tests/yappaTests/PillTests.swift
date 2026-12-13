@@ -110,3 +110,44 @@ func theWordsWaitForRoomAndThePillStaysInItsWindow(position: Config.Pill.Positio
     #expect(moving.window.isVisible, "it is still closing")
     moving.window.orderOut(nil)
 }
+
+@Test func aMessageReplacesTheWords() {
+    var pill = PillContent()
+    pill.say(.inserted)
+    #expect(pill.message == nil, "there is no pill to say it in")
+    pill.open()
+    pill.hear("see you")
+    pill.say(.copied)
+    pill.hear("too late")
+    #expect(pill.message == .copied && pill.words == "see you")
+    pill.open()
+    #expect(pill.message == nil)
+}
+
+@Test func theShortMessagesShrinkThePill() {
+    #expect(PillContent.Message.inserted.width < PillContent.Message.copied.width)
+    #expect(PillContent.Message.copied.width < Double(PillLayout.width))
+    #expect(PillContent.Message.password.width == Double(PillLayout.width))
+}
+
+@Test func aShortMessageNeverMakesThePillNarrowerThanTheNotch() {
+    let tick: CGFloat = 120
+    let top = PillMotion.frame(.top, at: 1, body: 44, notch: notch, width: tick)
+    #expect(top.width == notch.width)
+    #expect(PillMotion.frame(.bottom, at: 1, body: 44, notch: .zero, width: tick).width == tick)
+}
+
+@Test(arguments: [PillContent.Message.inserted, .copied, .password])
+func besideTheNotchAMessageIsNoTallerThanTheNotch(message: PillContent.Message) {
+    let size = PillLayout.size(of: message, notch: notch, side: 60)
+    let open = PillMotion.frame(.top, at: 1, body: size.height, notch: notch, width: size.width)
+    #expect(open.height == notch.height)
+    #expect(open.width == notch.width + 2 * (60 + PillLayout.notchGap + PillLayout.notchEnd))
+    #expect(open.width < PillLayout.width)
+}
+
+@Test(arguments: [PillContent.Message.inserted, .copied, .password])
+func withoutANotchAMessageKeepsItsLineAndWords(message: PillContent.Message) {
+    let size = PillLayout.size(of: message, notch: .zero, side: 60)
+    #expect(size == CGSize(width: message.width, height: PillLayout.height(lines: 1)))
+}

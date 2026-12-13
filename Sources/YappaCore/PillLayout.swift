@@ -14,10 +14,23 @@ public enum PillLayout {
     /// The gap under the bottom pill.
     public static let margin: CGFloat = 12
 
+    /// Beside the notch: the room between it and what a message shows, and between that and the edge.
+    public static let notchGap: CGFloat = 10
+    public static let notchEnd: CGFloat = padding.side
+
     public static var textWidth: CGFloat { width - 2 * padding.side }
 
     public static func height(lines: Int) -> CGFloat {
         CGFloat(min(max(lines, 1), PillContent.maxLines)) * lineHeight + padding.top + padding.bottom
+    }
+
+    /// The size of a pill that only holds a message. `notch` is the notch the pill hangs from, or zero,
+    /// and `side` the width of the wider of the icon and the word. Beside a notch there is nothing below
+    /// it, so the height, which is measured below the notch, is 0.
+    public static func size(of message: PillContent.Message, notch: CGSize, side: CGFloat) -> CGSize {
+        guard notch.width > 0 else { return CGSize(width: message.width, height: height(lines: 1)) }
+        // Both sides are the same, so the notch stays in the middle.
+        return CGSize(width: notch.width + 2 * (notchGap + side + notchEnd), height: 0)
     }
 
     /// The window that holds the pill, big enough for its largest size. `screen` is the whole display,

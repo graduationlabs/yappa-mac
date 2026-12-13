@@ -31,12 +31,15 @@ public struct Config: Codable, Equatable, Sendable {
         public var silenceTimeout = 7
         public var cleanupKey = "c"
         public var styleKey = "s"
+        /// Puts the last dictation in again.
+        public var pasteLastKey = "control+command+v"
 
         enum CodingKeys: String, CodingKey {
             case key, mode
             case silenceTimeout = "silence_timeout"
             case cleanupKey = "cleanup_key"
             case styleKey = "style_key"
+            case pasteLastKey = "paste_last_key"
         }
     }
 
@@ -164,7 +167,14 @@ public struct Config: Codable, Equatable, Sendable {
     }
 
     private func validate() throws {
-        _ = try KeyCombo(shortcut.key)
+        let dictation = try KeyCombo(shortcut.key)
+        let pasteLast = try KeyCombo(shortcut.pasteLastKey)
+        guard !pasteLast.isModifierKey else {
+            throw ConfigError(description: "'shortcut.paste_last_key' cannot be a modifier on its own")
+        }
+        guard pasteLast != dictation else {
+            throw ConfigError(description: "'shortcut.paste_last_key' is already the dictation shortcut")
+        }
         for name in [shortcut.cleanupKey, shortcut.styleKey] where KeyCombo.code(for: name) == nil {
             throw ConfigError(description: "'\(name)' is not a known key")
         }

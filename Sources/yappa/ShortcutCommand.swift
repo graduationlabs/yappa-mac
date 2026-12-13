@@ -20,6 +20,8 @@ struct Shortcut: ParsableCommand {
         }
         var config = try Config.load()
         config.shortcut.key = combo.text
+        // Never save a config that the service would refuse to start with.
+        _ = try Config(yaml: config.yaml())
         try config.save()
 
         // Restart a running service, so that the old shortcut stops working at once.

@@ -1,8 +1,7 @@
-import AppKit
+import Foundation
 import YappaCore
 
-/// Ties the shortcut to the microphone, the silence timeout and the speech model. Until text can be
-/// typed into fields, it is left on the clipboard.
+/// Ties the shortcut to the microphone, the silence timeout, the speech model and the field the words go to.
 @MainActor
 final class Dictation {
     /// One press-to-finish recording.
@@ -24,10 +23,16 @@ final class Dictation {
     private let pill: PillPanel
     private var detector: SpeechDetector?
     private var session: Session?
-    private var work: Task<Void, Never>?
+    /// The newest dictation, which alone may say something in the pill.
+    private var latest: Session?
+    private let inserter: Inserter
+    private(set) var work: Task<Void, Never>?
+    /// The newest words, to be pasted again if they did not arrive. In memory only: never saved or logged.
+    var lastText: String?
 
-    init(config: Config, pill: PillPanel) throws {
+    init(config: Config, pill: PillPanel, inserter: Inserter = Inserter()) throws {
         self.pill = pill
+        self.inserter = inserter
         router = try KeyRouter(config: config)
         timeout = TimeInterval(config.shortcut.silenceTimeout)
         engine = makeSpeechEngine(config.speech.model)
@@ -48,10 +53,13 @@ final class Dictation {
         }
     }
 
+    var isRecording: Bool { router.isRecording }
+
     /// Returns whether to hide the key from the focused app.
     func handle(_ input: KeyInput) -> Bool {
         let result = router.handle(input, at: now)
         if let action = result.action { perform(action) }
+        if result.pasteLast { pasteLast() }
         return result.swallow
     }
 
@@ -65,11 +73,18 @@ final class Dictation {
         case .cancel:
             session?.cancelled = true
             stop()
+            pill.close()
         case .toggleCleanup, .toggleStyle: break
         }
     }
 
     private func start() {
+        if inserter.target() == .password {
+            router.reset()
+            pill.say(.password)
+            log("password field, not recording")
+            return
+        }
         let (stream, continuation) = AsyncStream<[Float]>.makeStream()
         do {
             let pill = self.pill
@@ -84,6 +99,7 @@ final class Dictation {
         }
         let session = Session(continuation)
         self.session = session
+        latest = session
         pill.open()
         log("microphone on")
         var timer = SilenceTimer(timeout: timeout, start: now)
@@ -119,12 +135,14 @@ final class Dictation {
                 } else if detector != nil && !session.heardSpeech {
                     await engine.cancel()
                     log("no speech heard")
+                    close(after: session)
                 } else {
-                    deliver(try await engine.finish())
+                    await deliver(try await engine.finish(), of: session)
                 }
             } catch {
                 await engine.cancel()
                 log("transcription failed: \(error)")
+                close(after: session)
             }
         }
     }
@@ -133,18 +151,47 @@ final class Dictation {
         microphone.stop()
         session?.audio.finish()
         session = nil
-        pill.close()
         log("microphone off")
     }
 
-    private func deliver(_ text: String) {
+    private func deliver(_ text: String, of session: Session) async {
         guard !text.isEmpty else {
             log("no text")
+            close(after: session)
             return
         }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
-        log("copied \(text.split(whereSeparator: \.isWhitespace).count) words to the clipboard")
+        lastText = text
+        await insert(text, for: session)
+    }
+
+    private func pasteLast() {
+        if inserter.target() == .password {
+            pill.say(.password)
+            log("password field, not pasting")
+            return
+        }
+        let current = latest
+        let previous = work
+        work = Task {
+            // A dictation that is still on its way is the last one.
+            await previous?.value
+            guard let lastText else { return log("nothing to paste yet") }
+            await insert(lastText, for: current)
+        }
+    }
+
+    /// Puts the words in and says in the pill how that went, unless a newer dictation is using it.
+    private func insert(_ text: String, for session: Session?) async {
+        let words = text.split(whereSeparator: \.isWhitespace).count
+        await inserter.insert(text) { inserted in
+            log(inserted ? "inserted \(words) words" : "left \(words) words on the clipboard")
+            if latest === session { pill.say(inserted ? .inserted : .copied) }
+        }
+    }
+
+    /// Closes the pill, unless a newer dictation is using it.
+    private func close(after session: Session) {
+        if latest === session { pill.close() }
     }
 
     /// Goes to the service log. Audio and text are never logged.

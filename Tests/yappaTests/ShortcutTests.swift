@@ -94,3 +94,29 @@ func unusableShortcutsAreRefused(text: String) {
     #expect(!system.contains(try KeyCombo("control+space")))
     #expect(try KeyCombo("right_option").familiarUse == nil)
 }
+
+@Test func pasteLastHasItsOwnShortcut() throws {
+    var keys = try router("right_option")
+    let pressed = keys.handle(KeyInput(.down, code: 9, modifiers: [.control, .command]), at: 0)
+    #expect(pressed == .init(swallow: true, pasteLast: true))
+    let held = KeyInput(.down, code: 9, modifiers: [.control, .command], isRepeat: true)
+    #expect(keys.handle(held, at: 0.1) == .init(swallow: true), "once for each press")
+    #expect(keys.handle(KeyInput(.up, code: 9), at: 0.2) == .init(swallow: true))
+    #expect(keys.handle(KeyInput(.down, code: 9, modifiers: [.command]), at: 1) == .init(), "plain paste")
+}
+
+@Test func nothingIsPastedAgainWhileRecording() throws {
+    var keys = try router("right_option")
+    _ = keys.handle(KeyInput(.modifiersChanged, code: 61, pressed: true), at: 0)
+    let pressed = keys.handle(KeyInput(.down, code: 9, modifiers: [.control, .command]), at: 3)
+    #expect(!pressed.pasteLast)
+}
+
+@Test(arguments: ["right_command", "right_option"])
+func pasteLastCannotBeAModifierOnItsOwn(key: String) {
+    #expect(throws: ConfigError.self) { try Config(yaml: "shortcut:\n  paste_last_key: \(key)") }
+}
+
+@Test func theTwoShortcutsMustDiffer() {
+    #expect(throws: ConfigError.self) { try Config(yaml: "shortcut:\n  key: control+command+v") }
+}
