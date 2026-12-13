@@ -31,8 +31,16 @@ final class PillModel {
         max(ceil((message.word as NSString).size(withAttributes: [.font: font]).width) + 1, 18)
     }
 
+    /// The room left for the words beside the tag.
+    var wordsWidth: CGFloat {
+        let tag = content.tag.map {
+            ceil(($0 as NSString).size(withAttributes: [.font: Self.font]).width) + 10
+        }
+        return PillLayout.textWidth - (tag ?? 0)
+    }
+
     var lines: [String] {
-        PillContent.lines(of: content.text, width: PillLayout.textWidth) {
+        PillContent.lines(of: content.text, width: wordsWidth) {
             ($0 as NSString).size(withAttributes: [.font: Self.font]).width
         }
     }
@@ -137,7 +145,7 @@ private struct PillBody: View, Animatable {
         }
         .font(Font(PillModel.font))
         .foregroundStyle(model.content.words.isEmpty ? Self.dim : Self.white)
-        .frame(width: PillLayout.textWidth, alignment: .leading)
+        .frame(width: model.wordsWidth, alignment: .leading)
         // Once the oldest words have moved up, the top line fades to say there was more.
         .mask(alignment: .top) {
             LinearGradient(
@@ -155,6 +163,15 @@ private struct PillBody: View, Animatable {
         }
         // New words appear at once; only the pill's size is animated.
         .transaction { $0.animation = nil }
+        .frame(width: PillLayout.textWidth, alignment: .leading)
+        .overlay(alignment: .topTrailing) {
+            if let tag = model.content.tag {
+                Text(tag)
+                    .font(Font(PillModel.font))
+                    .foregroundStyle(Self.dim)
+                    .frame(height: PillLayout.lineHeight)
+            }
+        }
     }
 }
 
@@ -200,7 +217,15 @@ private struct MessageIcon: View {
     let message: PillContent.Message
 
     var body: some View {
-        Image(systemName: icon.name).foregroundStyle(icon.color).accessibilityHidden(true)
+        if message == .cleaning {
+            ProgressView()
+                .controlSize(.small)
+                .environment(\.colorScheme, .dark)
+                .frame(height: PillLayout.lineHeight)
+                .accessibilityHidden(true)
+        } else {
+            Image(systemName: icon.name).foregroundStyle(icon.color).accessibilityHidden(true)
+        }
     }
 
     private var icon: (name: String, color: Color) {
@@ -208,6 +233,9 @@ private struct MessageIcon: View {
         case .inserted: ("checkmark", Color(red: 0.44, green: 0.86, blue: 0.55))
         case .copied: ("doc.on.doc", Color(red: 0.54, green: 0.71, blue: 1))
         case .password: ("lock.fill", Color(red: 1, green: 0.54, blue: 0.5))
+        // Shown as a spinner instead.
+        case .cleaning: ("", .clear)
+        case .cleanupFailed: ("exclamationmark.triangle.fill", Color(red: 1, green: 0.78, blue: 0.4))
         }
     }
 }

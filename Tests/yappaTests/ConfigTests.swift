@@ -14,6 +14,7 @@ import YappaCore
     #expect(config.shortcut.mode == .auto)
     #expect(config.shortcut.silenceTimeout == 7)
     #expect(config.speech.model == .parakeet)
+    #expect(!config.cleanup.enabled)
     #expect(config.cleanup.model == .apple)
     #expect(config.cleanup.style == .polished)
     #expect(!config.review)
@@ -38,6 +39,7 @@ import YappaCore
     ("colour: red", "Unknown setting 'colour'"),
     ("cleanup:\n  stlye: light", "Unknown setting 'cleanup.stlye'"),
     ("cleanup:\n  style: fancy", "not one of: light, polished"),
+    ("cleanup:\n  model: s1-mini", "not one of: apple"),
     ("review: perhaps", "'review'"),
     ("pill:\n  position: left", "not one of: top, bottom"),
     ("pill:\n  color: red", "not one of: gl-blue, pastel-blue, pastel-ochre, pastel-sienna"),

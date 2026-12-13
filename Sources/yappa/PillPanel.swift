@@ -18,6 +18,9 @@ final class PillPanel {
     private let position: Config.Pill.Position
     /// Counts openings and closings, so that an old closing never hides a newer pill.
     private var moves = 0
+    /// Count dictations shown and cleanup switches, so that an old note never changes a newer one.
+    private var openings = 0
+    private var switches = 0
     private let reduceMotion: () -> Bool
     /// Whether the pill on the window now is the one nobody is meant to see.
     private var rehearsing = false
@@ -91,6 +94,7 @@ final class PillPanel {
         // A real pill takes over from the unseen one, and opens from closed like any other.
         if rehearsing { endRehearsal() }
         moves += 1
+        openings += 1
         let wasOpen = model.content.isOpen
         model.notch = notch(of: screen)
         model.still = reduceMotion()
@@ -123,9 +127,42 @@ final class PillPanel {
     func hear(_ words: String) {
         model.content.hear(words)
         guard model.content.message == nil else { return }
+        grow()
+    }
+
+    private func grow() {
+        guard model.content.isOpen, model.content.message == nil else { return }
         let height = PillLayout.height(lines: model.lines.count)
         if height != model.height {
             withAnimation(motion(.easeOut(duration: 0.15))) { model.height = height }
+        }
+    }
+
+    var content: PillContent { model.content }
+
+    /// Shrinks to a spinner and "Cleaning up", which stays until the next message says how it went.
+    func clean(_ words: String) {
+        guard model.content.isOpen, model.content.message == nil else { return }
+        model.level = Glow.still
+        withAnimation(motion(.easeOut(duration: 0.2))) {
+            model.content.clean(words)
+            fit(.cleaning)
+        }
+    }
+
+    /// Says that cleanup was turned on or off, and then leaves "raw" for as long as it is off.
+    func cleanup(_ on: Bool) {
+        let note = on ? "Cleanup on" : "Cleanup off"
+        model.content.mark(note)
+        grow()
+        switches += 1
+        let this = switches
+        let opening = openings
+        Task {
+            try? await Task.sleep(for: .milliseconds(1_600))
+            guard switches == this, openings == opening else { return }
+            model.content.mark(on ? nil : "raw")
+            grow()
         }
     }
 

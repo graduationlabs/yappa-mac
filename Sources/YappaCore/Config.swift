@@ -50,10 +50,11 @@ public struct Config: Codable, Equatable, Sendable {
     }
 
     public struct Cleanup: Codable, Equatable, Sendable {
-        public enum Model: String, Choice { case apple, qwen, gemma }
+        /// S1-mini joins these once it is built.
+        public enum Model: String, Choice { case apple }
         public enum Style: String, Choice { case light, polished }
 
-        public var enabled = true
+        public var enabled = false
         public var model = Model.apple
         public var style = Style.polished
         public var formatting = true
