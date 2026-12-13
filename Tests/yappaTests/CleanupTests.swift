@@ -140,7 +140,7 @@ func theCleanupKeyTurnsItOnOrOffForOneDictation(enabled: Bool, presses: Int, run
     let rig = try Rig(hears: spoken, cleanup: enabled, model: model)
     rig.tap()
     for _ in 0..<presses { rig.cleanupKey() }
-    #expect(rig.panel.content.tag != nil)
+    #expect(rig.panel.content.badge == (runs ? .cleanupOn : .cleanupOff))
     rig.tap()
     await rig.done()
     #expect(model.asked.count == (runs ? 1 : 0))

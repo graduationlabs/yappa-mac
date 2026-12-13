@@ -31,12 +31,16 @@ final class PillModel {
         max(ceil((message.word as NSString).size(withAttributes: [.font: font]).width) + 1, 18)
     }
 
-    /// The room left for the words beside the tag.
+    /// The room left for the words beside the badge.
     var wordsWidth: CGFloat {
-        let tag = content.tag.map {
-            ceil(($0 as NSString).size(withAttributes: [.font: Self.font]).width) + 10
-        }
-        return PillLayout.textWidth - (tag ?? 0)
+        let badge = content.badge.map { Self.width(of: $0) + 10 }
+        return PillLayout.textWidth - (badge ?? 0)
+    }
+
+    static let badgeFont = NSFont.systemFont(ofSize: 11, weight: .semibold)
+
+    static func width(of badge: PillContent.Badge) -> CGFloat {
+        ceil((badge.text as NSString).size(withAttributes: [.font: badgeFont]).width) + 16
     }
 
     var lines: [String] {
@@ -165,12 +169,29 @@ private struct PillBody: View, Animatable {
         .transaction { $0.animation = nil }
         .frame(width: PillLayout.textWidth, alignment: .leading)
         .overlay(alignment: .topTrailing) {
-            if let tag = model.content.tag {
-                Text(tag)
-                    .font(Font(PillModel.font))
-                    .foregroundStyle(Self.dim)
-                    .frame(height: PillLayout.lineHeight)
+            if let badge = model.content.badge {
+                BadgeView(badge: badge).frame(height: PillLayout.lineHeight)
             }
+        }
+    }
+}
+
+/// A small filled label, so that a switch cannot be missed among the words.
+private struct BadgeView: View {
+    let badge: PillContent.Badge
+
+    var body: some View {
+        Text(badge.text)
+            .font(Font(PillModel.badgeFont))
+            .foregroundStyle(.black)
+            .frame(width: PillModel.width(of: badge), height: 18)
+            .background(color, in: Capsule())
+    }
+
+    private var color: Color {
+        switch badge {
+        case .cleanupOn: Color(red: 0.54, green: 0.71, blue: 1)
+        case .cleanupOff: Color(red: 1, green: 0.78, blue: 0.4)
         }
     }
 }

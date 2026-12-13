@@ -43,8 +43,19 @@ public struct PillContent: Equatable, Sendable {
     public private(set) var words = ""
     /// Whether the words are being cleaned up.
     public var isCleaning: Bool { message == .cleaning }
-    /// A short note at the end of the first line, such as "raw".
-    public private(set) var tag: String?
+    /// A label at the end of the first line, saying what the cleanup key just did.
+    public enum Badge: Equatable, Sendable {
+        case cleanupOn, cleanupOff
+
+        public var text: String {
+            switch self {
+            case .cleanupOn: "Cleanup on"
+            case .cleanupOff: "Cleanup off"
+            }
+        }
+    }
+
+    public private(set) var badge: Badge?
 
     public init() {}
 
@@ -55,7 +66,7 @@ public struct PillContent: Equatable, Sendable {
         isOpen = true
         words = ""
         message = nil
-        tag = nil
+        badge = nil
     }
 
     public mutating func say(_ message: Message) {
@@ -73,8 +84,8 @@ public struct PillContent: Equatable, Sendable {
         message = .cleaning
     }
 
-    public mutating func mark(_ tag: String?) {
-        if isOpen { self.tag = tag }
+    public mutating func mark(_ badge: Badge?) {
+        if isOpen { self.badge = badge }
     }
 
     public mutating func close() {

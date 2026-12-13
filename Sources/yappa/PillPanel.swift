@@ -150,18 +150,19 @@ final class PillPanel {
         }
     }
 
-    /// Says that cleanup was turned on or off, and then leaves "raw" for as long as it is off.
+    /// Says that cleanup was turned on or off. "Off" stays for the rest of the dictation; "on" is the usual
+    /// state, so that badge goes again.
     func cleanup(_ on: Bool) {
-        let note = on ? "Cleanup on" : "Cleanup off"
-        model.content.mark(note)
+        model.content.mark(on ? .cleanupOn : .cleanupOff)
         grow()
         switches += 1
+        guard on else { return }
         let this = switches
         let opening = openings
         Task {
-            try? await Task.sleep(for: .milliseconds(1_600))
+            try? await Task.sleep(for: .milliseconds(1_500))
             guard switches == this, openings == opening else { return }
-            model.content.mark(on ? nil : "raw")
+            model.content.mark(nil)
             grow()
         }
     }

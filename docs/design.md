@@ -125,9 +125,9 @@ With Reduce Motion on in macOS, nothing moves: the pill appears, grows and disap
 
 **Words.** "Listening" until the first word. The pill grows as the user speaks, down from the top or up from the bottom, to at most four lines. After that the oldest words move up and fade out.
 
-Built so far: the note for C and the "raw" tag, not the shortcut hints.
+Built so far: the badge for C, not the shortcut hints.
 
-**Shortcuts.** "C clean", "R review" and "Esc cancel" sit on the line for the first 2 seconds, then fold away so the words get the full width. Pressing C or R shows "Cleanup off" or "Review on" (and the reverse) there for about 1.6 seconds. After that a small "raw" or "review" tag stays for as long as it applies.
+**Shortcuts.** "C clean", "R review" and "Esc cancel" sit on the line for the first 2 seconds, then fold away so the words get the full width. Pressing C or R puts a filled badge at the end of the first line. "Cleanup off" (amber) and "Review on" stay for as long as they apply; "Cleanup on" (blue) and "Review off" go after about 1.5 seconds.
 
 **Glow.** A soft gradient drifts along the bottom edge of the pill and breathes in a slow pulse, every 1.8 seconds. It lifts while the user speaks, settles at pauses and is gone once the talking is over and a status shows. There is no waveform.
 
