@@ -62,10 +62,10 @@ The silence timeout defaults to 7 seconds and restarts whenever speech is heard.
 
 1. Click into a text field and press the shortcut. A sound plays and [the pill](#pill) opens.
 2. Talk. The text shows live in the pill, which does not take the cursor away from the field.
-3. Stop by releasing, pressing again or staying silent. Spoken [numbers](#numbers) are written as digits.
+3. Stop by releasing, pressing again or staying silent. A sound plays. Spoken [numbers](#numbers) are written as digits.
 4. Cleanup runs, if on (see [Cleanup](#cleanup)).
 5. With review off (default), the text is inserted. With review on, edit it in the pill and press Return.
-6. A sound plays, and the pill confirms and closes.
+6. The pill confirms and closes.
 
 While recording:
 
@@ -85,7 +85,7 @@ The C and R keys can be changed in the config.
 | Nothing takes the pasted text | It stays on the clipboard. |
 | Finder, with no text box open | It is copied only: Finder would make a file of a paste. |
 | Cleanup takes too long | As for a failure. The time limit is set when cleanup is built. |
-| Password field | Dictation is refused, with a warning and its own sound. |
+| Password field | Dictation is refused, with a warning and the alert sound. |
 | Very short press in `hold` mode | Ignored. In `tap` and `auto`, a short press starts recording. |
 
 Text is inserted by pasting it. Yappa hands the text over only when something asks for it, so it knows whether the paste was taken. If it was, the previous clipboard contents are restored, unless something newer was copied meanwhile. If nothing asks within a second, the text stays on the clipboard. The pasted text is marked so that clipboard managers do not keep it. Many apps do not say where the cursor is, so this is also how Yappa decides what happened there; a read is good evidence, not proof, that the text arrived.
@@ -99,10 +99,10 @@ A password field is one macOS marks as secure, or one it says nothing about whil
 | Sound | Plays when |
 | --- | --- |
 | Start | Recording starts. |
-| Finish | The pill says "Inserted" or "Copied to clipboard", also after pasting the last dictation again. Also when a dictation ends with nothing to insert: Esc, or no speech heard, including after the silence timeout. It is left out if a newer dictation has started by then. |
-| Refusal | Dictating or pasting is tried in a password field. |
+| Finish | Recording stops: the shortcut is released or pressed again, silence or Esc. It says the microphone is off, however long the words then take. Also after pasting the last dictation again, where nothing was recorded. |
+| Alert | Dictating or pasting is tried in a password field, or cleanup fails. |
 
-Failures are silent, and so is a press of the shortcut that turns out to be typing. `sounds: false` turns all three off.
+Other failures are silent, and so is a press of the shortcut that turns out to be typing. `sounds: false` turns all three off.
 
 The microphone picks up the start sound, and the speech model then writes "Hmm." for it. So recording starts when the sound is over: what is captured in the first 0.75 seconds is thrown away. The cost: words said while the sound plays are lost. With `sounds: false`, recording starts at once.
 
@@ -125,9 +125,9 @@ With Reduce Motion on in macOS, nothing moves: the pill appears, grows and disap
 
 **Words.** "Listening" until the first word. The pill grows as the user speaks, down from the top or up from the bottom, to at most four lines. After that the oldest words move up and fade out.
 
-Built so far: the note for C and the "raw" tag, not the shortcut hints.
+Built so far: the badge for C, not the shortcut hints.
 
-**Shortcuts.** "C clean", "R review" and "Esc cancel" sit on the line for the first 2 seconds, then fold away so the words get the full width. Pressing C or R shows "Cleanup off" or "Review on" (and the reverse) there for about 1.6 seconds. After that a small "raw" or "review" tag stays for as long as it applies.
+**Shortcuts.** "C clean", "R review" and "Esc cancel" sit on the line for the first 2 seconds, then fold away so the words get the full width. Pressing C or R puts a filled badge at the end of the first line. "Cleanup on" is pastel green and "Cleanup off" amber, and both go after about 1.5 seconds.
 
 **Glow.** A soft gradient drifts along the bottom edge of the pill and breathes in a slow pulse, every 1.8 seconds. It lifts while the user speaks, settles at pauses and is gone once the talking is over and a status shows. There is no waveform.
 

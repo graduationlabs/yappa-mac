@@ -132,7 +132,7 @@ func withoutAFieldTheWordsAreOnlyCopied(target: InsertionTarget) async {
     #expect(dictation.handle(pressed) == false)
     #expect(panel.message == .password)
     #expect(!dictation.isRecording)
-    #expect(played == [.refused])
+    #expect(played == [.alert])
     panel.close()
 }
 
@@ -173,7 +173,7 @@ private func pasteLast(
 
 @MainActor @Test func theLastDictationIsNotPastedIntoAPasswordField() async throws {
     let (desk, panel, played) = try await pasteLast("see you Friday", into: .password)
-    #expect(played == [.refused])
+    #expect(played == [.alert])
     #expect(desk.pasted.isEmpty && desk.held == "a link")
     #expect(panel.message == .password)
     panel.close()

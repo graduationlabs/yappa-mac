@@ -99,6 +99,7 @@ func afterAFailureTheUncleanedTextIsPutIn(which: Int) async throws {
     #expect(rig.lastText == spoken)
     #expect(rig.recorded.map(\.cleanupRan) == [true])
     #expect(rig.recorded.map(\.cleanupFailed) == [true])
+    #expect(rig.played == [.start, .finish, .alert])
 }
 
 @MainActor @Test func aModelThatNeverAnswersIsNotWaitedFor() async throws {
@@ -139,7 +140,7 @@ func theCleanupKeyTurnsItOnOrOffForOneDictation(enabled: Bool, presses: Int, run
     let rig = try Rig(hears: spoken, cleanup: enabled, model: model)
     rig.tap()
     for _ in 0..<presses { rig.cleanupKey() }
-    #expect(rig.panel.content.tag != nil)
+    #expect(rig.panel.content.badge == (runs ? .cleanupOn : .cleanupOff))
     rig.tap()
     await rig.done()
     #expect(model.asked.count == (runs ? 1 : 0))
