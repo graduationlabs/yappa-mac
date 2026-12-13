@@ -10,7 +10,7 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$binary" "$app/Contents/MacOS/yappa"
 cp Sources/yappa/Info.plist "$app/Contents/Info.plist"
-cp Resources/brand/lockup-white.svg "$app/Contents/Resources/"
+cp Resources/brand/lockup-white.svg Resources/menubar.svg "$app/Contents/Resources/"
 for key in CFBundleShortVersionString CFBundleVersion; do
     /usr/libexec/PlistBuddy -c "Add :$key string $version" "$app/Contents/Info.plist"
 done
