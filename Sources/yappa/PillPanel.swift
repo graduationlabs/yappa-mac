@@ -195,15 +195,34 @@ final class PillPanel {
         window.setFrame(
             beside?.window
                 ?? PillLayout.window(
-                    model.position, screen: screen.frame,
-                    visible: PillLayout.above(
-                        dock: dock(), visible: screen.visibleFrame, screen: screen.frame,
-                        top: NSScreen.screens.first?.frame.maxY ?? 0),
+                    model.position, screen: screen.frame, visible: aboveDock(screen),
                     notch: model.notch.height),
             display: true)
         window.orderFrontRegardless()
+        if model.position == .bottom { followDock(on: screen) }
         withAnimation(motion(.linear(duration: PillMotion.duration))) { model.progress = 1 }
         if message == nil { fadeKeys() }
+    }
+
+    private func aboveDock(_ screen: NSScreen) -> CGRect {
+        PillLayout.above(
+            dock: dock(), visible: screen.visibleFrame, screen: screen.frame,
+            top: NSScreen.screens.first?.frame.maxY ?? 0)
+    }
+
+    /// Moves the bottom pill when a Dock that hides itself slides in or out under it.
+    private func followDock(on screen: NSScreen) {
+        let opening = openings
+        Task {
+            while openings == opening, model.content.isOpen {
+                try? await Task.sleep(for: .milliseconds(100))
+                guard openings == opening, model.content.isOpen, model.position == .bottom else { return }
+                let y = PillLayout.window(
+                    .bottom, screen: screen.frame, visible: aboveDock(screen), notch: 0
+                ).minY
+                if window.frame.minY != y { window.setFrameOrigin(NSPoint(x: window.frame.minX, y: y)) }
+            }
+        }
     }
 
     /// Takes the keys' names off the line after a moment, to give the words the full width.
