@@ -146,7 +146,7 @@ The pill is a small black panel over other apps. It shows what is being said and
 | Position | Where | How it opens |
 | --- | --- | --- |
 | `top` (default) | From the notch, or from the top edge on a Mac without one. | Grows out of the notch and stays attached. |
-| `bottom` | Above the bottom edge of the screen. | Opens from a line. |
+| `bottom` | Above the bottom edge of the screen, or above the Dock while it shows; it moves as a Dock that hides itself slides in and out. | Opens from a line. |
 | `floating` | Just below the text cursor, or above it when the longest dictation would not fit below. | Opens from a line. |
 
 A floating pill stays where it opened. It is 340 points wide, narrower than elsewhere, to cover less of what is being written. Where the app does not say where its text cursor is (VS Code, for one), the pill opens at the bottom, as with `bottom`.

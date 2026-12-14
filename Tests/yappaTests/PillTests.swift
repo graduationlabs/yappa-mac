@@ -172,3 +172,55 @@ func withoutANotchAMessageKeepsItsLineAndWords(message: PillContent.Message) {
     #expect(panel.window.alphaValue == 1)
     panel.window.orderOut(nil)
 }
+
+/// A 1920 by 1080 screen to the right of a first display 982 high, as the Accessibility interface and AppKit
+/// each see it.
+private let beside = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
+
+@Test func thePillStaysAboveADockThatShows() {
+    let dock = CGRect(x: 2097, y: 897, width: 750, height: 75)
+    let visible = PillLayout.above(dock: dock, visible: beside, screen: beside, top: 982)
+    #expect(visible == CGRect(x: 1512, y: 85, width: 1920, height: 995))
+}
+
+@Test func aHiddenDockOrOneElsewhereLeavesThePillAtTheBottom() {
+    let hidden = CGRect(x: 2097, y: 982, width: 750, height: 75)
+    let onTheOther = CGRect(x: 351, y: 897, width: 810, height: 75)
+    let atTheSide = CGRect(x: 1512, y: 200, width: 75, height: 600)
+    // As seen on a real screen: room kept for a Dock that had moved to the other one.
+    let stale = CGRect(x: 1512, y: 81, width: 1920, height: 999)
+    for dock in [hidden, onTheOther, atTheSide] {
+        #expect(PillLayout.above(dock: dock, visible: stale, screen: beside, top: 982) == beside)
+    }
+    // Without the Accessibility permission there is only what macOS says.
+    #expect(PillLayout.above(dock: nil, visible: stale, screen: beside, top: 982) == stale)
+}
+
+@MainActor private final class FakeDock {
+    var rect: CGRect?
+}
+
+/// Waits for the panel to get there, however busy the other tests keep the main actor.
+@MainActor private func settle(_ panel: PillPanel, at y: CGFloat) async throws {
+    for _ in 0..<250 where panel.window.frame.minY != y { try await Task.sleep(for: .milliseconds(20)) }
+    #expect(panel.window.frame.minY == y)
+}
+
+@MainActor @Test func theBottomPillMovesWithTheDock() async throws {
+    _ = NSApplication.shared
+    let screen = try #require(NSScreen.main)
+    let top = try #require(NSScreen.screens.first).frame.maxY
+    let dock = FakeDock()
+    let hidden = CGRect(x: screen.frame.midX - 300, y: top - screen.frame.minY, width: 600, height: 150)
+    dock.rect = hidden
+    let panel = PillPanel(position: .bottom, reduceMotion: { true }, dock: { dock.rect })
+    panel.open()
+    let low = panel.window.frame.minY
+    // A Dock whose top is well above anything the screen reserves already.
+    dock.rect = CGRect(
+        x: screen.frame.midX - 300, y: top - screen.frame.minY - 150, width: 600, height: 150)
+    try await settle(panel, at: screen.frame.minY + 150 + PillLayout.margin)
+    dock.rect = hidden
+    try await settle(panel, at: low)
+    panel.close()
+}

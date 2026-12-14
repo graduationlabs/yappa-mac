@@ -21,6 +21,7 @@ final class PillPanel {
     private let model = PillModel()
     private var position: Config.Pill.Position
     private let caret: @MainActor () -> CGRect?
+    private let dock: @MainActor () -> CGRect?
     /// Counts openings and closings, so that an old closing never hides a newer pill.
     private var moves = 0
     /// Count dictations shown and cleanup switches, so that an old note never changes a newer one.
@@ -35,10 +36,12 @@ final class PillPanel {
         position: Config.Pill.Position, palette: Config.Pill.Palette = Config().pill.color,
         shortcut: Config.Shortcut = Config().shortcut,
         reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
-        caret: @escaping @MainActor () -> CGRect? = caretRect
+        caret: @escaping @MainActor () -> CGRect? = caretRect,
+        dock: @escaping @MainActor () -> CGRect? = dockRect
     ) {
         self.position = position
         self.caret = caret
+        self.dock = dock
         model.position = position
         model.palette = palette
         model.shortcut = shortcut
@@ -192,12 +195,34 @@ final class PillPanel {
         window.setFrame(
             beside?.window
                 ?? PillLayout.window(
-                    model.position, screen: screen.frame, visible: screen.visibleFrame,
+                    model.position, screen: screen.frame, visible: aboveDock(screen),
                     notch: model.notch.height),
             display: true)
         window.orderFrontRegardless()
+        if model.position == .bottom { followDock(on: screen) }
         withAnimation(motion(.linear(duration: PillMotion.duration))) { model.progress = 1 }
         if message == nil { fadeKeys() }
+    }
+
+    private func aboveDock(_ screen: NSScreen) -> CGRect {
+        PillLayout.above(
+            dock: dock(), visible: screen.visibleFrame, screen: screen.frame,
+            top: NSScreen.screens.first?.frame.maxY ?? 0)
+    }
+
+    /// Moves the bottom pill when a Dock that hides itself slides in or out under it.
+    private func followDock(on screen: NSScreen) {
+        let opening = openings
+        Task {
+            while openings == opening, model.content.isOpen {
+                try? await Task.sleep(for: .milliseconds(100))
+                guard openings == opening, model.content.isOpen, model.position == .bottom else { return }
+                let y = PillLayout.window(
+                    .bottom, screen: screen.frame, visible: aboveDock(screen), notch: 0
+                ).minY
+                if window.frame.minY != y { window.setFrameOrigin(NSPoint(x: window.frame.minX, y: y)) }
+            }
+        }
     }
 
     /// Takes the keys' names off the line after a moment, to give the words the full width.
