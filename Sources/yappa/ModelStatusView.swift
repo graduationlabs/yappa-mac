@@ -7,6 +7,9 @@ struct ModelStatusView: View {
     /// How big the download is, and what starts it.
     var size = ""
     var download: (() -> Void)?
+    /// What the download is of, to ask about it.
+    var name = "the model"
+    @State private var asking = false
 
     var body: some View {
         switch status {
@@ -28,9 +31,16 @@ struct ModelStatusView: View {
             Text(status.text).foregroundStyle(.orange)
             Spacer()
             if let download {
-                Button(size.isEmpty ? "Download" : "Download (\(size))", action: download)
+                Button(size.isEmpty ? "Download" : "Download (\(size))") { asking = true }
                     .buttonStyle(.glass)
                     .controlSize(.large)
+                    // Nothing is downloaded without a yes.
+                    .alert("Download \(name)?", isPresented: $asking) {
+                        Button("OK", action: download)
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text(size.isEmpty ? "This downloads the model." : "This is a download of \(size).")
+                    }
             }
         }
     }

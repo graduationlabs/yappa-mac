@@ -9,6 +9,8 @@ final class PillPanel {
     private final class Window: NSPanel {
         /// Only while reviewing does the pill take the keyboard.
         var takesKeys = false
+        override var canBecomeKey: Bool { takesKeys }
+        override var canBecomeMain: Bool { false }
         // Without this macOS moves windows out from under the menu bar.
         override func constrainFrameRect(_ rect: NSRect, to screen: NSScreen?) -> NSRect { rect }
     }

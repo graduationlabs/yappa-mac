@@ -111,7 +111,7 @@ struct WalkthroughView: View {
                     }
                     ModelStatusView(
                         status: model.speechStatus ?? .preparing, size: model.speechSize,
-                        download: model.downloadSpeech)
+                        download: model.downloadSpeech, name: "the speech model")
                 }
             }
         }
@@ -212,7 +212,9 @@ struct WalkthroughView: View {
                             .fixedSize()
                         }
                         if model.config.cleanup.model == .s1Mini, let status = model.cleanupStatus {
-                            ModelStatusView(status: status, size: "645 MB", download: model.downloadCleanup)
+                            ModelStatusView(
+                                status: status, size: "645 MB", download: model.downloadCleanup,
+                                name: "S1-mini by Superwhisper")
                             if status.isNews { waiting("Until then your words are typed as you say them.") }
                         }
                     }
@@ -256,14 +258,16 @@ struct WalkthroughView: View {
                         Text("Your speech model is not ready yet. You can try it when this is done.")
                         ModelStatusView(
                             status: model.speechStatus ?? .preparing, size: model.speechSize,
-                            download: model.downloadSpeech)
+                            download: model.downloadSpeech, name: "the speech model")
                     }
                 } else if model.config.cleanup.enabled, model.config.cleanup.model == .s1Mini,
                     let status = model.cleanupStatus, status.isNews
                 {
                     Section {
                         Text("S1-mini is not ready yet, so your words are typed as you say them.")
-                        ModelStatusView(status: status, size: "645 MB", download: model.downloadCleanup)
+                        ModelStatusView(
+                            status: status, size: "645 MB", download: model.downloadCleanup,
+                            name: "S1-mini by Superwhisper")
                     }
                 }
                 Section {

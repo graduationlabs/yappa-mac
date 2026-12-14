@@ -38,7 +38,8 @@ struct SettingsView: View {
                 }
                 if let status = model.speechStatus, status.isNews {
                     ModelStatusView(
-                        status: status, size: model.speechSize, download: model.downloadSpeech)
+                        status: status, size: model.speechSize, download: model.downloadSpeech,
+                        name: "the speech model")
                 }
                 Toggle(isOn: model.binding(\.cleanup.enabled)) {
                     HStack(alignment: .firstTextBaseline) {
@@ -64,7 +65,9 @@ struct SettingsView: View {
                     .fixedSize()
                 }
                 if model.config.cleanup.model == .s1Mini, let status = model.cleanupStatus, status.isNews {
-                    ModelStatusView(status: status, size: "645 MB", download: model.downloadCleanup)
+                    ModelStatusView(
+                        status: status, size: "645 MB", download: model.downloadCleanup,
+                        name: "S1-mini by Superwhisper")
                 }
                 Toggle(isOn: model.binding(\.review)) {
                     HStack(alignment: .firstTextBaseline) {
