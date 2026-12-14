@@ -2,12 +2,21 @@ import CoreGraphics
 
 /// The pill's size and place, in points. Screen coordinates start at the bottom left.
 public enum PillLayout {
-    /// The screen to open on: the one with most of `window`, else the one holding `pointer`, or nil.
+    /// The screen to open on: the one with most of `window` (using `pointer` when `window` spans
+    /// multiple screens, such as Finder's desktop), else the one holding `pointer`, or nil.
     public static func screen(with window: CGRect?, pointer: CGPoint?, among screens: [CGRect]) -> Int? {
         if let window {
             let areas = screens.map { screen -> CGFloat in
                 let shared = screen.intersection(window)
                 return shared.isNull ? 0 : shared.width * shared.height
+            }
+            let spanned = zip(screens, areas).filter { screen, area in
+                area >= screen.width * screen.height * 0.5
+            }.count
+            if spanned > 1, let pointer, let pointed = screens.firstIndex(where: { $0.contains(pointer) }),
+                areas[pointed] > 0
+            {
+                return pointed
             }
             if let most = areas.max(), most > 0 { return areas.firstIndex(of: most) }
         }

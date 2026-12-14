@@ -95,8 +95,10 @@ private final class Script: SetupScreen {
 }
 
 @MainActor @Test func theWalkthroughOpensAtFirstRunOnly() throws {
-    // Registered values stay in memory, so the test leaves no settings file behind.
-    let defaults = try #require(UserDefaults(suiteName: "yappa-tests"))
+    let name = "yappa-tests"
+    let defaults = try #require(UserDefaults(suiteName: name))
+    defaults.removePersistentDomain(forName: name)
+    defer { defaults.removePersistentDomain(forName: name) }
     #expect(WalkthroughView.isNeeded(defaults))
     WalkthroughView.markShown(defaults)
     #expect(!WalkthroughView.isNeeded(defaults))
