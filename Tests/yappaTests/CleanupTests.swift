@@ -9,7 +9,7 @@ private enum Reply: Sendable {
     case fails, never
 }
 
-/// A cleanup model with a fixed reply. It supports English only, and notes what it was asked.
+/// A cleanup model with a fixed reply. It notes what it was asked.
 private final class FakeModel: CleanupModel, @unchecked Sendable {
     let reply: Reply
     let unavailable: String?
@@ -23,8 +23,6 @@ private final class FakeModel: CleanupModel, @unchecked Sendable {
     }
 
     var asked: [String] { lock.withLock { texts } }
-
-    func supports(_ language: Locale.Language) -> Bool { language.languageCode == "en" }
 
     func clean(_ text: String) async throws -> String {
         lock.withLock { texts.append(text) }
@@ -110,8 +108,14 @@ func afterAFailureTheUncleanedTextIsPutIn(which: Int) async throws {
     model.release()
 }
 
-@MainActor @Test func anUnsupportedLanguageIsLeftAsItIs() async throws {
-    let german = "Wir treffen uns um drei Uhr am Bahnhof und fahren dann zusammen nach Hause."
+@MainActor
+@Test(arguments: [
+    "Wir treffen uns um drei Uhr am Bahnhof und fahren dann zusammen nach Hause.",
+    "So the deploy is done. Wir sehen uns morgen. Thanks a lot.",
+    "I will join the meeting, aber ich komme ein bisschen später.",
+    "Sounds good, das passt mir gut",
+])
+func aDictationNotAllInEnglishIsLeftAsItIs(german: String) async throws {
     let model = FakeModel(.says("changed"))
     let rig = try await dictate(model, hears: german)
     #expect(model.asked.isEmpty)
@@ -170,4 +174,17 @@ func theCleanupKeyTurnsItOnOrOffForOneDictation(enabled: Bool, presses: Int, run
     try store.record(StatsEntry(app: .email, cleanupRan: true, cleanupFailed: true))
     let row = try #require(try store.rows().first)
     #expect(row.cleanupRuns == 2 && row.cleanupFailures == 1)
+}
+
+@MainActor
+@Test(arguments: [
+    "Let's meet at the Hauptbahnhof at three.",
+    "Can you check the Termin for the Anmeldung next week?",
+    "Send it to Aadhithya and Priyanka in Stuttgart.",
+])
+func aForeignNameOrWordStillLetsEnglishBeCleanedUp(english: String) async throws {
+    let model = FakeModel(.says("Done."))
+    let rig = try await dictate(model, hears: english)
+    #expect(model.asked == [english])
+    #expect(rig.lastText == "Done.")
 }

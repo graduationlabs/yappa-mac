@@ -81,7 +81,7 @@ public struct SetupFlow {
             case .cleanup:
                 config.cleanup.enabled = screen.confirm(
                     "Cleanup", "Clean up what you say?",
-                    note: "Removes fillers and tidies sentences, with Apple's on-device model.",
+                    note: "Removes fillers and tidies English sentences, with Apple's on-device model.",
                     current: config.cleanup.enabled)
             case .shortcut:
                 config = shortcut(config)

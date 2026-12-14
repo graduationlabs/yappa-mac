@@ -5,7 +5,6 @@ import NaturalLanguage
 public protocol CleanupModel: Sendable {
     /// Why it cannot be used now, or nil if it can.
     var unavailable: String? { get }
-    func supports(_ language: Locale.Language) -> Bool
     func clean(_ text: String) async throws -> String
 }
 
@@ -20,8 +19,10 @@ public struct Cleanup: Sendable {
     }
 
     public static let limit = Duration.seconds(5)
-    /// How sure the guess must be before a language counts as unsupported.
+    /// How sure the guess must be before words count as not English.
     private static let sureness = 0.8
+    /// Clauses shorter than this are too little to guess from.
+    private static let clause = 3
 
     private let model: any CleanupModel
     private let limit: Duration
@@ -33,15 +34,13 @@ public struct Cleanup: Sendable {
 
     public func run(_ text: String) async -> Outcome {
         if let reason = model.unavailable { return .skipped(reason) }
-        let recognizer = NLLanguageRecognizer()
-        recognizer.processString(text)
-        let guess = recognizer.languageHypotheses(withMaximum: 1).first
-        if let guess, guess.value >= Self.sureness,
-            !model.supports(Locale.Language(identifier: guess.key.rawValue))
-        {
-            return .skipped("the model does not support the language '\(guess.key.rawValue)'")
+        // Both models turn other languages into English, so they only see dictations that are all in English.
+        if let other = Self.otherLanguage(in: text) {
+            return .skipped("part of it is in the language '\(other)'")
         }
-        // "um" is a word in German ("um drei Uhr") and Portuguese, so the rule leaves them to the model.
+        // "um" is a word in German ("um drei Uhr") and Portuguese. A short dictation in one of them can
+        // pass as too unsure to skip, so the rule leaves it alone.
+        let guess = Self.guess(text)
         let plain = [.german, .portuguese].contains(guess?.key) ? text : Self.withoutFillers(text)
         guard plain.contains(where: { $0.isLetter || $0.isNumber }) else {
             return .skipped("there is nothing but fillers")
@@ -58,6 +57,25 @@ public struct Cleanup: Sendable {
             if Double(cleaned.count) > 2.5 * Double(text.count) { return .failed("the answer was too long") }
             return .cleaned(cleaned)
         }
+    }
+
+    private static func guess(_ text: some StringProtocol) -> (key: NLLanguage, value: Double)? {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(String(text))
+        return recognizer.languageHypotheses(withMaximum: 1).first
+    }
+
+    /// A language other than English that the text, or one clause of it, is clearly in. The whole text alone
+    /// does not show a sentence of German among English ones.
+    static func otherLanguage(in text: String) -> String? {
+        let clauses = text.split(whereSeparator: { ".,?!;:\n".contains($0) })
+            .filter { $0.split(separator: " ").count >= clause }
+        for part in [text[...]] + clauses {
+            if let guess = guess(part), guess.key != .english, guess.value >= sureness {
+                return guess.key.rawValue
+            }
+        }
+        return nil
     }
 
     /// The model's answer, or nil when the time is up. A task group would wait for a model call that ignores
