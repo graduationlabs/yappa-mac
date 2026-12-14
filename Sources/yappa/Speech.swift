@@ -93,20 +93,18 @@ actor Parakeet: SpeechEngine {
         samples = []
         preview = Task {
             var previousCount = 0
+            let maxPreviewSamples = 320_000  // 20 s at 16 kHz
             while !Task.isCancelled {
-                let intervalMs =
-                    switch samples.count {
-                    case ..<80_000: 400
-                    case ..<240_000: 1_000
-                    case ..<480_000: 2_000
-                    default: 5_000
-                    }
-                try? await Task.sleep(for: .milliseconds(intervalMs))
+                try? await Task.sleep(for: .milliseconds(400))
                 guard !Task.isCancelled, samples.count >= 8_000, samples.count != previousCount else {
                     continue
                 }
                 previousCount = samples.count
-                if let text = try? await transcribe(samples), !Task.isCancelled, !text.isEmpty {
+                let window =
+                    samples.count > maxPreviewSamples
+                    ? Array(samples.suffix(maxPreviewSamples))
+                    : samples
+                if let text = try? await transcribe(window), !Task.isCancelled, !text.isEmpty {
                     onPartial(text)
                 }
             }
