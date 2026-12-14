@@ -238,6 +238,10 @@ struct WalkthroughView: View {
                         Text("Sounds")
                         Text("When recording starts and stops")
                     }
+                    Toggle(isOn: model.binding(\.history.enabled)) {
+                        Text("Encrypted History")
+                        Text("Saved on this Mac, exported with Touch ID or your password")
+                    }
                 }
             }
         }

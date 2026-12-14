@@ -114,6 +114,7 @@ struct SettingsView: View {
             }
             checks
             CommandsSection()
+            HistorySection(model: model)
             UninstallSection()
             about
             Section {

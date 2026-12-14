@@ -31,12 +31,20 @@ public enum UninstallCleanup {
             removed.append(url)
         }
         if home == FileManager.default.homeDirectoryForCurrentUser {
+            for link in CommandInstall.folders.map({ $0.appending(path: "yappa") }) {
+                guard let target = try? fm.destinationOfSymbolicLink(atPath: link.path),
+                    target.hasSuffix("/Yappa.app/Contents/MacOS/yappa")
+                else { continue }
+                try fm.removeItem(at: link)
+                removed.append(link)
+            }
             UserDefaults.standard.removeObject(forKey: "walkthrough.shown")
             UserDefaults.standard.removePersistentDomain(forName: Service.label)
             if let bundleID = Bundle.main.bundleIdentifier {
                 UserDefaults.standard.removePersistentDomain(forName: bundleID)
             }
             UserDefaults.standard.synchronize()
+            KeychainKey.delete()
         }
         return removed
     }

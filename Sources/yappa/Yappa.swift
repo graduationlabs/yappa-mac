@@ -35,5 +35,3 @@ extension PlannedCommand {
 private func describe(_ abstract: String) -> CommandConfiguration {
     CommandConfiguration(abstract: abstract)
 }
-
-struct History: PlannedCommand { static let configuration = describe("Show past transcripts.") }

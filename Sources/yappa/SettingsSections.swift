@@ -86,6 +86,7 @@ struct NamesSheet: View {
 struct CommandsSection: View {
     @State private var installed: URL?
     @State private var problem: String?
+    @State private var showCommands = false
 
     private static let commands = [
         ("yappa status", "Whether it is running, and its permissions"),
@@ -113,7 +114,7 @@ struct CommandsSection: View {
                 Spacer()
                 Button(installed == nil ? "Install" : "Reinstall") { install() }
             }
-            DisclosureGroup("Commands") {
+            DisclosureGroup(isExpanded: $showCommands) {
                 ForEach(Self.commands, id: \.0) { command, what in
                     HStack {
                         VStack(alignment: .leading) {
@@ -129,6 +130,13 @@ struct CommandsSection: View {
                         .help("Copy \(command)")
                     }
                 }
+            } label: {
+                HStack {
+                    Text("Commands")
+                    Spacer()
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { withAnimation { showCommands.toggle() } }
             }
         }
         .onAppear { installed = executable.flatMap { CommandInstall.installed(executable: $0) } }
@@ -181,6 +189,81 @@ struct UninstallSection: View {
             Text(
                 "All downloaded models, configuration, and stats will be permanently deleted. This cannot be undone."
             )
+        }
+    }
+}
+
+struct HistorySection: View {
+    @Bindable var model: MenuModel
+    @State private var confirmingTurnOff = false
+
+    private var enabledBinding: Binding<Bool> {
+        Binding(
+            get: { model.config.history.enabled },
+            set: { newValue in
+                if newValue {
+                    Task {
+                        if await DeviceAuth.authenticate(reason: "Enable encrypted dictation history") {
+                            model.binding(\.history.enabled).wrappedValue = true
+                        }
+                    }
+                } else if HistoryStore().hasEntries {
+                    confirmingTurnOff = true
+                } else {
+                    model.binding(\.history.enabled).wrappedValue = false
+                }
+            }
+        )
+    }
+
+    var body: some View {
+        Section("History") {
+            Toggle("Encrypted History", isOn: enabledBinding)
+            if HistoryStore().hasEntries {
+                HStack {
+                    Text("Export decrypted history as JSON")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Export…") {
+                        Task { await exportHistory(clearAfter: false) }
+                    }
+                }
+            }
+        }
+        .alert("Turn Off History?", isPresented: $confirmingTurnOff) {
+            Button("Export & Delete") {
+                Task { await exportHistory(clearAfter: true) }
+            }
+            Button("Delete History", role: .destructive) {
+                Task {
+                    if await DeviceAuth.authenticate(reason: "Delete encrypted dictation history") {
+                        try? HistoryStore().clear()
+                        model.binding(\.history.enabled).wrappedValue = false
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Export your existing history before deleting it, or delete it now.")
+        }
+    }
+
+    @MainActor
+    private func exportHistory(clearAfter: Bool) async {
+        guard await DeviceAuth.authenticate(reason: "Export encrypted dictation history") else { return }
+        let store = HistoryStore()
+        guard let data = try? store.exportJSON(retentionDays: model.config.history.keepDays) else {
+            return
+        }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "yappa-history.json"
+        panel.allowedContentTypes = [.json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        try? data.write(to: url, options: .atomic)
+        if clearAfter {
+            try? store.clear()
+            model.binding(\.history.enabled).wrappedValue = false
         }
     }
 }
