@@ -56,10 +56,10 @@ extension Config.Pill.Palette {
     /// How opaque the glow is at its brightest. Paler colours show more on black, so they get less.
     public var strength: Double {
         switch self {
-        case .glBlue: 0.6
-        case .pastelBlue: 0.5
-        case .pastelOchre: 0.35
-        case .pastelSienna: 0.4
+        case .glBlue: 0.63
+        case .pastelBlue: 0.53
+        case .pastelOchre: 0.38
+        case .pastelSienna: 0.43
         }
     }
 }

@@ -137,7 +137,7 @@ private struct PillBody: View, Animatable {
                         palette: palette, level: model.still ? Glow.still : model.level, still: model.still
                     )
                     .frame(width: frame.width)
-                    .opacity(min(frame.wordsOpacity * (1 + 0.025 * (1 - model.glassOpacity)), 1))
+                    .opacity(frame.wordsOpacity)
                     .transition(fade)
                 }
             }
