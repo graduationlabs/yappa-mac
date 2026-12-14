@@ -10,6 +10,7 @@ These matter more than anything else here. Past sessions went badly wrong when t
 2. **A question or a complaint is not a request to change code.** Answer it, then wait. An "okay" followed by a different question is not a yes. So is "I'll do X unless you object": it is not asking.
 3. **One step at a time.** Show the result and wait. Decide design (look, sound, behaviour) together before writing app code. Agreement on a design is not permission to build all of it.
 4. **Never touch a finalised behaviour without asking.** Read docs/design.md and the owner's own words before any change, and build exactly that, complete: UI, onboarding, progress, errors.
+5. **Review against the agreed plan before handing over or opening/merging a PR.** Check every item in the agreed plan and verify it is implemented and tested before saying it is ready.
 5. **Claim only what you read or ran.** Say what was measured, what was only tested and what was not checked. Say what is missing before handing over.
 6. **Verify before saying "fixed".** For windows and placement, measure the running app (window bounds from `CGWindowListCopyWindowInfo`, the Dock's Accessibility rectangle). Passing tests are not enough.
 7. **Ask before anything that uses the screen, keyboard or clipboard.** Do not open windows, click or capture the screen to check UI: the owner checks the live app and reports. An off-screen render is not the live window; say so.
