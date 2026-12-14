@@ -52,6 +52,8 @@ final class PillPanel {
         self.dock = dock
         model.position = position
         model.palette = palette
+        let pillConfig = ((try? Config.load()) ?? Config()).pill
+        model.glassOpacity = pillConfig.glassOpacity
         model.shortcut = shortcut
         self.reduceMotion = reduceMotion
         window = Self.makeWindow(model, frame: .zero)
@@ -82,6 +84,8 @@ final class PillPanel {
     /// Takes on a new position, color and keys, from the next opening.
     func move(to position: Config.Pill.Position, palette: Config.Pill.Palette, shortcut: Config.Shortcut) {
         model.palette = palette
+        let pillConfig = ((try? Config.load()) ?? Config()).pill
+        model.glassOpacity = pillConfig.glassOpacity
         model.shortcut = shortcut
         guard position != self.position else { return }
         self.position = position

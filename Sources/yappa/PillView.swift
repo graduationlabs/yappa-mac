@@ -7,6 +7,7 @@ import YappaCore
 final class PillModel {
     var content = PillContent()
     var palette = Config.Pill.Palette.glBlue
+    var glassOpacity = 0.0
     /// The words being edited in review, and the lines they take.
     var draft = ""
     var draftLines = 1
@@ -115,7 +116,19 @@ private struct PillBody: View, Animatable {
         let size = CGSize(width: frame.width + 2 * PillLayout.flare, height: frame.height)
         let shape = PillShape(position: position)
 
-        shape.fill(.black)
+        let notchStop = min(max(notch.height / max(size.height, 1), 0), 0.9)
+        shape
+            .fill(
+                LinearGradient(
+                    stops: [
+                        .init(color: .black, location: 0),
+                        .init(color: .black, location: notchStop),
+                        .init(color: .black.opacity(model.glassOpacity), location: 1),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
             .frame(width: size.width, height: size.height)
             // The glow arrives with the words. It is not there at all while the pill is closed.
             .overlay(alignment: .bottom) {
@@ -124,7 +137,7 @@ private struct PillBody: View, Animatable {
                         palette: palette, level: model.still ? Glow.still : model.level, still: model.still
                     )
                     .frame(width: frame.width)
-                    .opacity(frame.wordsOpacity)
+                    .opacity(min(frame.wordsOpacity * (1 + 0.05 * (1 - model.glassOpacity)), 1))
                     .transition(fade)
                 }
             }
@@ -135,7 +148,8 @@ private struct PillBody: View, Animatable {
                         NotchMessageView(message: message, notch: notch)
                             .transition(fade)
                     } else if let message = model.content.message {
-                        placed(MessageView(message: message), below: notch)
+                        MessageView(message: message)
+                            .frame(width: size.width, height: size.height)
                             .transition(fade)
                     } else if model.content.isReviewing {
                         placed(review, below: notch)
@@ -149,6 +163,7 @@ private struct PillBody: View, Animatable {
                 .fixedSize()
             }
             .clipShape(shape)
+            .glassEffect(.clear, in: shape)
     }
 
     private func placed(_ content: some View, below notch: CGSize) -> some View {
@@ -381,5 +396,18 @@ struct PillShape: Shape {
             to: CGPoint(x: rect.maxX, y: rect.minY), control: CGPoint(x: body.maxX, y: rect.minY))
         path.closeSubpath()
         return path
+    }
+}
+
+private struct GlassModifier<S: Shape>: ViewModifier {
+    let enabled: Bool
+    let shape: S
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.glassEffect(.regular, in: shape)
+        } else {
+            content
+        }
     }
 }

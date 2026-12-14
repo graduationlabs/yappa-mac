@@ -21,6 +21,7 @@ struct SettingsView: View {
                 Text("Not saved: \(problem)").foregroundStyle(.orange)
             }
             Section("Dictation Pill") {
+                Slider("Pill Transparency", value: model.binding(\.pill.glassOpacity), in: 0...1)
                 PillChoices(model: model)
             }
             Section {

@@ -84,7 +84,13 @@ public struct Config: Codable, Equatable, Sendable {
         }
 
         public var position = Position.top
+        public var glassOpacity = 0.0
         public var color = Palette.glBlue
+
+        enum CodingKeys: String, CodingKey {
+            case position, color
+            case glassOpacity = "glass_opacity"
+        }
     }
 
     public struct History: Codable, Equatable, Sendable {
