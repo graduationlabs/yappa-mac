@@ -47,7 +47,11 @@ final class PillPanel {
             contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
             defer: false)
         window.level = .statusBar
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        // Joining all applications lets it into another app's full screen space, above all while a window of
+        // Yappa's own is open and Yappa has its Dock icon.
+        window.collectionBehavior = [
+            .canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .stationary, .ignoresCycle,
+        ]
         window.isOpaque = false
         window.backgroundColor = .clear
         window.hasShadow = false

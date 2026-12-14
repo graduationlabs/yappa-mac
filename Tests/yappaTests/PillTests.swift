@@ -172,3 +172,9 @@ func withoutANotchAMessageKeepsItsLineAndWords(message: PillContent.Message) {
     #expect(panel.window.alphaValue == 1)
     panel.window.orderOut(nil)
 }
+
+@MainActor @Test func thePillMayShowOverAnotherAppInFullScreen() {
+    _ = NSApplication.shared
+    let behavior = PillPanel(position: .bottom).window.collectionBehavior
+    #expect(behavior.isSuperset(of: [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary]))
+}
