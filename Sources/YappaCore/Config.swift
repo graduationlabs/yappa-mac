@@ -26,6 +26,8 @@ public struct Config: Codable, Equatable, Sendable {
         public enum Mode: String, Choice { case hold, tap, auto }
 
         public var key = "right_option"
+        /// Start only on the second of two quick presses. For a modifier key on its own.
+        public var pressTwice = false
         public var mode = Mode.auto
         /// Seconds of silence that end a dictation. 0 turns this off.
         public var silenceTimeout = 7
@@ -36,11 +38,17 @@ public struct Config: Codable, Equatable, Sendable {
 
         enum CodingKeys: String, CodingKey {
             case key, mode
+            case pressTwice = "press_twice"
             case silenceTimeout = "silence_timeout"
             case cleanupKey = "cleanup_key"
             case reviewKey = "review_key"
             case pasteLastKey = "paste_last_key"
         }
+
+        public var canPressTwice: Bool { (try? KeyCombo(key))?.isModifierKey == true }
+
+        /// `pressTwice` is kept, unused, while the key is not one that can be pressed twice.
+        public var startsOnSecondPress: Bool { pressTwice && canPressTwice }
     }
 
     public struct Speech: Codable, Equatable, Sendable {

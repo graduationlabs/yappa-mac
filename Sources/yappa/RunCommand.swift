@@ -94,7 +94,11 @@ struct Run: ParsableCommand {
                             return menu.record(input) ?? dictation.handle(input)
                         }
                     }
-                    if tap != nil { dictation.log("listening for \(menu.config.shortcut.key)") }
+                    if tap != nil {
+                        let shortcut = menu.config.shortcut
+                        let twice = shortcut.startsOnSecondPress ? ", pressed twice" : ""
+                        dictation.log("listening for \(shortcut.key)\(twice)")
+                    }
                 }
                 menu.listening = tap != nil
                 menu.microphone = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized

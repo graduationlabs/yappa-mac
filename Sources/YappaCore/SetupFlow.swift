@@ -38,7 +38,7 @@ public struct SetupFlow {
         /// The next keys pressed, or nil if Escape.
         public var capture: () -> KeyCombo?
         /// Waits for this shortcut, letting other apps see it too. False if Escape.
-        public var pressed: (KeyCombo) -> Bool
+        public var pressed: (KeyCombo, _ twice: Bool) -> Bool
         /// Whether macOS already uses it.
         public var taken: (KeyCombo) -> Bool
 
@@ -46,7 +46,7 @@ public struct SetupFlow {
             granted: @escaping @Sendable (Permission) -> Bool = { _ in true },
             openSettings: @escaping (Permission) -> Void = { _ in }, canReadKeys: Bool = false,
             capture: @escaping () -> KeyCombo? = { nil },
-            pressed: @escaping (KeyCombo) -> Bool = { _ in true },
+            pressed: @escaping (KeyCombo, Bool) -> Bool = { _, _ in true },
             taken: @escaping (KeyCombo) -> Bool = { _ in false }
         ) {
             self.granted = granted
@@ -203,18 +203,25 @@ public struct SetupFlow {
                     continue
                 }
             }
-            if test(combo) { return next }
+            if combo.isModifierKey {
+                next.shortcut.pressTwice = screen.confirm(
+                    "Press twice", "Start only when \(combo.text) is pressed twice?",
+                    note: "For a key that other apps use too. A single press stops.",
+                    current: config.shortcut.pressTwice)
+            }
+            if test(combo, twice: next.shortcut.startsOnSecondPress) { return next }
         }
     }
 
     /// Whether to use this shortcut: it was pressed, and nothing else was seen to react.
-    private func test(_ combo: KeyCombo) -> Bool {
+    private func test(_ combo: KeyCombo, twice: Bool) -> Bool {
         let taken = mac.taken(combo)
         if taken { screen.warn("macOS already uses \(combo.text).") }
         if mac.canReadKeys {
-            screen.tell("Test it: press \(combo.text) now. Esc skips the test.")
-            guard mac.pressed(combo) else { return true }
-            screen.tell("Yappa saw \(combo.text).")
+            let name = twice ? "\(combo.text) twice" : combo.text
+            screen.tell("Test it: press \(name) now. Esc skips the test.")
+            guard mac.pressed(combo, twice) else { return true }
+            screen.tell("Yappa saw \(name).")
         }
         return !screen.confirm("Clash", "Did another app react to it?", note: nil, current: taken)
     }

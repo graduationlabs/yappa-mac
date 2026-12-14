@@ -127,6 +127,11 @@ struct WalkthroughView: View {
                                 .disabled(!model.listening)
                         }
                     }
+                    if model.config.shortcut.canPressTwice {
+                        row("Press Twice", "For a key other apps use too; one press stops") {
+                            Toggle("Press Twice", isOn: model.binding(\.shortcut.pressTwice)).labelsHidden()
+                        }
+                    }
                 }
                 Section {
                     row("Recording", model.config.shortcut.modeNote) {
@@ -219,7 +224,7 @@ struct WalkthroughView: View {
         VStack {
             heading(
                 "Try It",
-                "Click into the box, press \(MenuContent.label(for: model.config.shortcut.key)) and say something."
+                "Click into the box, press \(MenuContent.label(for: model.config.shortcut)) and say something."
             )
             form {
                 Section {

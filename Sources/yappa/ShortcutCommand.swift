@@ -8,6 +8,11 @@ struct Shortcut: ParsableCommand {
     @Argument(help: "For example right_option, control+space or f13. Leave out to press the keys instead.")
     var keys: String?
 
+    @Flag(
+        inversion: .prefixedNo,
+        help: "Start only when the key is pressed twice. For a modifier key on its own.")
+    var twice: Bool?
+
     @Flag(help: "Use it even if macOS already uses it.")
     var force = false
 
@@ -20,6 +25,11 @@ struct Shortcut: ParsableCommand {
         }
         var config = try Config.load()
         config.shortcut.key = combo.text
+        if let twice { config.shortcut.pressTwice = twice }
+        if twice == true && !combo.isModifierKey {
+            throw ValidationError(
+                "Only a modifier key on its own, such as right_control, can be pressed twice.")
+        }
         // Never save a config that the service would refuse to start with.
         _ = try Config(yaml: config.yaml())
         try config.save()
@@ -30,7 +40,8 @@ struct Shortcut: ParsableCommand {
             try service.start(
                 executable: executable.resolvingSymlinksInPath().path, atLogin: config.app.startAtLogin)
         }
-        let text = "The dictation shortcut is now \(combo.text)."
+        let often = config.shortcut.startsOnSecondPress ? ", pressed twice" : ""
+        let text = "The dictation shortcut is now \(combo.text)\(often)."
         print(SignOff.appended(to: text, terminal: isatty(STDOUT_FILENO) == 1))
     }
 

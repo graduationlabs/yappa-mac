@@ -120,3 +120,69 @@ func pasteLastCannotBeAModifierOnItsOwn(key: String) {
 @Test func theTwoShortcutsMustDiffer() {
     #expect(throws: ConfigError.self) { try Config(yaml: "shortcut:\n  key: control+command+v") }
 }
+
+private func twiceRouter(_ mode: Config.Shortcut.Mode = .auto) throws -> KeyRouter {
+    var config = Config()
+    config.shortcut.key = "left_control"
+    config.shortcut.pressTwice = true
+    config.shortcut.mode = mode
+    return try KeyRouter(config: config)
+}
+
+private func control(_ pressed: Bool) -> KeyInput {
+    KeyInput(.modifiersChanged, code: 59, pressed: pressed, modifiers: pressed ? [.control] : [])
+}
+
+/// Presses and releases at the given times, and returns what each did.
+private func press(_ keys: inout KeyRouter, _ times: [Double]) -> [Recording.Action] {
+    times.enumerated().compactMap { keys.handle(control($0.offset % 2 == 0), at: $0.element).action }
+}
+
+@Test func twoQuickPressesStartAndOnePressStops() throws {
+    var keys = try twiceRouter()
+    #expect(press(&keys, [0, 0.1, 0.3, 0.4]) == [.start])
+    #expect(keys.isRecording)
+    #expect(press(&keys, [5, 5.1]) == [.finish])
+    // The press that stopped is not the first of a new pair.
+    #expect(press(&keys, [5.2, 5.3]) == [])
+}
+
+@Test func theSecondPressCanBeHeldToTalk() throws {
+    for mode in [Config.Shortcut.Mode.auto, .hold] {
+        var keys = try twiceRouter(mode)
+        #expect(press(&keys, [0, 0.1, 0.3, 4]) == [.start, .finish])
+    }
+}
+
+@Test(arguments: [
+    [0, 0.1],
+    // Too long apart, and a first press that was held.
+    [0, 0.1, 0.9, 1],
+    [0, 0.8, 0.9, 1],
+])
+func anythingElseDoesNotStart(times: [Double]) throws {
+    var keys = try twiceRouter()
+    #expect(press(&keys, times) == [])
+}
+
+@Test func aKeyBetweenThePressesDoesNotStart() throws {
+    var keys = try twiceRouter()
+    _ = keys.handle(control(true), at: 0)
+    #expect(keys.handle(KeyInput(.down, code: 8, modifiers: [.control]), at: 0.05) == .init())
+    _ = keys.handle(control(false), at: 0.1)
+    #expect(keys.handle(control(true), at: 0.2) == .init())
+}
+
+@Test func anotherModifierWithItDoesNotStart() throws {
+    var keys = try twiceRouter()
+    _ = press(&keys, [0, 0.1])
+    let both = KeyInput(.modifiersChanged, code: 59, pressed: true, modifiers: [.control, .command])
+    #expect(keys.handle(both, at: 0.2) == .init())
+}
+
+@Test func pressingTwiceIsOnlyForAModifierKey() throws {
+    let config = try Config(yaml: "shortcut:\n  key: f13\n  press_twice: true")
+    #expect(!config.shortcut.startsOnSecondPress)
+    var keys = try KeyRouter(config: config)
+    #expect(keys.handle(KeyInput(.down, code: 105), at: 0).action == .start)
+}
