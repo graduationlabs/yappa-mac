@@ -31,7 +31,7 @@ public enum UninstallCleanup {
             removed.append(url)
         }
         if home == FileManager.default.homeDirectoryForCurrentUser {
-            for link in CommandInstall.folders.map({ $0.appending(path: "yappa") }) {
+            for link in CommandInstall.folders().map({ $0.appending(path: "yappa") }) {
                 guard let target = try? fm.destinationOfSymbolicLink(atPath: link.path),
                     target.hasSuffix("/Yappa.app/Contents/MacOS/yappa")
                 else { continue }
