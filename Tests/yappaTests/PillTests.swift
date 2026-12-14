@@ -242,3 +242,20 @@ private let beside = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
     #expect(panel.window.frame == frame && panel.window.contentView?.frame.size == frame.size)
     panel.close()
 }
+
+@MainActor @Test func oldWindowsDoNotPileUp() async throws {
+    _ = NSApplication.shared
+    let panel = PillPanel(position: .bottom) { true }
+    var old: [() -> NSWindow?] = []
+    for _ in 1...5 {
+        panel.open()
+        weak let window = panel.window
+        old.append { window }
+        panel.close()
+    }
+    // macOS lets go of a window on a later turn of the main loop.
+    for _ in 0..<100 where old.dropLast().contains(where: { $0() != nil }) {
+        try await Task.sleep(for: .milliseconds(20))
+    }
+    #expect(old.dropLast().allSatisfy { $0() == nil })
+}
