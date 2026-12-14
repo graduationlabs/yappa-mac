@@ -5,19 +5,27 @@ import YappaCore
 
 /// One speech model. Audio is 16 kHz mono; a dictation is `start`, `feed`…, then `finish` or `cancel`.
 protocol SpeechEngine: Actor {
-    /// Downloads the model if needed and loads it.
+    /// Loads the model. It never downloads: a missing model is `ModelNotDownloaded`.
     func load() async throws
+    /// Only ever on the user's say-so.
+    func download() async throws
     func start(onPartial: @escaping @Sendable (String) -> Void) async throws
     func feed(_ samples: [Float]) async
     func finish() async throws -> String
     func cancel() async
 }
 
-func makeSpeechEngine(_ model: Config.Speech.Model) -> any SpeechEngine {
+extension SpeechEngine {
+    func download() async throws {}
+}
+
+func makeSpeechEngine(
+    _ model: Config.Speech.Model, status: @escaping @Sendable (ModelStatus) -> Void = { _ in }
+) -> any SpeechEngine {
     switch model {
     // Not the smaller Redux download: on the Neural Engine it took 1.8 GB of memory and 11 s to load.
-    case .parakeet: Parakeet(version: .ultra)
-    case .apple: AppleSpeech()
+    case .parakeet: Parakeet(version: .ultra, status: status)
+    case .apple: AppleSpeech(status: status)
     }
 }
 
@@ -26,18 +34,38 @@ func makeSpeechEngine(_ model: Config.Speech.Model) -> any SpeechEngine {
 actor Parakeet: SpeechEngine {
     typealias Loader = @Sendable () async throws -> AsrModels
 
-    private let download: Loader
+    private let loader: Loader
+    private var fetch: @Sendable () async throws -> Void = {}
     private var manager: AsrManager?
     private var loading: Task<Void, any Error>?
     private var samples: [Float] = []
     private var preview: Task<Void, Never>?
 
-    init(version: AsrModelVersion) {
-        download = { try await AsrModels.downloadAndLoad(version: version) }
+    init(version: AsrModelVersion, status: @escaping @Sendable (ModelStatus) -> Void = { _ in }) {
+        let folder = AsrModels.defaultCacheDirectory(for: version)
+        loader = {
+            guard AsrModels.modelsExist(at: folder, version: version) else { throw ModelNotDownloaded() }
+            return try await AsrModels.downloadAndLoad(version: version)
+        }
+        fetch = {
+            status(.downloading(0))
+            _ = try await AsrModels.download(version: version) { progress in
+                switch progress.phase {
+                case .listing: status(.downloading(0))
+                case .downloading: status(.downloading(progress.fractionCompleted))
+                case .compiling: status(.preparing)
+                }
+            }
+            status(.preparing)
+        }
     }
 
     init(download: @escaping Loader) {
-        self.download = download
+        loader = download
+    }
+
+    func download() async throws {
+        try await fetch()
     }
 
     /// A dictation that starts while the model is still loading waits for that same load.
@@ -54,7 +82,7 @@ actor Parakeet: SpeechEngine {
 
     private func loadOnce() async throws {
         let manager = AsrManager(config: .default)
-        try await manager.loadModels(try await download())
+        try await manager.loadModels(try await loader())
         self.manager = manager
         // The first run prepares the model; do it now, not during the first dictation.
         _ = try await transcribe([Float](repeating: 0, count: 16_000))
@@ -118,6 +146,11 @@ actor AppleSpeech: SpeechEngine {
     private var results: Task<String, any Error>?
     private var converter: AVAudioConverter?
     private var sampleCount = 0
+    private let status: @Sendable (ModelStatus) -> Void
+
+    init(status: @escaping @Sendable (ModelStatus) -> Void = { _ in }) {
+        self.status = status
+    }
 
     private let source = AVAudioFormat(
         commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
@@ -138,8 +171,17 @@ actor AppleSpeech: SpeechEngine {
     }
 
     func load() async throws {
+        guard await isInstalled() else { throw ModelNotDownloaded() }
+    }
+
+    func download() async throws {
         let transcriber = try await makeTranscriber()
         if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
+            let status = self.status
+            let watch = request.progress.observe(\.fractionCompleted, options: .initial) { progress, _ in
+                status(.downloading(progress.fractionCompleted))
+            }
+            defer { watch.invalidate() }
             try await request.downloadAndInstall()
         }
     }

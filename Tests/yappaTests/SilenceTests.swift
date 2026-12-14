@@ -51,8 +51,10 @@ func spokenSamples() throws -> [Float] {
     return Array(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
 }
 
-/// Runs the real speech detection model, which is downloaded the first time.
-@Test func speechIsToldFromSilenceAndNoise() async throws {
+/// Runs the real speech detection model outside CI, downloading it if needed.
+@Test(.enabled(if: ProcessInfo.processInfo.environment["CI"] == nil))
+func speechIsToldFromSilenceAndNoise() async throws {
+    if !SpeechDetector.isDownloaded { try await SpeechDetector.download() }
     let detector = try await SpeechDetector()
     let silence = [Float](repeating: 0, count: 48_000)
     var generator = SystemRandomNumberGenerator()

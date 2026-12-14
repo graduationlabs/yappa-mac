@@ -46,7 +46,14 @@ final class Dictation {
     private var sounds: Bool
     private var numbers: Bool
     private var cleans: Bool
-    private let cleanup: Cleanup?
+    private var cleanup: Cleanup?
+    private var cleanupModel: Config.Cleanup.Model
+    private let cleanupModels: (@MainActor (Config.Cleanup.Model) -> any CleanupModel)?
+    private let cleanupLimit: Duration?
+    private let speechStatus: @MainActor (ModelStatus) -> Void
+    /// Shows where the download is offered.
+    private let offerDownload: @MainActor () -> Void
+    private var speechMissing = false
     private let player: @MainActor (Sound) -> Void
     private let record: @MainActor (StatsEntry) -> Void
     private let frontApp: @MainActor () -> String?
@@ -67,11 +74,14 @@ final class Dictation {
     var lastText: String?
 
     /// `play` has no default, so that nothing makes a noise unless it is meant to. Nothing is recorded
-    /// unless `record` says where, and nothing is cleaned up unless `cleanupModel` says with what.
+    /// unless `record` says where, and nothing is cleaned up unless `cleanupModels` says with what.
     init(
         config: Config, pill: PillPanel, inserter: Inserter = Inserter(),
         microphone: any Listening = Microphone(), engine: (any SpeechEngine)? = nil,
-        cleanupModel: (any CleanupModel)? = nil, cleanupLimit: Duration = Cleanup.limit,
+        cleanupModels: (@MainActor (Config.Cleanup.Model) -> any CleanupModel)? = nil,
+        cleanupLimit: Duration? = nil,
+        speechStatus: @escaping @MainActor (ModelStatus) -> Void = { _ in },
+        offerDownload: @escaping @MainActor () -> Void = {},
         record: @escaping @MainActor (StatsEntry) -> Void = { _ in },
         names: @escaping @MainActor () -> NameDictionary = { NameDictionary() },
         frontApp: @escaping @MainActor () -> String? = {
@@ -93,7 +103,10 @@ final class Dictation {
         sounds = config.sounds
         numbers = config.numbers
         cleans = config.cleanup.enabled
-        cleanup = cleanupModel.map { Cleanup(model: $0, limit: cleanupLimit) }
+        cleanupModel = config.cleanup.model
+        self.cleanupModels = cleanupModels
+        self.cleanupLimit = cleanupLimit
+        cleanup = cleanupModels.map { Cleanup(model: $0(config.cleanup.model), limit: cleanupLimit) }
         player = play
         self.record = record
         self.names = names
@@ -101,14 +114,24 @@ final class Dictation {
         self.frontApp = frontApp
         router = try KeyRouter(config: config)
         timeout = TimeInterval(config.shortcut.silenceTimeout)
-        self.engine = engine ?? makeSpeechEngine(config.speech.model)
+        self.speechStatus = speechStatus
+        self.offerDownload = offerDownload
+        self.engine = engine ?? makeSpeechEngine(config.speech.model, status: Self.onMain(speechStatus))
     }
 
     /// Takes on settings changed while running.
     func apply(_ config: Config) {
         sounds = config.sounds
         numbers = config.numbers
+        let wasCleaning = cleans
         cleans = config.cleanup.enabled
+        if config.cleanup.model != cleanupModel {
+            cleanupModel = config.cleanup.model
+            cleanup = cleanupModels.map { Cleanup(model: $0(cleanupModel), limit: cleanupLimit) }
+            if cleans { prepareCleanup() }
+        } else if cleans && !wasCleaning {
+            prepareCleanup()
+        }
         reviews = config.review
         timeout = TimeInterval(config.shortcut.silenceTimeout)
         // Not in the middle of a dictation, whose key would then be forgotten.
@@ -116,28 +139,96 @@ final class Dictation {
         pill.move(to: config.pill.position, palette: config.pill.color, shortcut: config.shortcut)
         if config.speech.model != speechModel, !router.isRecording {
             speechModel = config.speech.model
-            engine = makeSpeechEngine(speechModel)
+            engine = makeSpeechEngine(speechModel, status: Self.onMain(speechStatus))
             Task { await loadEngine() }
         }
     }
 
     func loadModels() async {
+        await loadDetector()
+        await loadEngine()
+        if cleans { prepareCleanup() }
+    }
+
+    private func loadDetector() async {
+        guard detector == nil else { return }
         do {
             detector = try await SpeechDetector()
             log("speech detection ready")
+        } catch is ModelNotDownloaded {
+            log("speech detection is not downloaded")
         } catch {
             log("speech detection failed to load, so silence will not end a dictation: \(error)")
         }
-        await loadEngine()
+    }
+
+    /// The user asked for the speech model, and the small model that hears silence with it.
+    func downloadSpeech() {
+        speechStatus(.downloading(0))
+        let engine = self.engine
+        Task {
+            do {
+                if !SpeechDetector.isDownloaded { try await SpeechDetector.download() }
+                try await engine.download()
+                await loadDetector()
+                await loadEngine()
+            } catch {
+                speechStatus(.failed)
+                log("speech model failed to download: \(error)")
+            }
+        }
+    }
+
+    /// The user asked for the cleanup model.
+    func downloadCleanup() {
+        guard let cleanup else { return }
+        Task {
+            do {
+                try await cleanup.download()
+            } catch {
+                log("the cleanup model failed to download: \(error)")
+            }
+        }
+    }
+
+    /// Alongside whatever else is going on. A failure is tried again with the next dictation.
+    private func prepareCleanup() {
+        guard let cleanup else { return }
+        Task {
+            do {
+                try await cleanup.prepare()
+            } catch {
+                log("the cleanup model is not ready: \(error)")
+            }
+        }
     }
 
     private func loadEngine() async {
         do {
             try await engine.load()
+            guard SpeechDetector.isDownloaded else {
+                speechMissing = true
+                speechStatus(.needed)
+                return
+            }
+            speechMissing = false
+            speechStatus(.ready)
             log("speech model ready")
+        } catch is ModelNotDownloaded {
+            speechMissing = true
+            speechStatus(.needed)
+            log("speech model is not downloaded")
         } catch {
+            speechStatus(.failed)
             log("speech model failed to download or load: \(error)")
         }
+    }
+
+    /// For what models report from elsewhere, in the order they report it.
+    static func onMain(_ report: @escaping @MainActor (ModelStatus) -> Void)
+        -> @Sendable (ModelStatus) -> Void
+    {
+        { status in DispatchQueue.main.async { MainActor.assumeIsolated { report(status) } } }
     }
 
     var isRecording: Bool { router.isRecording }
@@ -176,6 +267,7 @@ final class Dictation {
         case .toggleCleanup:
             guard let session else { break }
             session.cleanup.toggle()
+            if session.cleanup { prepareCleanup() }
             pill.cleanup(session.cleanup)
         case .toggleReview:
             guard let session else { break }
@@ -189,6 +281,13 @@ final class Dictation {
         if pill.isReviewing || latest?.awaitsReview == true {
             router.reset()
             pill.focusReview()
+            return
+        }
+        if speechMissing {
+            router.reset()
+            pill.say(.noModel)
+            play(.alert)
+            offerDownload()
             return
         }
         if inserter.target() == .password {
@@ -219,6 +318,7 @@ final class Dictation {
         pill.open()
         play(.start)
         log("microphone on")
+        if session.cleanup { prepareCleanup() }
         var timer = SilenceTimer(timeout: timeout, start: now)
         var window = StartSoundWindow(sounds: sounds)
         let previous = work
@@ -234,6 +334,7 @@ final class Dictation {
                 try await engine.start { text in
                     Task { @MainActor in
                         guard self.session === session else { return }
+                        self.speechStatus(.ready)
                         self.pill.hear(text)
                     }
                 }

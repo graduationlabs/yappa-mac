@@ -36,11 +36,47 @@ struct SettingsView: View {
                     .labelsHidden()
                     .fixedSize()
                 }
+                if let status = model.speechStatus, status.isNews {
+                    ModelStatusView(
+                        status: status, size: model.speechSize, download: model.downloadSpeech,
+                        name: "the speech model"
+                    )
+                    .padding(.leading, 16)
+                }
                 Toggle(isOn: model.binding(\.cleanup.enabled)) {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Cleanup")
                         KeyHint(key: model.config.shortcut.cleanupKey)
                     }
+                }
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text("Cleanup Model")
+                        Text("S1-mini by Superwhisper is a 645 MB download.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Picker("Cleanup Model", selection: model.binding(\.cleanup.model)) {
+                        Text("S1-mini").tag(Config.Cleanup.Model.s1Mini)
+                        if WalkthroughView.offersApple(model.config) {
+                            Text("Apple").tag(Config.Cleanup.Model.apple)
+                        }
+                    }
+                    .selector()
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                .padding(.leading, 16)
+                .disabled(!model.config.cleanup.enabled)
+                .opacity(model.config.cleanup.enabled ? 1 : 0.5)
+                if model.config.cleanup.model == .s1Mini, let status = model.cleanupStatus, status.isNews {
+                    ModelStatusView(
+                        status: status, size: "645 MB", download: model.downloadCleanup,
+                        name: "S1-mini by Superwhisper"
+                    )
+                    .padding(.leading, 32)
+                    .disabled(!model.config.cleanup.enabled)
+                    .opacity(model.config.cleanup.enabled ? 1 : 0.5)
                 }
                 Toggle(isOn: model.binding(\.review)) {
                     HStack(alignment: .firstTextBaseline) {

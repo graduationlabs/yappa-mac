@@ -39,8 +39,21 @@ struct Run: ParsableCommand {
                 FileHandle.standardError.write(Data("\(error)\n".utf8))
             }
         }
+        let menu = MenuModel(config: config)
+        // One of each, so that switching back and forth does not load or download twice.
+        let s1Mini = S1MiniCleanup.installed(
+            log: { message in
+                FileHandle.standardError.write(Data("\(Date.now.formatted(.iso8601)) \(message)\n".utf8))
+            }, status: Dictation.onMain { menu.cleanupStatus = $0 })
         let dictation = try Dictation(
-            config: config, pill: pill, cleanupModel: AppleCleanup(), record: record,
+            config: config, pill: pill,
+            cleanupModels: { model in
+                switch model {
+                case .apple: AppleCleanup()
+                case .s1Mini: s1Mini
+                }
+            }, speechStatus: { menu.speechStatus = $0 },
+            offerDownload: { menu.showSettings() }, record: record,
             names: {
                 do {
                     return try NameDictionary.load()
@@ -51,7 +64,6 @@ struct Run: ParsableCommand {
             }, remember: rememberFocus, learner: Learner(),
             play: { speaker.play($0) })
         Task { await pill.rehearse() }
-        let menu = MenuModel(config: config)
         var startsAtLogin = config.app.startAtLogin
         menu.onChange = { config in
             dictation.apply(config)
@@ -66,6 +78,9 @@ struct Run: ParsableCommand {
             }
         }
         menu.pasteLast = { dictation.pasteLast() }
+        menu.downloadSpeech = { dictation.downloadSpeech() }
+        menu.downloadCleanup = { dictation.downloadCleanup() }
+        if s1Mini.unavailable != nil { menu.cleanupStatus = .needed }
         menu.playWelcome = { if menu.config.sounds { speaker.play(.welcome) } }
         MenuModel.shared = menu
         // The literal value of kAXTrustedCheckOptionPrompt, which Swift 6 cannot read safely.

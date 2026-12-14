@@ -11,6 +11,7 @@ public struct PillContent: Equatable, Sendable {
         case added(String, heard: String?)
         case addedSeveral([String])
         case selectWord, noNames
+        case noModel
 
         public var text: String {
             switch self {
@@ -25,6 +26,7 @@ public struct PillContent: Equatable, Sendable {
                 names.count > 3 ? "Added \(names.count) names" : "Added \(names.joined(separator: ", "))"
             case .selectWord: "Select a name first"
             case .noNames: "No new names found"
+            case .noModel: "Download a speech model first"
             }
         }
 
@@ -39,6 +41,7 @@ public struct PillContent: Equatable, Sendable {
             case .added, .addedSeveral: "Added"
             case .selectWord: "Select"
             case .noNames: "None"
+            case .noModel: "Model"
             }
         }
 
@@ -47,7 +50,7 @@ public struct PillContent: Equatable, Sendable {
             switch self {
             case .inserted, .cleaning, .cleanupFailed: 220
             case .copied: 250
-            case .password, .added, .addedSeveral: Double(PillLayout.width)
+            case .password, .added, .addedSeveral, .noModel: Double(PillLayout.width)
             case .selectWord, .noNames: 250
             }
         }

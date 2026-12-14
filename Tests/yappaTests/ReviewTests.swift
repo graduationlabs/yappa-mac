@@ -77,3 +77,12 @@ func theReviewKeyChangesOnlyThisDictation(review: Bool, presses: Int, times: Int
     #expect(rig.played == [.start, .finish])
     #expect(rig.reviewed == 1)
 }
+
+@Test @MainActor func thePillTakesTheKeyboardForReview() async throws {
+    let pill = PillPanel(position: .bottom) { true }
+    let review = Task { await pill.review("See you.") }
+    while !pill.isReviewing { try await Task.sleep(for: .milliseconds(10)) }
+    #expect(pill.window.canBecomeKey)
+    #expect(!pill.window.canBecomeMain)
+    review.cancel()
+}

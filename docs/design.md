@@ -4,7 +4,7 @@ A small, local-first dictation tool for macOS: press a shortcut, talk, and the t
 
 Status: agreed. The open points at the end are decided as we build.
 
-**Cleanup so far:** only Apple's model is built. S1-mini is not built yet, so cleanup is off by default and `apple` is the only `cleanup.model`. It becomes on by default, with `s1-mini`, when S1-mini is in.
+**Cleanup so far:** both models are built. Cleanup is off by default with `s1-mini` chosen, so nothing is downloaded until the user turns cleanup on.
 
 ## Shape
 
@@ -25,11 +25,13 @@ Status: agreed from mockups. The bundle, the menu, the settings page and the wal
 
 **Walkthrough,** at first run, in five steps with the step dots at the top and the pill's pulsing glow along the bottom. The start sound plays as it opens.
 
-1. Welcome: app icon, microphone and Accessibility permissions, speech model download.
+1. Welcome: app icon, microphone and Accessibility permissions, the choice of speech model and its Download button.
 2. Shortcut, recording mode and auto stop (the silence timeout).
-3. Cleanup, review, numbers (English, German, Spanish and French only) and sounds.
+3. Cleanup and its model, review, numbers (English, German, Spanish and French only) and sounds.
 4. Pill position and color, with animated previews of each position in its real shape.
 5. A test dictation, and start at login.
+
+**Downloads are opt-in.** Nothing is downloaded until the user asks for it by pressing Download (or answering yes in `yappa setup`): not the speech model, not the model that hears silence, which comes with it, and not S1-mini. Choosing a model or switching cleanup on downloads nothing. Step 1 offers the speech model, step 3 S1-mini, and Settings both, with progress. Until the speech model is there, pressing the shortcut says so and opens Settings.
 
 **Settings,** one page of sections, the most often changed first: the pill (position, from moving previews, and color, from swatches), dictation (cleanup, review, numbers), shortcuts, app (start at login, sounds), permissions, checks and about (name, version, license, source, notices). The checks show one line when they all pass, and only the failures otherwise. Also the speech model, the [name dictionary](#name-dictionary) as one row with its count, opening a sheet with a table of the names, and installing the `yappa` command with the commands to copy. Selectors, switches and buttons are the system's: tabs-style pickers, switches and glass buttons.
 
@@ -212,9 +214,9 @@ The user picks one. Yappa does not switch between them by itself.
 
 For both, "um", "uh" and "erm" are first removed by a plain rule, except in text that looks German or Portuguese, where "um" is a word.
 
-**When it runs.** After numbers are written as digits. The time limit is 5 seconds. Cleanup is for English only, because the models turn other languages into English. It is skipped, with a line in the log, when Apple Intelligence is not available, or when the transcript, or any clause of it of three words or more, is at least 80% surely another language. A foreign word or name inside an English sentence does not count.
+**When it runs.** After numbers are written as digits. The time limit is 5 seconds, and a second more for every 50 words. Cleanup is for English only, because the models turn other languages into English. It is skipped, with a line in the log, when Apple Intelligence is not available, or when the transcript, or any clause of it of three words or more, is at least 80% surely another language. A foreign word or name inside an English sentence does not count.
 
-**S1-mini** by Superwhisper, in the [8-bit MLX build](https://huggingface.co/mlx-community/S1-mini-MLX-8bit) by mlx-community, pinned to revision `f0d7fe6b2f57e53f454f7da2110412f9820c490e`. It is always asked the way it was evaluated, with thinking off, temperature 0 and at most half as many output tokens as the dictation has characters, plus 100. The system prompt is the one on its model card: "You are a text normalizer for speech-to-text transcripts. The input begins with a control line specifying the styling, structure, and context settings; clean the transcript to match those settings and output only the cleaned text." The message is the control line `[Styling: semi-formal] [Structure: lists] [Context: general]`, then the dictation on the next line. The model is loaded while you dictate and unloaded when it has not been used for a while. It may turn an enumeration of three or more items into a list. A dictation longer than about 1,000 tokens is split at sentence ends and cleaned in pieces. Its license requires that it keeps the name "S1-mini" by "Superwhisper" wherever it is used.
+**S1-mini** by Superwhisper, in the [8-bit MLX build](https://huggingface.co/mlx-community/S1-mini-MLX-8bit) by mlx-community, pinned to revision `f0d7fe6b2f57e53f454f7da2110412f9820c490e`. It is always asked the way it was evaluated, with thinking off, temperature 0 and at most half as many output tokens as the dictation has characters, plus 100. The system prompt is the one on its model card: "You are a text normalizer for speech-to-text transcripts. The input begins with a control line specifying the styling, structure, and context settings; clean the transcript to match those settings and output only the cleaned text." The message is the control line `[Styling: semi-formal] [Structure: lists] [Context: general]`, then the dictation on the next line. It is downloaded to Application Support when the user asks, with its progress in the app and the log, and checked against its SHA-256; until then dictations are inserted as said. The model is loaded while you dictate and unloaded after 5 minutes without use. It may turn an enumeration of three or more items into a list. A dictation longer than about 1,000 tokens is split at sentence ends and cleaned in pieces. Its license requires that it keeps the name "S1-mini" by "Superwhisper" wherever it is used.
 
 **Apple's model** is asked with a new session for each dictation, greedy sampling and the `permissiveContentTransformations` guardrails. Its instructions are:
 
@@ -378,8 +380,8 @@ speech:
   model: parakeet       # parakeet | apple
 
 cleanup:
-  enabled: false        # true once S1-mini is built
-  model: apple          # s1-mini is not built yet
+  enabled: false
+  model: s1-mini        # or apple; downloaded only once cleanup is on
 
 review: false
 
