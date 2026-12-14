@@ -12,6 +12,11 @@ struct WalkthroughView: View {
     /// Whether this is the first run.
     static func isNeeded(_ defaults: UserDefaults = .standard) -> Bool { !defaults.bool(forKey: shown) }
 
+    /// Records that the walkthrough has been shown.
+    static func markShown(_ defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: shown)
+    }
+
     let model: MenuModel
     @State var step = 1
     @State private var tried = ""
@@ -31,7 +36,7 @@ struct WalkthroughView: View {
         .windowFullScreenBehavior(.disabled)
         .background(DockWhileOpen(resizable: false))
         .onAppear {
-            UserDefaults.standard.set(true, forKey: Self.shown)
+            Self.markShown()
             model.playWelcome()
         }
         // It starts from the first step when shown again.

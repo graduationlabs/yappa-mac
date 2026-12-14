@@ -61,8 +61,15 @@ func activeWindowRect() -> CGRect? {
         else { return nil }
         return (value as! AXUIElement)
     }
-    guard let app = element(system, kAXFocusedApplicationAttribute),
-        let window = element(app, kAXFocusedWindowAttribute)
+    guard
+        let app = element(system, kAXFocusedApplicationAttribute)
+            ?? NSWorkspace.shared.frontmostApplication.map({
+                AXUIElementCreateApplication($0.processIdentifier)
+            })
+    else { return nil }
+    AXUIElementSetMessagingTimeout(app, 0.2)
+    guard
+        let window = element(app, kAXFocusedWindowAttribute) ?? element(app, kAXMainWindowAttribute)
     else { return nil }
     var position: CFTypeRef?
     var size: CFTypeRef?
