@@ -14,7 +14,7 @@ import YappaCore
     #expect(config.shortcut.mode == .auto)
     #expect(config.shortcut.silenceTimeout == 7)
     #expect(config.speech.model == .parakeet)
-    #expect(config.cleanup.enabled)
+    #expect(!config.cleanup.enabled)
     #expect(config.cleanup.model == .s1Mini)
     #expect(config.cleanup.style == .polished)
     #expect(!config.review)

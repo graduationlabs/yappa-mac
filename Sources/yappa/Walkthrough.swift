@@ -13,10 +13,15 @@ struct WalkthroughView: View {
     static func isNeeded(_ defaults: UserDefaults = .standard) -> Bool { !defaults.bool(forKey: shown) }
 
     let model: MenuModel
-    @State var step = 1
+    @State var step: Int
     @State private var tried = ""
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(model: MenuModel, step: Int = 1) {
+        self.model = model
+        _step = State(initialValue: step)
+    }
 
     var body: some View {
         VStack(spacing: 0) {

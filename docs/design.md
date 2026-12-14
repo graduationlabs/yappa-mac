@@ -4,7 +4,7 @@ A small, local-first dictation tool for macOS: press a shortcut, talk, and the t
 
 Status: agreed. The open points at the end are decided as we build.
 
-**Cleanup so far:** both models are built, and cleanup is on by default with `s1-mini`.
+**Cleanup so far:** both models are built. Cleanup is off by default with `s1-mini` chosen, so nothing is downloaded until the user turns cleanup on.
 
 ## Shape
 
@@ -381,8 +381,8 @@ speech:
   model: parakeet       # parakeet | apple
 
 cleanup:
-  enabled: true
-  model: s1-mini        # or apple
+  enabled: false
+  model: s1-mini        # or apple; downloaded only once cleanup is on
 
 review: false
 

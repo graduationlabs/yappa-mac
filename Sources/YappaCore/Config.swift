@@ -67,7 +67,7 @@ public struct Config: Codable, Equatable, Sendable {
         }
         public enum Style: String, Choice { case light, polished }
 
-        public var enabled = true
+        public var enabled = false
         public var model = Model.s1Mini
         public var style = Style.polished
         public var formatting = true
