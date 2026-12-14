@@ -271,6 +271,11 @@ private let beside = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
     let mostlyExternal = CGRect(x: 1400, y: 100, width: 1000, height: 800)
     #expect(PillLayout.screen(with: mostlyExternal, pointer: CGPoint(x: 100, y: 100), among: screens) == 1)
 
+    // A desktop/spanning window covering multiple screens uses the pointer's screen.
+    let spanning = CGRect(x: 0, y: 0, width: 4072, height: 1440)
+    #expect(PillLayout.screen(with: spanning, pointer: CGPoint(x: 692, y: 545), among: screens) == 0)
+    #expect(PillLayout.screen(with: spanning, pointer: CGPoint(x: 2000, y: 500), among: screens) == 1)
+
     // No window reported: falls back to the pointer's screen.
     #expect(PillLayout.screen(with: nil, pointer: CGPoint(x: 2000, y: 500), among: screens) == 1)
     #expect(PillLayout.screen(with: nil, pointer: CGPoint(x: 200, y: 200), among: screens) == 0)
