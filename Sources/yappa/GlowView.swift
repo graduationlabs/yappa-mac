@@ -9,6 +9,7 @@ struct GlowView: View {
     let level: Double
     /// Whether to hold it motionless.
     let still: Bool
+    var glassOpacity = 0.0
 
     var body: some View {
         // The drift is slow, so 30 frames a second is plenty.
@@ -19,7 +20,7 @@ struct GlowView: View {
                 draw(&context, size, at: time)
             }
             .scaleEffect(y: now.height, anchor: .bottom)
-            .opacity(palette.strength * now.brightness)
+            .opacity(palette.strength * (1 + 0.03 * (1 - glassOpacity)) * now.brightness)
         }
         .frame(height: Self.height)
     }
