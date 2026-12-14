@@ -31,7 +31,12 @@ public enum UninstallCleanup {
             removed.append(url)
         }
         if home == FileManager.default.homeDirectoryForCurrentUser {
+            UserDefaults.standard.removeObject(forKey: "walkthrough.shown")
             UserDefaults.standard.removePersistentDomain(forName: Service.label)
+            if let bundleID = Bundle.main.bundleIdentifier {
+                UserDefaults.standard.removePersistentDomain(forName: bundleID)
+            }
+            UserDefaults.standard.synchronize()
         }
         return removed
     }
