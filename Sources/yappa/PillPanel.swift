@@ -21,6 +21,7 @@ final class PillPanel {
     private let model = PillModel()
     private var position: Config.Pill.Position
     private let caret: @MainActor () -> CGRect?
+    private let dock: @MainActor () -> CGRect?
     /// Counts openings and closings, so that an old closing never hides a newer pill.
     private var moves = 0
     /// Count dictations shown and cleanup switches, so that an old note never changes a newer one.
@@ -35,10 +36,12 @@ final class PillPanel {
         position: Config.Pill.Position, palette: Config.Pill.Palette = Config().pill.color,
         shortcut: Config.Shortcut = Config().shortcut,
         reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
-        caret: @escaping @MainActor () -> CGRect? = caretRect
+        caret: @escaping @MainActor () -> CGRect? = caretRect,
+        dock: @escaping @MainActor () -> CGRect? = dockRect
     ) {
         self.position = position
         self.caret = caret
+        self.dock = dock
         model.position = position
         model.palette = palette
         model.shortcut = shortcut
@@ -192,7 +195,10 @@ final class PillPanel {
         window.setFrame(
             beside?.window
                 ?? PillLayout.window(
-                    model.position, screen: screen.frame, visible: screen.visibleFrame,
+                    model.position, screen: screen.frame,
+                    visible: PillLayout.above(
+                        dock: dock(), visible: screen.visibleFrame, screen: screen.frame,
+                        top: NSScreen.screens.first?.frame.maxY ?? 0),
                     notch: model.notch.height),
             display: true)
         window.orderFrontRegardless()

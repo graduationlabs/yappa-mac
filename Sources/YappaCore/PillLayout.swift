@@ -84,6 +84,18 @@ public enum PillLayout {
         return CGSize(width: notch.width + 2 * (notchGap + side + notchEnd), height: 0)
     }
 
+    /// `visible` with room left for the Dock even while it is hidden, so that the pill is not where it slides
+    /// up. macOS itself only leaves that room for a Dock that stays. `dock` is the Dock as the Accessibility
+    /// interface reports it, with y counted down from the top of the first display, of height `top`.
+    public static func above(dock: CGRect?, visible: CGRect, screen: CGRect, top: CGFloat) -> CGRect {
+        // Only a Dock along the bottom of this screen: hidden, it sits just below the edge.
+        guard let dock, dock.width > dock.height, dock.midX >= screen.minX, dock.midX < screen.maxX,
+            abs(top - screen.minY - dock.midY) <= dock.height
+        else { return visible }
+        let floor = max(visible.minY, screen.minY + dock.height)
+        return CGRect(x: visible.minX, y: floor, width: visible.width, height: visible.maxY - floor)
+    }
+
     /// The window that holds the pill, big enough for its largest size. `screen` is the whole display,
     /// `visible` the part without the menu bar and Dock, and `notch` the height of the notch, or 0.
     public static func window(

@@ -172,3 +172,25 @@ func withoutANotchAMessageKeepsItsLineAndWords(message: PillContent.Message) {
     #expect(panel.window.alphaValue == 1)
     panel.window.orderOut(nil)
 }
+
+/// A 1920 by 1080 screen to the right of a first display 982 high, as the Accessibility interface and AppKit
+/// each see it.
+@Test(arguments: [
+    // Hidden below the edge, and slid up.
+    CGRect(x: 2097, y: 982, width: 750, height: 75),
+    CGRect(x: 2097, y: 907, width: 750, height: 75),
+])
+func thePillStaysAboveTheDockEvenWhenItHides(dock: CGRect) {
+    let screen = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
+    let visible = PillLayout.above(dock: dock, visible: screen, screen: screen, top: 982)
+    #expect(visible == CGRect(x: 1512, y: 75, width: 1920, height: 1005))
+}
+
+@Test func aDockElsewhereTakesNoRoom() {
+    let first = CGRect(x: 0, y: 0, width: 1512, height: 982)
+    let onTheOther = CGRect(x: 2097, y: 982, width: 750, height: 75)
+    let atTheSide = CGRect(x: 0, y: 200, width: 75, height: 600)
+    for dock in [onTheOther, atTheSide, nil] {
+        #expect(PillLayout.above(dock: dock, visible: first, screen: first, top: 982) == first)
+    }
+}
