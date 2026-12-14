@@ -86,6 +86,7 @@ struct NamesSheet: View {
 struct CommandsSection: View {
     @State private var installed: URL?
     @State private var problem: String?
+    @State private var showCommands = false
 
     private static let commands = [
         ("yappa status", "Whether it is running, and its permissions"),
@@ -113,7 +114,7 @@ struct CommandsSection: View {
                 Spacer()
                 Button(installed == nil ? "Install" : "Reinstall") { install() }
             }
-            DisclosureGroup("Commands") {
+            DisclosureGroup(isExpanded: $showCommands) {
                 ForEach(Self.commands, id: \.0) { command, what in
                     HStack {
                         VStack(alignment: .leading) {
@@ -129,6 +130,13 @@ struct CommandsSection: View {
                         .help("Copy \(command)")
                     }
                 }
+            } label: {
+                HStack {
+                    Text("Commands")
+                    Spacer()
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { withAnimation { showCommands.toggle() } }
             }
         }
         .onAppear { installed = executable.flatMap { CommandInstall.installed(executable: $0) } }
