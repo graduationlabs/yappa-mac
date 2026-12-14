@@ -187,7 +187,7 @@ Built: all of this.
 
 | Name | Setting | Gradient | Strength |
 | --- | --- | --- | --- |
-| gl blue (default), after [Graduation Labs](https://graduationlabs.co) | `gl-blue` | `#3B5998` to `#5C7FD6` | 0.60 |
+| [gl.] blue (default), after [Graduation Labs](https://graduationlabs.co) | `gl-blue` | `#3B5998` to `#5C7FD6` | 0.60 |
 | pastel blue | `pastel-blue` | `#9DB5F2` to `#6F92E6` | 0.50 |
 | pastel ochre | `pastel-ochre` | `#F2DFB4` to `#E6C68C` | 0.35 |
 | pastel sienna | `pastel-sienna` | `#EE9672` to `#D36F4C` | 0.40 |

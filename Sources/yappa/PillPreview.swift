@@ -13,7 +13,7 @@ struct PillChoices: View {
                 card(.floating, "Floating", "Under your text cursor")
             }
             HStack(spacing: 22) {
-                swatch(.glBlue, "GL Blue")
+                swatch(.glBlue, "[gl.] blue")
                 swatch(.pastelBlue, "Pastel Blue")
                 swatch(.pastelOchre, "Pastel Ochre")
                 swatch(.pastelSienna, "Pastel Sienna")
