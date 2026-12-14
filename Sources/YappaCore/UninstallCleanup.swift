@@ -13,6 +13,7 @@ public enum UninstallCleanup {
             appSupport.appending(path: "FluidAudio"),
             home.appending(path: ".config/yappa"),
             home.appending(path: "Library/Logs/yappa.log"),
+            home.appending(path: "Library/Preferences/\(Service.label).plist"),
         ]
     }
 
@@ -28,6 +29,9 @@ public enum UninstallCleanup {
             guard fm.fileExists(atPath: url.path) else { continue }
             try fm.removeItem(at: url)
             removed.append(url)
+        }
+        if home == FileManager.default.homeDirectoryForCurrentUser {
+            UserDefaults.standard.removePersistentDomain(forName: Service.label)
         }
         return removed
     }
