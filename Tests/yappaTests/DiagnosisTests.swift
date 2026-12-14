@@ -25,7 +25,7 @@ private func problems(_ diagnosis: Diagnosis) -> [String] {
 @Test func everythingPasses() {
     let diagnosis = diagnose()
     #expect(!diagnosis.hasProblems)
-    #expect(diagnosis.checks.count == 8)
+    #expect(diagnosis.checks.count == 9)
     #expect(!diagnosis.report.contains("Fix:"))
 }
 
