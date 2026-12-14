@@ -13,6 +13,12 @@ cp "$binary" "$app/Contents/MacOS/yappa"
 # with that version's controls. This records the SDK that was really used.
 xcrun vtool -set-build-version macos 26.0 "$(xcrun --show-sdk-version)" -replace \
     -output "$app/Contents/MacOS/yappa" "$app/Contents/MacOS/yappa"
+# What the libraries load at run time, such as MLX's compiled GPU shaders.
+cp -R "$(dirname "$binary")"/*.bundle "$app/Contents/Resources/"
+[ -n "$(find "$app/Contents/Resources/mlx-swift_Cmlx.bundle" -name '*.metallib')" ] || {
+    echo "the GPU shaders were not built, so S1-mini could not run: no .metallib in mlx-swift_Cmlx.bundle" >&2
+    exit 1
+}
 cp Sources/yappa/Info.plist "$app/Contents/Info.plist"
 cp Resources/brand/lockup-white.svg Resources/brand/bear.svg Resources/brand/wordmark-white.svg Resources/menubar.svg "$app/Contents/Resources/"
 for key in CFBundleShortVersionString CFBundleVersion; do

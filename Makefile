@@ -9,10 +9,11 @@ hooks:
 
 APP = .build/Yappa.app
 
+# The app is a release build: S1-mini is about eight times slower in a debug one.
 build:
-	swift build $(SWIFTFLAGS)
-	scripts/sign.sh .build/debug/yappa
-	scripts/bundle.sh .build/debug/yappa $(APP)
+	swift build $(SWIFTFLAGS) -c release
+	scripts/sign.sh .build/release/yappa
+	scripts/bundle.sh .build/release/yappa $(APP)
 
 # Arguments go in ARGS, for example: make br ARGS=--help
 run:
