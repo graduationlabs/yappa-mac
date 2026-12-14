@@ -9,7 +9,8 @@ public struct PillContent: Equatable, Sendable {
         case inserted, copied, password, cleaning, cleanupFailed
         /// A name went into the dictionary, with how it had been heard if that is known.
         case added(String, heard: String?)
-        case selectWord
+        case addedSeveral([String])
+        case selectWord, noNames
 
         public var text: String {
             switch self {
@@ -20,7 +21,10 @@ public struct PillContent: Equatable, Sendable {
             case .cleanupFailed: "Cleanup failed"
             case .added(let name, let heard?): "Added \(name), for “\(heard)”"
             case .added(let name, nil): "Added \(name)"
+            case .addedSeveral(let names):
+                names.count > 3 ? "Added \(names.count) names" : "Added \(names.joined(separator: ", "))"
             case .selectWord: "Select a name first"
+            case .noNames: "No new names found"
             }
         }
 
@@ -32,8 +36,9 @@ public struct PillContent: Equatable, Sendable {
             case .password: "Password"
             case .cleaning: "Cleaning"
             case .cleanupFailed: "Failed"
-            case .added: "Added"
+            case .added, .addedSeveral: "Added"
             case .selectWord: "Select"
+            case .noNames: "None"
             }
         }
 
@@ -42,8 +47,8 @@ public struct PillContent: Equatable, Sendable {
             switch self {
             case .inserted, .cleaning, .cleanupFailed: 220
             case .copied: 250
-            case .password, .added: Double(PillLayout.width)
-            case .selectWord: 250
+            case .password, .added, .addedSeveral: Double(PillLayout.width)
+            case .selectWord, .noNames: 250
             }
         }
     }
@@ -71,8 +76,6 @@ public struct PillContent: Equatable, Sendable {
     public private(set) var badge: Badge?
     /// Whether the words are waiting to be read over and edited.
     public private(set) var isReviewing = false
-    /// The name the pill is asking whether to add, until it is answered.
-    public private(set) var question: String?
     /// Whether the keys that work during a dictation are still named on the first line.
     public private(set) var showsKeys = false
 
@@ -87,7 +90,6 @@ public struct PillContent: Equatable, Sendable {
         message = nil
         badge = nil
         isReviewing = false
-        question = nil
         showsKeys = true
     }
 
@@ -105,20 +107,12 @@ public struct PillContent: Equatable, Sendable {
         isReviewing = true
     }
 
-    public mutating func ask(_ name: String) {
-        guard isOpen else { return }
-        message = nil
-        badge = nil
-        showsKeys = false
-        question = name
-    }
-
     public mutating func say(_ message: Message) {
         if isOpen { self.message = message }
     }
 
     public mutating func hear(_ words: String) {
-        if isOpen, message == nil, !isReviewing, question == nil { self.words = words }
+        if isOpen, message == nil, !isReviewing { self.words = words }
     }
 
     /// The talking is over and these words are being cleaned up.

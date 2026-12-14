@@ -9,14 +9,6 @@ final class PillPanel {
     private final class Window: NSPanel {
         /// Only while reviewing does the pill take the keyboard.
         var takesKeys = false
-        /// Answers a question in the pill, given the code of a key.
-        var onKey: ((Int) -> Bool)?
-        override func sendEvent(_ event: NSEvent) {
-            if event.type == .keyDown, onKey?(Int(event.keyCode)) == true { return }
-            super.sendEvent(event)
-        }
-        override var canBecomeKey: Bool { takesKeys }
-        override var canBecomeMain: Bool { false }
         // Without this macOS moves windows out from under the menu bar.
         override func constrainFrameRect(_ rect: NSRect, to screen: NSScreen?) -> NSRect { rect }
     }
@@ -26,7 +18,6 @@ final class PillPanel {
     private(set) var window: NSPanel
     /// Waits for what the user does with the words in review.
     private var answer: CheckedContinuation<String?, Never>?
-    private var reply: CheckedContinuation<Bool, Never>?
     private let model = PillModel()
     private var position: Config.Pill.Position
     private let caret: @MainActor () -> CGRect?
@@ -118,53 +109,9 @@ final class PillPanel {
         return await withCheckedContinuation { answer = $0 }
     }
 
-    /// Whether the pill has the keyboard, or is about to: the words are in review, or a question is up.
-    var isWaiting: Bool { isReviewing || model.content.question != nil }
-
-    /// Brings the keyboard back, after a click elsewhere.
+    /// Brings the keyboard back to the words, after a click elsewhere.
     func focusReview() {
-        if isWaiting { window.makeKeyAndOrderFront(nil) }
-    }
-
-    /// Asks whether to always write `name`. Return says yes and Esc no.
-    func ask(_ name: String) async -> Bool {
-        if !model.content.isOpen { open() }
-        moves += 1
-        withAnimation(motion(.easeOut(duration: 0.2))) {
-            model.content.ask(name)
-            model.width = model.fullWidth
-            model.height = PillLayout.reviewHeight(lines: 1)
-        }
-        (window as? Window)?.takesKeys = true
-        (window as? Window)?.onKey = { [weak self] code in
-            switch code {
-            // Return, the keypad's Enter and Esc.
-            case 36, 76: self?.answerQuestion(true)
-            case 53: self?.answerQuestion(false)
-            default: return false
-            }
-            return true
-        }
-        window.makeKeyAndOrderFront(nil)
-        return await withCheckedContinuation { reply = $0 }
-    }
-
-    private func answerQuestion(_ yes: Bool) {
-        guard let reply else { return }
-        self.reply = nil
-        dismiss()
-        reply.resume(returning: yes)
-    }
-
-    /// Gone at once, so that the keyboard is back where it was before anything is pasted.
-    private func dismiss() {
-        moves += 1
-        (window as? Window)?.takesKeys = false
-        (window as? Window)?.onKey = nil
-        window.ignoresMouseEvents = true
-        window.orderOut(nil)
-        model.content = PillContent()
-        model.progress = 0
+        if isReviewing { window.makeKeyAndOrderFront(nil) }
     }
 
     private func fitDraft(_ lines: Int) {
@@ -178,6 +125,16 @@ final class PillPanel {
         self.answer = nil
         dismiss()
         answer.resume(returning: text)
+    }
+
+    /// Gone at once, so that the keyboard is back where it was before anything is pasted.
+    private func dismiss() {
+        moves += 1
+        (window as? Window)?.takesKeys = false
+        window.ignoresMouseEvents = true
+        window.orderOut(nil)
+        model.content = PillContent()
+        model.progress = 0
     }
 
     /// Opens, says something and closes without being seen. macOS prepares the window, the glow and the text
@@ -310,7 +267,7 @@ final class PillPanel {
     }
 
     private func grow() {
-        guard model.content.isOpen, model.content.message == nil, !isWaiting else { return }
+        guard model.content.isOpen, model.content.message == nil, !isReviewing else { return }
         let height = PillLayout.height(lines: model.lines.count)
         if height != model.height {
             withAnimation(motion(.easeOut(duration: 0.15))) { model.height = height }

@@ -52,9 +52,8 @@ final class Rig {
     var recorded: [StatsEntry] = []
     /// How often the words were put up for review.
     var reviewed = 0
-    /// What the review was shown, and the names the pill asked about.
+    /// What the review was shown.
     var shown: [String] = []
-    var asked: [String] = []
     private let desk = Desk()
     let panel = PillPanel(position: .bottom) { true }
     private var dictation: Dictation!
@@ -67,7 +66,7 @@ final class Rig {
         audio seconds: Double = 0, cleanup: Bool = false, model: (any CleanupModel)? = nil,
         limit: Duration = .seconds(5), reviews: Bool = false,
         answer: (@MainActor (String) -> String?)? = nil, learner: Learner? = nil,
-        selection: SelectionReader = SelectionReader(selected: { nil }, copy: {}), adds: Bool = false,
+        selection: SelectionReader = SelectionReader(selected: { nil }, copy: {}),
         field: InsertionTarget = .textField
     ) throws {
         engine = Fixed(words)
@@ -90,10 +89,6 @@ final class Rig {
                 return answer.map { $0(text) } ?? text
             },
             learner: learner, selection: selection,
-            ask: { [unowned self] name in
-                asked.append(name)
-                return adds
-            },
             play: { [unowned self] in played.append($0) })
     }
 
