@@ -93,11 +93,14 @@ struct SettingsView: View {
                         + "writes “twenty five” as “25”, in English, German, Spanish and French only.")
             }
             Section("Names") {
-                LabeledContent {
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text("Name Dictionary")
+                        Text(nameCount == 1 ? "1 name" : "\(nameCount) names")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer()
                     Button("Edit…") { namesShown = true }
-                } label: {
-                    Text("Name Dictionary")
-                    Text(nameCount == 1 ? "1 name" : "\(nameCount) names")
                 }
             }
             shortcuts
@@ -176,9 +179,7 @@ struct SettingsView: View {
                     Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red)
                 }
             }
-            LabeledContent {
-                Button("Check Again") { Task { await check() } }.disabled(checking)
-            } label: {
+            HStack {
                 if checking {
                     HStack {
                         ProgressView().controlSize(.small)
@@ -193,6 +194,8 @@ struct SettingsView: View {
                 } else {
                     Text(failures.count == 1 ? "1 check failed" : "\(failures.count) checks failed")
                 }
+                Spacer()
+                Button("Check Again") { Task { await check() } }.disabled(checking)
             }
         }
     }
@@ -212,13 +215,17 @@ struct SettingsView: View {
                     Link("GitHub", destination: url)
                 }
             }
-            LabeledContent("Walkthrough") {
+            HStack {
+                Text("Walkthrough")
+                Spacer()
                 Button("Show Again") {
                     openWindow(id: WalkthroughView.window)
                     SettingsWindow.bringForward()
                 }
             }
-            LabeledContent("Models and Libraries") {
+            HStack {
+                Text("Models and Libraries")
+                Spacer()
                 Button("Notices…") { noticesShown = true }
             }
         }
@@ -247,7 +254,14 @@ struct SettingsView: View {
     private func shortcut(_ name: String, _ key: WritableKeyPath<Config, String>) -> some View {
         let value = model.config[keyPath: key]
         let taken = (try? KeyCombo(value)).map(systemShortcuts().contains) ?? false
-        return LabeledContent {
+        return HStack {
+            VStack(alignment: .leading) {
+                Text(name)
+                if taken {
+                    Text("macOS already uses this.").font(.subheadline).foregroundStyle(.orange)
+                }
+            }
+            Spacer()
             if model.recording == key {
                 Text("Press the keys, or Escape").foregroundStyle(.secondary)
                 Button("Cancel") { model.stopRecording() }
@@ -256,14 +270,13 @@ struct SettingsView: View {
                 // Keys can only be read once Accessibility is granted.
                 Button("Change…") { model.startRecording(key) }.disabled(!model.listening)
             }
-        } label: {
-            Text(name)
-            if taken { Text("macOS already uses this.").foregroundStyle(.orange) }
         }
     }
 
     private func permission(_ name: String, granted: Bool, pane: String) -> some View {
-        LabeledContent(name) {
+        HStack {
+            Text(name)
+            Spacer()
             if granted {
                 Text("Granted").foregroundStyle(.green)
             } else {
