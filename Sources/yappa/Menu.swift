@@ -172,6 +172,7 @@ struct MenuApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
+        .restorationBehavior(.disabled)
         .defaultSize(width: WalkthroughView.size.width, height: WalkthroughView.size.height)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
