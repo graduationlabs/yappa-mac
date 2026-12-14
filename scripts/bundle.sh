@@ -9,6 +9,9 @@ version=$(sed -n 's/.*current = "\([^"]*\)".*/\1/p' Sources/YappaCore/Version.sw
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$binary" "$app/Contents/MacOS/yappa"
+# Takes out the names only a debugger uses, which are about half of the program. The copy in the build
+# folder keeps them.
+xcrun strip -x "$app/Contents/MacOS/yappa"
 # SwiftPM records the oldest macOS we run on as the SDK the program was built with, and macOS then draws it
 # with that version's controls. This records the SDK that was really used.
 xcrun vtool -set-build-version macos 26.0 "$(xcrun --show-sdk-version)" -replace \
