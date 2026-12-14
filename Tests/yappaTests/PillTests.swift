@@ -224,3 +224,18 @@ private let beside = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
     try await settle(panel, at: low)
     panel.close()
 }
+
+@MainActor @Test func everyOpeningHasAWindowOfItsOwn() {
+    _ = NSApplication.shared
+    let panel = PillPanel(position: .bottom) { true }
+    panel.open()
+    let first = panel.window
+    // Saying something on an open pill keeps its window.
+    panel.say(.inserted)
+    #expect(panel.window === first)
+    panel.close()
+    panel.open()
+    #expect(panel.window !== first)
+    #expect(!first.isVisible && panel.window.isVisible)
+    panel.close()
+}

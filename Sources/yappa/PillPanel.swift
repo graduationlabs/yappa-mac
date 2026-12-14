@@ -15,7 +15,9 @@ final class PillPanel {
         override func constrainFrameRect(_ rect: NSRect, to screen: NSScreen?) -> NSRect { rect }
     }
 
-    let window: NSPanel
+    /// A new one for every opening: macOS can stop putting an old one on any desktop, and it then shows nowhere,
+    /// above all over another app in full screen.
+    private(set) var window: NSPanel
     /// Waits for what the user does with the words in review.
     private var answer: CheckedContinuation<String?, Never>?
     private let model = PillModel()
@@ -46,7 +48,11 @@ final class PillPanel {
         model.palette = palette
         model.shortcut = shortcut
         self.reduceMotion = reduceMotion
-        window = Window(
+        window = Self.makeWindow(model)
+    }
+
+    private static func makeWindow(_ model: PillModel) -> NSPanel {
+        let window = Window(
             contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
             defer: false)
         window.level = .statusBar
@@ -62,6 +68,7 @@ final class PillPanel {
         window.contentView = view
         // Draws the closed pill once, so that the first opening has something to move from.
         view.layoutSubtreeIfNeeded()
+        return window
     }
 
     var message: PillContent.Message? { model.content.message }
@@ -172,6 +179,10 @@ final class PillPanel {
         moves += 1
         openings += 1
         let wasOpen = model.content.isOpen
+        if !wasOpen {
+            window.orderOut(nil)
+            window = Self.makeWindow(model)
+        }
         model.notch = notch(of: screen)
         model.still = reduceMotion()
         // Asked at each opening, and then the pill stays where it is.
