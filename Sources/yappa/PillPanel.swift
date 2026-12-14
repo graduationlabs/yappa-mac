@@ -23,6 +23,8 @@ final class PillPanel {
     private let model = PillModel()
     private var position: Config.Pill.Position
     private let caret: @MainActor () -> CGRect?
+    private let activeWindow: @MainActor () -> CGRect?
+    private let pointer: @MainActor () -> CGPoint?
     private let dock: @MainActor () -> CGRect?
     /// Counts openings and closings, so that an old closing never hides a newer pill.
     private var moves = 0
@@ -39,10 +41,14 @@ final class PillPanel {
         shortcut: Config.Shortcut = Config().shortcut,
         reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
         caret: @escaping @MainActor () -> CGRect? = caretRect,
+        activeWindow: @escaping @MainActor () -> CGRect? = activeWindowRect,
+        pointer: @escaping @MainActor () -> CGPoint? = { NSEvent.mouseLocation },
         dock: @escaping @MainActor () -> CGRect? = dockRect
     ) {
         self.position = position
         self.caret = caret
+        self.activeWindow = activeWindow
+        self.pointer = pointer
         self.dock = dock
         model.position = position
         model.palette = palette
@@ -171,13 +177,23 @@ final class PillPanel {
         window.alphaValue = 1
     }
 
-    /// Opens on the screen that has the keyboard.
+    /// Opens on the screen with the active window, or else the mouse pointer.
     func open() {
         show(nil)
     }
 
     private func show(_ message: PillContent.Message?) {
-        guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
+        let screens = NSScreen.screens
+        let windowRect = activeWindow()
+        let pointerPoint = pointer()
+        let picked = PillLayout.screen(
+            with: windowRect, pointer: pointerPoint, among: screens.map(\.frame))
+        guard let screen = picked.map({ screens[$0] }) ?? NSScreen.main ?? screens.first else { return }
+        let line =
+            "\(Date.now.formatted(.iso8601)) pill screen: \(screen.localizedName) \(screen.frame) "
+            + "window=\(windowRect.map { "\($0)" } ?? "nil") pointer=\(pointerPoint.map { "\($0)" } ?? "nil") "
+            + "picked=\(picked.map(String.init) ?? "nil")\n"
+        FileHandle.standardError.write(Data(line.utf8))
         // A real pill takes over from the unseen one, and opens from closed like any other.
         if rehearsing { endRehearsal() }
         moves += 1

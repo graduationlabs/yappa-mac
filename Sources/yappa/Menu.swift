@@ -212,6 +212,7 @@ private struct MenuIcon: View {
             }
             // Only the app has its own settings and window to remember this by.
             guard Bundle.main.bundlePath.hasSuffix(".app"), WalkthroughView.isNeeded() else { return }
+            WalkthroughView.markShown()
             openWindow(id: WalkthroughView.window)
             SettingsWindow.bringForward()
         }
