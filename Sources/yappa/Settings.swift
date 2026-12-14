@@ -125,6 +125,7 @@ struct SettingsView: View {
             }
             .disabled(model.config.shortcut.mode == .hold)
             shortcut("Paste Last Dictation", \.shortcut.pasteLastKey)
+            shortcut("Add Selected Word to Names", \.shortcut.addWordKey)
         }
     }
 

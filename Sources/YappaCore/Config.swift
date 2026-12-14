@@ -35,6 +35,8 @@ public struct Config: Codable, Equatable, Sendable {
         public var reviewKey = "r"
         /// Puts the last dictation in again.
         public var pasteLastKey = "control+command+v"
+        /// Adds the selected word to the name dictionary.
+        public var addWordKey = "control+command+w"
 
         enum CodingKeys: String, CodingKey {
             case key, mode
@@ -43,6 +45,7 @@ public struct Config: Codable, Equatable, Sendable {
             case cleanupKey = "cleanup_key"
             case reviewKey = "review_key"
             case pasteLastKey = "paste_last_key"
+            case addWordKey = "add_word_key"
         }
 
         public var canPressTwice: Bool { (try? KeyCombo(key))?.isModifierKey == true }
@@ -197,6 +200,13 @@ public struct Config: Codable, Equatable, Sendable {
         }
         guard pasteLast != dictation else {
             throw ConfigError(description: "'shortcut.paste_last_key' is already the dictation shortcut")
+        }
+        let addWord = try KeyCombo(shortcut.addWordKey)
+        guard !addWord.isModifierKey else {
+            throw ConfigError(description: "'shortcut.add_word_key' cannot be a modifier on its own")
+        }
+        guard addWord != dictation, addWord != pasteLast else {
+            throw ConfigError(description: "'shortcut.add_word_key' is already another shortcut")
         }
         for name in [shortcut.cleanupKey, shortcut.reviewKey] where KeyCombo.code(for: name) == nil {
             throw ConfigError(description: "'\(name)' is not a known key")

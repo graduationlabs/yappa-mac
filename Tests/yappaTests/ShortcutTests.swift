@@ -186,3 +186,17 @@ func anythingElseDoesNotStart(times: [Double]) throws {
     var keys = try KeyRouter(config: config)
     #expect(keys.handle(KeyInput(.down, code: 105), at: 0).action == .start)
 }
+
+@Test func theAddWordShortcutIsHiddenAndNotWhileRecording() throws {
+    var keys = try router("right_option")
+    let press = KeyInput(.down, code: 13, modifiers: [.control, .command])
+    #expect(keys.handle(press, at: 0) == .init(swallow: true, addWord: true))
+    #expect(keys.handle(KeyInput(.up, code: 13), at: 0.1) == .init(swallow: true))
+    _ = keys.handle(KeyInput(.modifiersChanged, code: 61, pressed: true), at: 1)
+    #expect(!keys.handle(press, at: 3).addWord)
+}
+
+@Test(arguments: ["right_option", "control+command+v"])
+func theAddWordShortcutMustBeItsOwn(key: String) {
+    #expect(throws: ConfigError.self) { try Config(yaml: "shortcut:\n  add_word_key: \(key)") }
+}

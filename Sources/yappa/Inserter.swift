@@ -62,7 +62,7 @@ struct Inserter {
             keep(text)
             return report(false)
         }
-        let previous = contents()
+        let previous = pasteboard.copiedItems()
         let offer = Offer(text)
         let item = NSPasteboardItem()
         item.setDataProvider(offer, forTypes: [.string])
@@ -94,17 +94,6 @@ struct Inserter {
     private func keep(_ text: String) {
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
-    }
-
-    /// A copy of everything on the clipboard, which may be more than text.
-    private func contents() -> [NSPasteboardItem] {
-        (pasteboard.pasteboardItems ?? []).map { item in
-            let copy = NSPasteboardItem()
-            for type in item.types {
-                if let data = item.data(forType: type) { copy.setData(data, forType: type) }
-            }
-            return copy
-        }
     }
 }
 
@@ -145,6 +134,12 @@ func focusedTarget() -> InsertionTarget {
 /// Presses Command-V.
 @MainActor
 func pressPaste() async {
+    await pressCommand(kVK_ANSI_V)
+}
+
+/// Presses a key with Command.
+@MainActor
+func pressCommand(_ key: Int) async {
     // A shortcut key that is still held down would turn this into another combination.
     let held: CGEventFlags = [.maskAlternate, .maskControl, .maskShift]
     for _ in 0..<50 where !CGEventSource.flagsState(.hidSystemState).isDisjoint(with: held) {
@@ -152,7 +147,7 @@ func pressPaste() async {
     }
     let source = CGEventSource(stateID: .privateState)
     for down in [true, false] {
-        let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: down)
+        let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(key), keyDown: down)
         event?.flags = .maskCommand
         event?.setIntegerValueField(.eventSourceUserData, value: Inserter.marker)
         event?.post(tap: .cgSessionEventTap)

@@ -68,6 +68,11 @@ public struct Diagnosis: Equatable, Sendable {
                 "paste-last", loaded.shortcut.pasteLastKey, systemShortcuts,
                 fix: "Change `shortcut.paste_last_key` in \(configPath) and run `yappa start`, or turn the "
                     + "macOS one off in System Settings, Keyboard, Keyboard Shortcuts."))
+        checks.append(
+            Self.shortcut(
+                "add-word", loaded.shortcut.addWordKey, systemShortcuts,
+                fix: "Change `shortcut.add_word_key` in \(configPath) and run `yappa start`, or turn the "
+                    + "macOS one off in System Settings, Keyboard, Keyboard Shortcuts."))
     }
 
     /// The permissions are the running service's: asked from a terminal, macOS answers for the terminal.

@@ -52,6 +52,9 @@ final class Rig {
     var recorded: [StatsEntry] = []
     /// How often the words were put up for review.
     var reviewed = 0
+    /// What the review was shown, and the names the pill asked about.
+    var shown: [String] = []
+    var asked: [String] = []
     private let desk = Desk()
     let panel = PillPanel(position: .bottom) { true }
     private var dictation: Dictation!
@@ -63,7 +66,9 @@ final class Rig {
         hears words: String = "see you Friday", sounds: Bool = true, numbers: Bool = true,
         audio seconds: Double = 0, cleanup: Bool = false, model: (any CleanupModel)? = nil,
         limit: Duration = .seconds(5), reviews: Bool = false,
-        answer: (@MainActor (String) -> String?)? = nil
+        answer: (@MainActor (String) -> String?)? = nil, learner: Learner? = nil,
+        selection: SelectionReader = SelectionReader(selected: { nil }, copy: {}), adds: Bool = false,
+        field: InsertionTarget = .textField
     ) throws {
         engine = Fixed(words)
         _ = NSApplication.shared
@@ -73,12 +78,21 @@ final class Rig {
         config.cleanup.enabled = cleanup
         config.review = reviews
         dictation = try Dictation(
-            config: config, pill: panel, inserter: desk.inserter(into: .textField),
+            config: config, pill: panel, inserter: desk.inserter(into: field),
             microphone: Fake(seconds: seconds), engine: engine, cleanupModel: model, cleanupLimit: limit,
-            record: { [unowned self] in recorded.append($0) }, frontApp: { "com.apple.mail" },
+            record: { [unowned self] in recorded.append($0) },
+            names: {
+                learner.flatMap { try? NameDictionary.load(from: $0.dictionary) } ?? NameDictionary()
+            }, frontApp: { "com.apple.mail" },
             review: { [unowned self] text in
                 reviewed += 1
+                shown.append(text)
                 return answer.map { $0(text) } ?? text
+            },
+            learner: learner, selection: selection,
+            ask: { [unowned self] name in
+                asked.append(name)
+                return adds
             },
             play: { [unowned self] in played.append($0) })
     }
@@ -111,6 +125,15 @@ final class Rig {
         _ = dictation.handle(KeyInput(.modifiersChanged, code: 61, pressed: true))
         _ = dictation.handle(KeyInput(.down, code: 14))
     }
+
+    /// Presses Control+Command+W.
+    func addWordKey() {
+        _ = dictation.handle(KeyInput(.down, code: 13, modifiers: [.control, .command]))
+        _ = dictation.handle(KeyInput(.up, code: 13))
+    }
+
+    /// Waits without closing the pill, to see what it says.
+    func finished() async { await dictation.work?.value }
 
     func done() async {
         await dictation.work?.value
