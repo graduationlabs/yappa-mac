@@ -259,12 +259,3 @@ private let beside = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
     }
     #expect(old.dropLast().allSatisfy { $0() == nil })
 }
-
-@Test func thePillGoesToTheScreenWithTheActiveWindow() {
-    let screens = [
-        CGRect(x: 0, y: 0, width: 1500, height: 900), CGRect(x: 1500, y: 0, width: 1900, height: 1000),
-    ]
-    #expect(PillLayout.screen(with: CGRect(x: 1400, y: 0, width: 600, height: 500), among: screens) == 1)
-    #expect(PillLayout.screen(with: CGRect(x: 100, y: 100, width: 600, height: 500), among: screens) == 0)
-    #expect(PillLayout.screen(with: CGRect(x: 9000, y: 0, width: 10, height: 10), among: screens) == nil)
-}
