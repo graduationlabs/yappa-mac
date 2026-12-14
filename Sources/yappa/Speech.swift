@@ -94,7 +94,14 @@ actor Parakeet: SpeechEngine {
         preview = Task {
             var previousCount = 0
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(400))
+                let intervalMs =
+                    switch samples.count {
+                    case ..<80_000: 400
+                    case ..<240_000: 1_000
+                    case ..<480_000: 2_000
+                    default: 5_000
+                    }
+                try? await Task.sleep(for: .milliseconds(intervalMs))
                 guard !Task.isCancelled, samples.count >= 8_000, samples.count != previousCount else {
                     continue
                 }

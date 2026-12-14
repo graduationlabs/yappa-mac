@@ -9,6 +9,7 @@ actor SpeechDetector {
     private let manager: VadManager
     private var state: VadStreamState
     private var pending: [Float] = []
+    private var offset = 0
 
     static var isDownloaded: Bool {
         FileManager.default.fileExists(
@@ -54,18 +55,23 @@ actor SpeechDetector {
     func reset() {
         state = .initial()
         pending = []
+        offset = 0
     }
 
     /// Returns whether speech was heard in this audio (16 kHz mono).
     func hears(_ samples: [Float]) async throws -> Bool {
         pending += samples
         var speech = false
-        while pending.count >= VadManager.chunkSize {
-            let chunk = Array(pending.prefix(VadManager.chunkSize))
-            pending.removeFirst(VadManager.chunkSize)
+        while pending.count - offset >= VadManager.chunkSize {
+            let chunk = Array(pending[offset..<(offset + VadManager.chunkSize)])
+            offset += VadManager.chunkSize
             let result = try await manager.processStreamingChunk(chunk, state: state)
             state = result.state
             speech = speech || state.triggered
+        }
+        if offset > 0, offset >= pending.count {
+            pending.removeAll(keepingCapacity: true)
+            offset = 0
         }
         return speech
     }
