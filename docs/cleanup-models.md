@@ -4,7 +4,7 @@ What was tried in December 2026 ([issue #30](https://github.com/graduationlabs/y
 
 ## Decision
 
-- The recommended model is [S1-mini](https://huggingface.co/superwhisper/s1-mini) by Superwhisper, in its [8-bit MLX build](https://huggingface.co/mlx-community/S1-mini-MLX-8bit), asked with `[Styling: semi-formal] [Structure: lists] [Context: general]`.
+- The recommended model is [S1-mini](https://huggingface.co/superwhisper/s1-mini) by Superwhisper, in its [8-bit MLX build](https://huggingface.co/mlx-community/S1-mini-MLX-8bit), asked with its model card's system prompt and the control line `[Styling: semi-formal] [Structure: lists] [Context: general]` ([the exact request](design.md#cleanup)).
 - Apple's on-device model is the second choice, with the "lead" prompt. It needs no download, but made 10 critical errors to S1-mini's 4, and no lists.
 - "um", "uh" and "erm" are removed by a plain rule before the model.
 - Long dictations are not split, except above about 1,000 tokens, the model's recommended limit.
