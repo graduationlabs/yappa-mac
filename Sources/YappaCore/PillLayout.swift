@@ -2,6 +2,21 @@ import CoreGraphics
 
 /// The pill's size and place, in points. Screen coordinates start at the bottom left.
 public enum PillLayout {
+    /// The screen to open on: the one with most of `window`, else the one holding `pointer`, or nil.
+    public static func screen(with window: CGRect?, pointer: CGPoint?, among screens: [CGRect]) -> Int? {
+        if let window {
+            let areas = screens.map { screen -> CGFloat in
+                let shared = screen.intersection(window)
+                return shared.isNull ? 0 : shared.width * shared.height
+            }
+            if let most = areas.max(), most > 0 { return areas.firstIndex(of: most) }
+        }
+        if let pointer {
+            return screens.firstIndex { $0.contains(pointer) }
+        }
+        return nil
+    }
+
     public static let width: CGFloat = 520
     /// How far the top pill curves out where it meets the edge of the screen, like the notch.
     public static let flare: CGFloat = 8
