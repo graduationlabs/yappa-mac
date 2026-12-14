@@ -74,7 +74,7 @@ struct SettingsView: View {
                         status: status, size: "645 MB", download: model.downloadCleanup,
                         name: "S1-mini by Superwhisper"
                     )
-                    .padding(.leading, 16)
+                    .padding(.leading, 32)
                     .disabled(!model.config.cleanup.enabled)
                     .opacity(model.config.cleanup.enabled ? 1 : 0.5)
                 }
