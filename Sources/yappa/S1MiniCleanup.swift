@@ -7,19 +7,20 @@ import MLXLMCommon
 import Tokenizers
 import YappaCore
 
-/// S1-mini, run with MLX. It is downloaded the first time it is chosen, loaded while you dictate and
+/// S1-mini, run with MLX. It is downloaded only when the user asks, loaded while you dictate and
 /// unloaded when it has not been used for a while.
 actor S1MiniCleanup: CleanupModel {
     /// Answers one message with a loaded model.
     typealias Loaded = @Sendable (String) async throws -> String
 
     private let isDownloaded: @Sendable () -> Bool
-    private let download: @Sendable () async throws -> Void
+    private let fetchFiles: @Sendable () async throws -> Void
     private let open: @Sendable () async throws -> Loaded
     private let release: @Sendable () -> Void
     private let idle: Duration
     private var loading: Task<Loaded, any Error>?
     private var unloading: Task<Void, Never>?
+    private var fetching: Task<Void, any Error>?
     private var uses = 0
 
     init(
@@ -30,7 +31,7 @@ actor S1MiniCleanup: CleanupModel {
         idle: Duration = .seconds(300)
     ) {
         self.isDownloaded = isDownloaded
-        self.download = download
+        fetchFiles = download
         self.open = open
         self.release = release
         self.idle = idle
@@ -43,8 +44,19 @@ actor S1MiniCleanup: CleanupModel {
     /// Whether the model is in memory or on its way there.
     var isLoaded: Bool { loading != nil }
 
+    /// Loads it, if it is there.
     func prepare() async throws {
+        guard isDownloaded() else { return }
         try await use { _ in }
+    }
+
+    /// Asked for twice, it is downloaded once.
+    func download() async throws {
+        if isDownloaded() { return }
+        let task = fetching ?? Task { try await self.fetchFiles() }
+        fetching = task
+        defer { fetching = nil }
+        try await task.value
     }
 
     func clean(_ text: String) async throws -> String {
@@ -74,7 +86,7 @@ actor S1MiniCleanup: CleanupModel {
         let task =
             loading
             ?? Task {
-                if !self.isDownloaded() { try await self.download() }
+                guard self.isDownloaded() else { throw ModelNotDownloaded() }
                 return try await self.open()
             }
         loading = task

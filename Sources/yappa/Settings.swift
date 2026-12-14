@@ -37,7 +37,8 @@ struct SettingsView: View {
                     .fixedSize()
                 }
                 if let status = model.speechStatus, status.isNews {
-                    ModelStatusView(status: status)
+                    ModelStatusView(
+                        status: status, size: model.speechSize, download: model.downloadSpeech)
                 }
                 Toggle(isOn: model.binding(\.cleanup.enabled)) {
                     HStack(alignment: .firstTextBaseline) {
@@ -62,10 +63,8 @@ struct SettingsView: View {
                     .labelsHidden()
                     .fixedSize()
                 }
-                if model.config.cleanup.enabled, model.config.cleanup.model == .s1Mini,
-                    let status = model.cleanupStatus, status.isNews
-                {
-                    ModelStatusView(status: status)
+                if model.config.cleanup.model == .s1Mini, let status = model.cleanupStatus, status.isNews {
+                    ModelStatusView(status: status, size: "645 MB", download: model.downloadCleanup)
                 }
                 Toggle(isOn: model.binding(\.review)) {
                     HStack(alignment: .firstTextBaseline) {

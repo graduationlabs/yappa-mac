@@ -51,6 +51,9 @@ final class Dictation {
     private let cleanupModels: (@MainActor (Config.Cleanup.Model) -> any CleanupModel)?
     private let cleanupLimit: Duration?
     private let speechStatus: @MainActor (ModelStatus) -> Void
+    /// Shows where the download is offered.
+    private let offerDownload: @MainActor () -> Void
+    private var speechMissing = false
     private let player: @MainActor (Sound) -> Void
     private let record: @MainActor (StatsEntry) -> Void
     private let frontApp: @MainActor () -> String?
@@ -80,6 +83,7 @@ final class Dictation {
         cleanupModels: (@MainActor (Config.Cleanup.Model) -> any CleanupModel)? = nil,
         cleanupLimit: Duration? = nil,
         speechStatus: @escaping @MainActor (ModelStatus) -> Void = { _ in },
+        offerDownload: @escaping @MainActor () -> Void = {},
         record: @escaping @MainActor (StatsEntry) -> Void = { _ in },
         names: @escaping @MainActor () -> NameDictionary = { NameDictionary() },
         frontApp: @escaping @MainActor () -> String? = {
@@ -115,6 +119,7 @@ final class Dictation {
         router = try KeyRouter(config: config)
         timeout = TimeInterval(config.shortcut.silenceTimeout)
         self.speechStatus = speechStatus
+        self.offerDownload = offerDownload
         self.engine = engine ?? makeSpeechEngine(config.speech.model, status: Self.onMain(speechStatus))
     }
 
@@ -144,14 +149,50 @@ final class Dictation {
     }
 
     func loadModels() async {
+        await loadDetector()
+        await loadEngine()
+        if cleans { prepareCleanup() }
+    }
+
+    private func loadDetector() async {
+        guard detector == nil else { return }
         do {
             detector = try await SpeechDetector()
             log("speech detection ready")
+        } catch is ModelNotDownloaded {
+            log("speech detection is not downloaded")
         } catch {
             log("speech detection failed to load, so silence will not end a dictation: \(error)")
         }
-        await loadEngine()
-        if cleans { prepareCleanup() }
+    }
+
+    /// The user asked for the speech model, and the small model that hears silence with it.
+    func downloadSpeech() {
+        speechStatus(.downloading(0))
+        let engine = self.engine
+        Task {
+            do {
+                if !SpeechDetector.isDownloaded { try await SpeechDetector.download() }
+                try await engine.download()
+                await loadDetector()
+                await loadEngine()
+            } catch {
+                speechStatus(.failed)
+                log("speech model failed to download: \(error)")
+            }
+        }
+    }
+
+    /// The user asked for the cleanup model.
+    func downloadCleanup() {
+        guard let cleanup else { return }
+        Task {
+            do {
+                try await cleanup.download()
+            } catch {
+                log("the cleanup model failed to download: \(error)")
+            }
+        }
     }
 
     /// Alongside whatever else is going on. A failure is tried again with the next dictation.
@@ -169,8 +210,13 @@ final class Dictation {
     private func loadEngine() async {
         do {
             try await engine.load()
+            speechMissing = false
             speechStatus(.ready)
             log("speech model ready")
+        } catch is ModelNotDownloaded {
+            speechMissing = true
+            speechStatus(.needed)
+            log("speech model is not downloaded")
         } catch {
             speechStatus(.failed)
             log("speech model failed to download or load: \(error)")
@@ -234,6 +280,13 @@ final class Dictation {
         if pill.isWaiting || latest?.awaitsReview == true {
             router.reset()
             pill.focusReview()
+            return
+        }
+        if speechMissing {
+            router.reset()
+            pill.say(.noModel)
+            play(.alert)
+            offerDownload()
             return
         }
         if inserter.target() == .password {

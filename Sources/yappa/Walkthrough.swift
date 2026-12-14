@@ -100,17 +100,18 @@ struct WalkthroughView: View {
                         granted: model.accessibility, pane: "Privacy_Accessibility")
                 }
                 Section {
-                    LabeledContent {
-                        if model.speechStatus == .ready {
-                            ModelStatusView(status: .ready)
+                    row("Speech Model", "Downloaded only when you press Download") {
+                        Picker("Speech Model", selection: model.binding(\.speech.model)) {
+                            Text("Parakeet").tag(Config.Speech.Model.parakeet)
+                            Text("Apple").tag(Config.Speech.Model.apple)
                         }
-                    } label: {
-                        Text("Speech Model")
-                        if model.speechStatus != .ready { Text("You can carry on meanwhile") }
+                        .selector()
+                        .labelsHidden()
+                        .fixedSize()
                     }
-                    if model.speechStatus != .ready {
-                        ModelStatusView(status: model.speechStatus ?? .preparing)
-                    }
+                    ModelStatusView(
+                        status: model.speechStatus ?? .preparing, size: model.speechSize,
+                        download: model.downloadSpeech)
                 }
             }
         }
@@ -211,7 +212,7 @@ struct WalkthroughView: View {
                             .fixedSize()
                         }
                         if model.config.cleanup.model == .s1Mini, let status = model.cleanupStatus {
-                            ModelStatusView(status: status)
+                            ModelStatusView(status: status, size: "645 MB", download: model.downloadCleanup)
                             if status.isNews { waiting("Until then your words are typed as you say them.") }
                         }
                     }
@@ -253,14 +254,16 @@ struct WalkthroughView: View {
                 if model.speechStatus != .ready {
                     Section {
                         Text("Your speech model is not ready yet. You can try it when this is done.")
-                        ModelStatusView(status: model.speechStatus ?? .preparing)
+                        ModelStatusView(
+                            status: model.speechStatus ?? .preparing, size: model.speechSize,
+                            download: model.downloadSpeech)
                     }
                 } else if model.config.cleanup.enabled, model.config.cleanup.model == .s1Mini,
                     let status = model.cleanupStatus, status.isNews
                 {
                     Section {
                         Text("S1-mini is not ready yet, so your words are typed as you say them.")
-                        ModelStatusView(status: status)
+                        ModelStatusView(status: status, size: "645 MB", download: model.downloadCleanup)
                     }
                 }
                 Section {

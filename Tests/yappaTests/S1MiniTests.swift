@@ -53,8 +53,11 @@ private func fake(_ calls: Calls, idle: Duration = .seconds(60)) -> S1MiniCleanu
     let calls = Calls()
     let model = fake(calls)
     #expect(model.unavailable != nil)
-    async let first: Void = model.prepare()
-    async let second: Void = model.prepare()
+    try await model.prepare()
+    await #expect(throws: ModelNotDownloaded.self) { try await model.clean("hello") }
+    #expect(calls.list == [], "nothing is downloaded unasked")
+    async let first: Void = model.download()
+    async let second: Void = model.download()
     _ = try await (first, second)
     #expect(model.unavailable == nil)
     #expect(try await model.clean("hello") == "HELLO")
@@ -64,6 +67,7 @@ private func fake(_ calls: Calls, idle: Duration = .seconds(60)) -> S1MiniCleanu
 @Test func s1MiniIsUnloadedWhenIdleAndLoadedAgain() async throws {
     let calls = Calls()
     let model = fake(calls, idle: .milliseconds(20))
+    try await model.download()
     try await model.prepare()
     while await model.isLoaded { try await Task.sleep(for: .milliseconds(10)) }
     _ = try await model.clean("hello")

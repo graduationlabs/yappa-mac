@@ -10,6 +10,7 @@ public struct PillContent: Equatable, Sendable {
         /// A name went into the dictionary, with how it had been heard if that is known.
         case added(String, heard: String?)
         case selectWord
+        case noModel
 
         public var text: String {
             switch self {
@@ -21,6 +22,7 @@ public struct PillContent: Equatable, Sendable {
             case .added(let name, let heard?): "Added \(name), for “\(heard)”"
             case .added(let name, nil): "Added \(name)"
             case .selectWord: "Select a name first"
+            case .noModel: "Download a speech model first"
             }
         }
 
@@ -34,6 +36,7 @@ public struct PillContent: Equatable, Sendable {
             case .cleanupFailed: "Failed"
             case .added: "Added"
             case .selectWord: "Select"
+            case .noModel: "Model"
             }
         }
 
@@ -44,6 +47,7 @@ public struct PillContent: Equatable, Sendable {
             case .copied: 250
             case .password, .added: Double(PillLayout.width)
             case .selectWord: 250
+            case .noModel: Double(PillLayout.width)
             }
         }
     }

@@ -22,6 +22,12 @@ final class MenuModel {
     var loaded = false
     var speechStatus: ModelStatus?
     var cleanupStatus: ModelStatus?
+    @ObservationIgnored var downloadSpeech: () -> Void = {}
+    @ObservationIgnored var downloadCleanup: () -> Void = {}
+    @ObservationIgnored var showSettings: () -> Void = {}
+
+    /// Apple's model is macOS's to size.
+    var speechSize: String { config.speech.model == .parakeet ? "about 615 MB" : "" }
     @ObservationIgnored var onChange: (Config) -> Void = { _ in }
     @ObservationIgnored var pasteLast: () -> Void = {}
     @ObservationIgnored var playWelcome: () -> Void = {}
@@ -200,6 +206,10 @@ private struct MenuIcon: View {
             }
         }
         .task {
+            MenuModel.shared?.showSettings = {
+                openWindow(id: MenuApp.settings)
+                SettingsWindow.bringForward()
+            }
             // Only the app has its own settings and window to remember this by.
             guard Bundle.main.bundlePath.hasSuffix(".app"), WalkthroughView.isNeeded() else { return }
             openWindow(id: WalkthroughView.window)

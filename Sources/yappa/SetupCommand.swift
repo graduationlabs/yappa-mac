@@ -25,14 +25,44 @@ struct Setup: ParsableCommand {
             try service.start(executable: executable, atLogin: try Config.load().app.startAtLogin)
         }
         let config = try Self.ask(SetupFlow.Part.allCases, on: screen)
-        // Started again, so that a new speech model is loaded.
-        try service.start(executable: executable, atLogin: config.app.startAtLogin)
-        if config.speech.model == .parakeet, !Doctor.isDownloaded(.parakeet) {
-            _ = screen.wait(
-                "Downloading the speech model", done: "Speech model downloaded", seconds: 900,
-                until: { Doctor.isDownloaded(.parakeet) })
+        if !Doctor.isDownloaded(config.speech.model) || !SpeechDetector.isDownloaded {
+            let size = config.speech.model == .parakeet ? " (about 615 MB)" : ""
+            if screen.confirm(
+                "Download", "Download the speech model now\(size)?",
+                note: "With the small model that hears silence.", current: false)
+            {
+                let model = config.speech.model
+                Self.download("the speech model", on: screen) {
+                    if !SpeechDetector.isDownloaded { try await SpeechDetector.download() }
+                    try await makeSpeechEngine(model).download()
+                }
+            }
         }
+        let cleanup = S1MiniCleanup.installed(log: { _ in })
+        if config.cleanup.enabled, config.cleanup.model == .s1Mini, cleanup.unavailable != nil,
+            screen.confirm(
+                "Download", "Download S1-mini by Superwhisper now (645 MB)?", note: nil, current: false)
+        {
+            Self.download("S1-mini", on: screen) { try await cleanup.download() }
+        }
+        // Started again, so that it loads what is now there.
+        try service.start(executable: executable, atLogin: config.app.startAtLogin)
         screen.finished(config)
+    }
+
+    private static func download(
+        _ name: String, on screen: NooraScreen, _ work: @escaping @Sendable () async throws -> Void
+    ) {
+        let done = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) var failure: (any Error)?
+        Task.detached {
+            do { try await work() } catch { failure = error }
+            done.signal()
+        }
+        _ = screen.wait(
+            "Downloading \(name)", done: "Download finished", seconds: 3600,
+            until: { done.wait(timeout: .now()) == .success })
+        if let failure { screen.warn("Could not download \(name): \(failure)") }
     }
 
     private static func needsTerminal() throws {

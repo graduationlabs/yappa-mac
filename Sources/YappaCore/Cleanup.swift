@@ -7,11 +7,14 @@ public protocol CleanupModel: Sendable {
     var unavailable: String? { get }
     /// Gets ready while the words are being said: downloads and loads what it needs.
     func prepare() async throws
+    /// Only ever on the user's say-so.
+    func download() async throws
     func clean(_ text: String) async throws -> String
 }
 
 extension CleanupModel {
     public func prepare() async throws {}
+    public func download() async throws {}
 }
 
 /// Cleans one dictation: the fillers by rule, then the model, whose answer is checked.
@@ -46,6 +49,11 @@ public struct Cleanup: Sendable {
     }
 
     public func prepare() async throws {
+        try await model.prepare()
+    }
+
+    public func download() async throws {
+        try await model.download()
         try await model.prepare()
     }
 

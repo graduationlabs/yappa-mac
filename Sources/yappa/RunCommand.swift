@@ -52,7 +52,8 @@ struct Run: ParsableCommand {
                 case .apple: AppleCleanup()
                 case .s1Mini: s1Mini
                 }
-            }, speechStatus: { menu.speechStatus = $0 }, record: record,
+            }, speechStatus: { menu.speechStatus = $0 },
+            offerDownload: { menu.showSettings() }, record: record,
             names: {
                 do {
                     return try NameDictionary.load()
@@ -77,6 +78,9 @@ struct Run: ParsableCommand {
             }
         }
         menu.pasteLast = { dictation.pasteLast() }
+        menu.downloadSpeech = { dictation.downloadSpeech() }
+        menu.downloadCleanup = { dictation.downloadCleanup() }
+        if s1Mini.unavailable != nil { menu.cleanupStatus = .needed }
         menu.playWelcome = { if menu.config.sounds { speaker.play(.welcome) } }
         MenuModel.shared = menu
         // The literal value of kAXTrustedCheckOptionPrompt, which Swift 6 cannot read safely.

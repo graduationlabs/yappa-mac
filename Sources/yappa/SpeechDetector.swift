@@ -1,4 +1,7 @@
+import CoreML
 import FluidAudio
+import Foundation
+import YappaCore
 
 /// Tells speech from silence and noise, with the Silero model.
 actor SpeechDetector {
@@ -6,8 +9,19 @@ actor SpeechDetector {
     private var state: VadStreamState
     private var pending: [Float] = []
 
-    /// Downloads the model the first time.
+    static var isDownloaded: Bool {
+        FileManager.default.fileExists(
+            atPath: MLModelConfigurationUtils.defaultModelsDirectory(for: .vad)
+                .appending(path: ModelNames.VAD.sileroVadFile).path)
+    }
+
+    /// Only ever on the user's say-so.
+    static func download() async throws {
+        _ = try await VadManager()
+    }
+
     init() async throws {
+        guard Self.isDownloaded else { throw ModelNotDownloaded() }
         manager = try await VadManager()
         state = .initial()
     }

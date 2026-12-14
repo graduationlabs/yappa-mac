@@ -371,6 +371,7 @@ private struct MessageIcon: View {
         case .password: ("lock.fill", Color(red: 1, green: 0.54, blue: 0.5))
         case .added: ("checkmark", Color(red: 0.44, green: 0.86, blue: 0.55))
         case .selectWord: ("text.cursor", Color(red: 1, green: 0.54, blue: 0.5))
+        case .noModel: ("arrow.down.circle", Color(red: 1, green: 0.78, blue: 0.4))
         // Shown as a spinner instead.
         case .cleaning: ("", .clear)
         case .cleanupFailed: ("exclamationmark.triangle.fill", Color(red: 1, green: 0.78, blue: 0.4))
