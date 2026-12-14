@@ -14,9 +14,8 @@ struct PillChoices: View {
             }
             HStack(spacing: 12) {
                 Text("Pill Transparency")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
                 Slider(value: model.binding(\.pill.glassOpacity), in: 0...1)
+                    .frame(width: 180)
             }
             HStack(spacing: 22) {
                 swatch(.glBlue, "[gl.] blue")
