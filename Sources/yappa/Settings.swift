@@ -64,10 +64,17 @@ struct SettingsView: View {
                     .labelsHidden()
                     .fixedSize()
                 }
+                .padding(.leading, 16)
+                .disabled(!model.config.cleanup.enabled)
+                .opacity(model.config.cleanup.enabled ? 1 : 0.5)
                 if model.config.cleanup.model == .s1Mini, let status = model.cleanupStatus, status.isNews {
                     ModelStatusView(
                         status: status, size: "645 MB", download: model.downloadCleanup,
-                        name: "S1-mini by Superwhisper")
+                        name: "S1-mini by Superwhisper"
+                    )
+                    .padding(.leading, 16)
+                    .disabled(!model.config.cleanup.enabled)
+                    .opacity(model.config.cleanup.enabled ? 1 : 0.5)
                 }
                 Toggle(isOn: model.binding(\.review)) {
                     HStack(alignment: .firstTextBaseline) {
