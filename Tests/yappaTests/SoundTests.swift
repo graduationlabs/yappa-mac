@@ -77,9 +77,12 @@ final class Rig {
         config.numbers = numbers
         config.cleanup.enabled = cleanup
         config.review = reviews
+        var models: (@MainActor (Config.Cleanup.Model) -> any CleanupModel)?
+        if let model { models = { _ in model } }
         dictation = try Dictation(
             config: config, pill: panel, inserter: desk.inserter(into: field),
-            microphone: Fake(seconds: seconds), engine: engine, cleanupModel: model, cleanupLimit: limit,
+            microphone: Fake(seconds: seconds), engine: engine,
+            cleanupModels: models, cleanupLimit: limit,
             record: { [unowned self] in recorded.append($0) },
             names: {
                 learner.flatMap { try? NameDictionary.load(from: $0.dictionary) } ?? NameDictionary()

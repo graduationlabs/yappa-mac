@@ -46,7 +46,10 @@ final class Dictation {
     private var sounds: Bool
     private var numbers: Bool
     private var cleans: Bool
-    private let cleanup: Cleanup?
+    private var cleanup: Cleanup?
+    private var cleanupModel: Config.Cleanup.Model
+    private let cleanupModels: (@MainActor (Config.Cleanup.Model) -> any CleanupModel)?
+    private let cleanupLimit: Duration?
     private let player: @MainActor (Sound) -> Void
     private let record: @MainActor (StatsEntry) -> Void
     private let frontApp: @MainActor () -> String?
@@ -69,11 +72,12 @@ final class Dictation {
     var lastText: String?
 
     /// `play` has no default, so that nothing makes a noise unless it is meant to. Nothing is recorded
-    /// unless `record` says where, and nothing is cleaned up unless `cleanupModel` says with what.
+    /// unless `record` says where, and nothing is cleaned up unless `cleanupModels` says with what.
     init(
         config: Config, pill: PillPanel, inserter: Inserter = Inserter(),
         microphone: any Listening = Microphone(), engine: (any SpeechEngine)? = nil,
-        cleanupModel: (any CleanupModel)? = nil, cleanupLimit: Duration = Cleanup.limit,
+        cleanupModels: (@MainActor (Config.Cleanup.Model) -> any CleanupModel)? = nil,
+        cleanupLimit: Duration? = nil,
         record: @escaping @MainActor (StatsEntry) -> Void = { _ in },
         names: @escaping @MainActor () -> NameDictionary = { NameDictionary() },
         frontApp: @escaping @MainActor () -> String? = {
@@ -97,7 +101,10 @@ final class Dictation {
         sounds = config.sounds
         numbers = config.numbers
         cleans = config.cleanup.enabled
-        cleanup = cleanupModel.map { Cleanup(model: $0, limit: cleanupLimit) }
+        cleanupModel = config.cleanup.model
+        self.cleanupModels = cleanupModels
+        self.cleanupLimit = cleanupLimit
+        cleanup = cleanupModels.map { Cleanup(model: $0(config.cleanup.model), limit: cleanupLimit) }
         player = play
         self.record = record
         self.names = names
@@ -112,7 +119,15 @@ final class Dictation {
     func apply(_ config: Config) {
         sounds = config.sounds
         numbers = config.numbers
+        let wasCleaning = cleans
         cleans = config.cleanup.enabled
+        if config.cleanup.model != cleanupModel {
+            cleanupModel = config.cleanup.model
+            cleanup = cleanupModels.map { Cleanup(model: $0(cleanupModel), limit: cleanupLimit) }
+            if cleans { prepareCleanup() }
+        } else if cleans && !wasCleaning {
+            prepareCleanup()
+        }
         reviews = config.review
         timeout = TimeInterval(config.shortcut.silenceTimeout)
         // Not in the middle of a dictation, whose key would then be forgotten.
@@ -133,6 +148,19 @@ final class Dictation {
             log("speech detection failed to load, so silence will not end a dictation: \(error)")
         }
         await loadEngine()
+        if cleans { prepareCleanup() }
+    }
+
+    /// Alongside whatever else is going on. A failure is tried again with the next dictation.
+    private func prepareCleanup() {
+        guard let cleanup else { return }
+        Task {
+            do {
+                try await cleanup.prepare()
+            } catch {
+                log("the cleanup model is not ready: \(error)")
+            }
+        }
     }
 
     private func loadEngine() async {
@@ -180,6 +208,7 @@ final class Dictation {
         case .toggleCleanup:
             guard let session else { break }
             session.cleanup.toggle()
+            if session.cleanup { prepareCleanup() }
             pill.cleanup(session.cleanup)
         case .toggleReview:
             guard let session else { break }
@@ -223,6 +252,7 @@ final class Dictation {
         pill.open()
         play(.start)
         log("microphone on")
+        if session.cleanup { prepareCleanup() }
         var timer = SilenceTimer(timeout: timeout, start: now)
         var window = StartSoundWindow(sounds: sounds)
         let previous = work

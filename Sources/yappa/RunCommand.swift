@@ -39,8 +39,18 @@ struct Run: ParsableCommand {
                 FileHandle.standardError.write(Data("\(error)\n".utf8))
             }
         }
+        // One of each, so that switching back and forth does not load or download twice.
+        let s1Mini = S1MiniCleanup.installed { message in
+            FileHandle.standardError.write(Data("\(Date.now.formatted(.iso8601)) \(message)\n".utf8))
+        }
         let dictation = try Dictation(
-            config: config, pill: pill, cleanupModel: AppleCleanup(), record: record,
+            config: config, pill: pill,
+            cleanupModels: { model in
+                switch model {
+                case .apple: AppleCleanup()
+                case .s1Mini: s1Mini
+                }
+            }, record: record,
             names: {
                 do {
                     return try NameDictionary.load()

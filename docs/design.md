@@ -4,7 +4,7 @@ A small, local-first dictation tool for macOS: press a shortcut, talk, and the t
 
 Status: agreed. The open points at the end are decided as we build.
 
-**Cleanup so far:** only Apple's model is built. S1-mini is not built yet, so cleanup is off by default and `apple` is the only `cleanup.model`. It becomes on by default, with `s1-mini`, when S1-mini is in.
+**Cleanup so far:** S1-mini is chosen in the config file, with `model: s1-mini`; Settings and setup do not offer it yet. Until they do, cleanup is off by default and the default model is `apple`. It becomes on by default, with `s1-mini`, after that.
 
 ## Shape
 
@@ -212,9 +212,9 @@ The user picks one. Yappa does not switch between them by itself.
 
 For both, "um", "uh" and "erm" are first removed by a plain rule, except in text that looks German or Portuguese, where "um" is a word.
 
-**When it runs.** After numbers are written as digits. The time limit is 5 seconds. Cleanup is for English only, because the models turn other languages into English. It is skipped, with a line in the log, when Apple Intelligence is not available, or when the transcript, or any clause of it of three words or more, is at least 80% surely another language. A foreign word or name inside an English sentence does not count.
+**When it runs.** After numbers are written as digits. The time limit is 5 seconds, and a second more for every 50 words. Cleanup is for English only, because the models turn other languages into English. It is skipped, with a line in the log, when Apple Intelligence is not available, or when the transcript, or any clause of it of three words or more, is at least 80% surely another language. A foreign word or name inside an English sentence does not count.
 
-**S1-mini** by Superwhisper, in the [8-bit MLX build](https://huggingface.co/mlx-community/S1-mini-MLX-8bit) by mlx-community, pinned to revision `f0d7fe6b2f57e53f454f7da2110412f9820c490e`. It is always asked the way it was evaluated, with thinking off, temperature 0 and at most half as many output tokens as the dictation has characters, plus 100. The system prompt is the one on its model card: "You are a text normalizer for speech-to-text transcripts. The input begins with a control line specifying the styling, structure, and context settings; clean the transcript to match those settings and output only the cleaned text." The message is the control line `[Styling: semi-formal] [Structure: lists] [Context: general]`, then the dictation on the next line. The model is loaded while you dictate and unloaded when it has not been used for a while. It may turn an enumeration of three or more items into a list. A dictation longer than about 1,000 tokens is split at sentence ends and cleaned in pieces. Its license requires that it keeps the name "S1-mini" by "Superwhisper" wherever it is used.
+**S1-mini** by Superwhisper, in the [8-bit MLX build](https://huggingface.co/mlx-community/S1-mini-MLX-8bit) by mlx-community, pinned to revision `f0d7fe6b2f57e53f454f7da2110412f9820c490e`. It is always asked the way it was evaluated, with thinking off, temperature 0 and at most half as many output tokens as the dictation has characters, plus 100. The system prompt is the one on its model card: "You are a text normalizer for speech-to-text transcripts. The input begins with a control line specifying the styling, structure, and context settings; clean the transcript to match those settings and output only the cleaned text." The message is the control line `[Styling: semi-formal] [Structure: lists] [Context: general]`, then the dictation on the next line. It is downloaded to Application Support the first time it is chosen with cleanup on, with its progress in the log, and checked against its SHA-256; until then dictations are inserted as said. The model is loaded while you dictate and unloaded after 5 minutes without use. It may turn an enumeration of three or more items into a list. A dictation longer than about 1,000 tokens is split at sentence ends and cleaned in pieces. Its license requires that it keeps the name "S1-mini" by "Superwhisper" wherever it is used.
 
 **Apple's model** is asked with a new session for each dictation, greedy sampling and the `permissiveContentTransformations` guardrails. Its instructions are:
 
@@ -380,7 +380,7 @@ speech:
 
 cleanup:
   enabled: false        # true once S1-mini is built
-  model: apple          # s1-mini is not built yet
+  model: apple          # or s1-mini
 
 review: false
 

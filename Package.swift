@@ -13,6 +13,7 @@ let package = Package(
         // Runs S1-mini. Its default traits bring in model downloaders and a tokenizer that are not used.
         .package(
             url: "https://github.com/ml-explore/mlx-swift-lm", .upToNextMinor(from: "3.33.0"), traits: []),
+        .package(url: "https://github.com/ml-explore/mlx-swift", .upToNextMinor(from: "0.33.1")),
         .package(url: "https://github.com/huggingface/swift-transformers", .upToNextMinor(from: "1.4.0")),
     ],
     targets: [
@@ -30,6 +31,7 @@ let package = Package(
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "FluidAudio", package: "FluidAudio"),
                 .product(name: "Noora", package: "Noora"),
+                .product(name: "MLX", package: "mlx-swift"),
                 .product(name: "MLXLLM", package: "mlx-swift-lm"),
                 .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
                 .product(name: "Hub", package: "swift-transformers"),

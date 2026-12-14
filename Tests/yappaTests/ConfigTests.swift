@@ -39,7 +39,7 @@ import YappaCore
     ("colour: red", "Unknown setting 'colour'"),
     ("cleanup:\n  stlye: light", "Unknown setting 'cleanup.stlye'"),
     ("cleanup:\n  style: fancy", "not one of: light, polished"),
-    ("cleanup:\n  model: s1-mini", "not one of: apple"),
+    ("cleanup:\n  model: gpt", "not one of: apple, s1-mini"),
     ("review: perhaps", "'review'"),
     ("pill:\n  position: left", "not one of: top, bottom"),
     ("pill:\n  color: red", "not one of: gl-blue, pastel-blue, pastel-ochre, pastel-sienna"),
@@ -81,4 +81,8 @@ func problemsAreReported(yaml: String, message: String) {
     #expect(Config().app.startAtLogin)
     let config = try Config(yaml: "app:\n  start_at_login: false")
     #expect(!config.app.startAtLogin)
+}
+
+@Test func s1MiniCanBeChosen() throws {
+    #expect(try Config(yaml: "cleanup:\n  model: s1-mini").cleanup.model == .s1Mini)
 }

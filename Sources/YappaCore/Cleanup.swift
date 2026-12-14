@@ -5,7 +5,13 @@ import NaturalLanguage
 public protocol CleanupModel: Sendable {
     /// Why it cannot be used now, or nil if it can.
     var unavailable: String? { get }
+    /// Gets ready while the words are being said: downloads and loads what it needs.
+    func prepare() async throws
     func clean(_ text: String) async throws -> String
+}
+
+extension CleanupModel {
+    public func prepare() async throws {}
 }
 
 /// Cleans one dictation: the fillers by rule, then the model, whose answer is checked.
@@ -18,18 +24,29 @@ public struct Cleanup: Sendable {
         case failed(String)
     }
 
-    public static let limit = Duration.seconds(5)
+    /// How long a short dictation may take.
+    public static let shortLimit = Duration.seconds(5)
+
+    /// A second more for every 50 words.
+    public static func limit(for text: String) -> Duration {
+        shortLimit + .seconds(text.split(whereSeparator: \.isWhitespace).count / 50)
+    }
     /// How sure the guess must be before words count as not English.
     private static let sureness = 0.8
     /// Clauses shorter than this are too little to guess from.
     private static let clause = 3
 
     private let model: any CleanupModel
-    private let limit: Duration
+    /// Nil goes by the length of the dictation.
+    private let limit: Duration?
 
-    public init(model: any CleanupModel, limit: Duration = Cleanup.limit) {
+    public init(model: any CleanupModel, limit: Duration? = nil) {
         self.model = model
         self.limit = limit
+    }
+
+    public func prepare() async throws {
+        try await model.prepare()
     }
 
     public func run(_ text: String) async -> Outcome {
@@ -83,7 +100,7 @@ public struct Cleanup: Sendable {
     private func answer(to text: String) async -> Result<String, any Error>? {
         let (stream, first) = AsyncStream<Result<String, any Error>?>.makeStream()
         let model = self.model
-        let limit = self.limit
+        let limit = self.limit ?? Self.limit(for: text)
         let call = Task {
             do {
                 first.yield(.success(try await model.clean(text)))
