@@ -14,7 +14,7 @@ The first time the app runs, a five-step walkthrough covers the permissions, the
 
 ## Names
 
-Names and terms that should be spelled your way are replaced in what you dictate. Add them in Settings, or with `yappa words add Yappa --heard yapper`; `yappa words list` and `remove` do the rest. You can also select a name anywhere and press Control+Command+W, or let Yappa ask after you have fixed the same one twice in review. They are kept in `~/.config/yappa/words.yaml`.
+Names and terms that should be spelled your way are replaced in what you dictate. Add them in Settings, or with `yappa words add Yappa --heard yapper`; `yappa words list` and `remove` do the rest. You can also select a name, or a whole corrected sentence, and press Control+Command+W. They are kept in `~/.config/yappa/words.yaml`.
 
 ## Doctor
 

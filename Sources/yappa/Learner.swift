@@ -4,8 +4,7 @@ import YappaCore
 /// Where learned names are kept, and how to tell a name from an ordinary word.
 struct Learner {
     var dictionary = NameDictionary.defaultFile
-    var corrections = CorrectionLog()
-    /// Whether any dictionary has the word, so that changing it in review is wording and not a name.
+    /// Whether any dictionary has the word, so that it is not taken for a name in a selected sentence.
     var isOrdinary: @MainActor (String) -> Bool = spellsCorrectly
 }
 
