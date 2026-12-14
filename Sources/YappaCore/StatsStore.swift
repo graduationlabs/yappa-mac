@@ -158,8 +158,11 @@ public struct StatsStore: Sendable {
     public func rows(since day: String? = nil) throws -> [StatsRow] {
         guard FileManager.default.fileExists(atPath: file.path) else { return [] }
         return try withDatabase { database in
-            let statement = try prepare("SELECT * FROM daily ORDER BY date, app_type", in: database)
+            let statement = try prepare(
+                "SELECT * FROM daily WHERE date >= ? ORDER BY date, app_type", in: database)
             defer { sqlite3_finalize(statement) }
+            let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+            sqlite3_bind_text(statement, 1, day ?? "", -1, transient)
             var rows: [StatsRow] = []
             var result = sqlite3_step(statement)
             while result == SQLITE_ROW {
@@ -174,7 +177,7 @@ public struct StatsStore: Sendable {
                 result = sqlite3_step(statement)
             }
             guard result == SQLITE_DONE else { throw failure(database) }
-            return rows.filter { $0.date >= (day ?? "") }
+            return rows
         }
     }
 
@@ -183,16 +186,18 @@ public struct StatsStore: Sendable {
         try FileManager.default.removeItem(at: file)
     }
 
-    private func create() throws {
+    private func create() throws -> Bool {
         let files = FileManager.default
-        guard !files.fileExists(atPath: file.path) else { return }
+        guard !files.fileExists(atPath: file.path) else { return false }
         try files.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         // Made before SQLite opens it, so that it is never readable by others.
         guard files.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600])
         else { throw StatsError(description: "Cannot create \(file.path)") }
+        return true
     }
 
     private func withDatabase<T>(_ body: (OpaquePointer) throws -> T) throws -> T {
+        let isNew = try create()
         var handle: OpaquePointer?
         let result = sqlite3_open(file.path, &handle)
         defer { sqlite3_close(handle) }
@@ -200,14 +205,16 @@ public struct StatsStore: Sendable {
             throw StatsError(description: "Cannot open \(file.path)")
         }
         sqlite3_busy_timeout(database, 1_000)
-        let table = """
-            CREATE TABLE IF NOT EXISTS daily (
-                date TEXT NOT NULL, app_type TEXT NOT NULL, yappa_version TEXT NOT NULL,
-                dictations INTEGER NOT NULL, seconds_spoken REAL NOT NULL, words INTEGER NOT NULL,
-                cancelled INTEGER NOT NULL, cleanup_runs INTEGER NOT NULL, cleanup_failures INTEGER NOT NULL,
-                PRIMARY KEY (date, app_type, yappa_version))
-            """
-        guard sqlite3_exec(database, table, nil, nil, nil) == SQLITE_OK else { throw failure(database) }
+        if isNew {
+            let table = """
+                CREATE TABLE IF NOT EXISTS daily (
+                    date TEXT NOT NULL, app_type TEXT NOT NULL, yappa_version TEXT NOT NULL,
+                    dictations INTEGER NOT NULL, seconds_spoken REAL NOT NULL, words INTEGER NOT NULL,
+                    cancelled INTEGER NOT NULL, cleanup_runs INTEGER NOT NULL, cleanup_failures INTEGER NOT NULL,
+                    PRIMARY KEY (date, app_type, yappa_version))
+                """
+            guard sqlite3_exec(database, table, nil, nil, nil) == SQLITE_OK else { throw failure(database) }
+        }
         return try body(database)
     }
 

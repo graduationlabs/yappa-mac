@@ -53,6 +53,19 @@ public struct Service {
     public var logFile: URL { home.appending(path: "Library/Logs/yappa.log") }
     public var reportFile: URL { home.appending(path: "Library/Application Support/Yappa/status.json") }
 
+    /// Rotates `yappa.log` to `yappa.log.1` when it exceeds `maxBytes` (default 5 MB).
+    public func rotateLogIfNeeded(maxBytes: Int = 5 * 1024 * 1024) {
+        let fm = FileManager.default
+        guard
+            let attrs = try? fm.attributesOfItem(atPath: logFile.path),
+            let size = attrs[.size] as? Int,
+            size > maxBytes
+        else { return }
+        let backup = logFile.appendingPathExtension("1")
+        try? fm.removeItem(at: backup)
+        try? fm.moveItem(at: logFile, to: backup)
+    }
+
     /// Where the agent file goes when Yappa is not to start at login: launchd does not look there.
     private var manualFile: URL { home.appending(path: "Library/Application Support/Yappa/agent.plist") }
     private var domain: String { "gui/\(userID)" }

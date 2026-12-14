@@ -32,6 +32,11 @@ final class KeyTap {
         if let port { CFMachPortInvalidate(port) }
     }
 
+    // The bits that tell the left and right modifier keys apart.
+    private static let sides: [Int: UInt64] = [
+        59: 0x1, 56: 0x2, 60: 0x4, 55: 0x8, 54: 0x10, 58: 0x20, 61: 0x40, 62: 0x2000, 63: 0x800000,
+    ]
+
     private func receive(_ type: CGEventType, _ event: CGEvent) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let port { CGEvent.tapEnable(tap: port, enable: true) }
@@ -46,10 +51,6 @@ final class KeyTap {
         if flags.contains(.maskAlternate) { modifiers.insert(.option) }
         if flags.contains(.maskShift) { modifiers.insert(.shift) }
         if flags.contains(.maskCommand) { modifiers.insert(.command) }
-        // The bits that tell the left and right modifier keys apart.
-        let sides: [Int: UInt64] = [
-            59: 0x1, 56: 0x2, 60: 0x4, 55: 0x8, 54: 0x10, 58: 0x20, 61: 0x40, 62: 0x2000, 63: 0x800000,
-        ]
         let kind: KeyInput.Kind =
             switch type {
             case .keyDown: .down
@@ -58,11 +59,11 @@ final class KeyTap {
             }
         return handler(
             KeyInput(
-                kind, code: code, pressed: sides[code].map { flags.rawValue & $0 != 0 } ?? false,
+                kind, code: code, pressed: Self.sides[code].map { flags.rawValue & $0 != 0 } ?? false,
                 modifiers: modifiers,
                 isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0,
                 // The same clock as `systemUptime`.
-                time: NSEvent(cgEvent: event)?.timestamp))
+                time: TimeInterval(event.timestamp) / 1_000_000_000))
     }
 }
 
