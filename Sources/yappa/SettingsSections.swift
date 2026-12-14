@@ -101,25 +101,31 @@ struct CommandsSection: View {
 
     var body: some View {
         Section("Command Line") {
-            LabeledContent {
+            HStack {
+                VStack(alignment: .leading) {
+                    Text("The yappa command")
+                    if let installed {
+                        Text("Installed at \(installed.path)").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    if let problem { Text(problem).font(.subheadline).foregroundStyle(.orange) }
+                }
+                Spacer()
                 Button(installed == nil ? "Install" : "Reinstall") { install() }
-            } label: {
-                Text("The yappa command")
-                if let installed { Text("Installed at \(installed.path)") }
-                if let problem { Text(problem).foregroundStyle(.orange) }
             }
             DisclosureGroup("Commands") {
                 ForEach(Self.commands, id: \.0) { command, what in
-                    LabeledContent {
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(command).monospaced()
+                            Text(what).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        Spacer()
                         Button("Copy", systemImage: "doc.on.doc") {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(command, forType: .string)
                         }
                         .labelStyle(.iconOnly)
                         .help("Copy \(command)")
-                    } label: {
-                        Text(command).monospaced()
-                        Text(what)
                     }
                 }
             }
