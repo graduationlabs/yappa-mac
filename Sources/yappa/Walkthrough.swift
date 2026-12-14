@@ -190,7 +190,7 @@ struct WalkthroughView: View {
                             Text("Cleanup")
                             KeyHint(key: model.config.shortcut.cleanupKey)
                         }
-                        Text("Removes fillers and tidies sentences, with Apple's on-device model")
+                        Text("Removes fillers and tidies English, with Apple's on-device model")
                     }
                     Toggle(isOn: model.binding(\.review)) {
                         HStack(alignment: .firstTextBaseline) {

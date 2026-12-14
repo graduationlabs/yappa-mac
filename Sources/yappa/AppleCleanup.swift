@@ -41,10 +41,6 @@ struct AppleCleanup: CleanupModel {
         }
     }
 
-    func supports(_ language: Locale.Language) -> Bool {
-        model.supportsLocale(Locale(identifier: language.minimalIdentifier))
-    }
-
     /// A new session each time, so that no dictation is seen with another.
     func clean(_ text: String) async throws -> String {
         let session = LanguageModelSession(model: model, instructions: Self.instructions)
