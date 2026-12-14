@@ -420,6 +420,11 @@ final class Dictation {
         lastText = written
         entry.words = written.split(whereSeparator: \.isWhitespace).count
         record(entry)
+        let currentConfig = (try? Config.load()) ?? Config()
+        if currentConfig.history.enabled, !written.isEmpty {
+            let historyEntry = HistoryEntry(text: written, appType: session.app, seconds: entry.seconds)
+            try? HistoryStore().append(historyEntry, retentionDays: currentConfig.history.keepDays)
+        }
         await insert(written, for: session, cleanupFailed: entry.cleanupFailed)
     }
 

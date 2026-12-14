@@ -37,6 +37,7 @@ public enum UninstallCleanup {
                 UserDefaults.standard.removePersistentDomain(forName: bundleID)
             }
             UserDefaults.standard.synchronize()
+            KeychainKey.delete()
         }
         return removed
     }
