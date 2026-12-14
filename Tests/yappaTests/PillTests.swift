@@ -225,27 +225,20 @@ private let beside = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
     panel.close()
 }
 
-@MainActor @Test func thePillKeepsItsWindowFromOneOpeningToTheNext() async throws {
+@MainActor @Test func everyOpeningHasAWindowOfItsOwnAtItsFinalSize() {
     _ = NSApplication.shared
-    let panel = PillPanel(position: .bottom, reduceMotion: { true }, onDesktop: { _ in true })
-    let first = panel.window
-    for _ in 1...2 {
-        panel.open()
-        try await Task.sleep(for: .milliseconds(500))
-        panel.close()
-    }
-    #expect(panel.window === first)
-}
-
-@MainActor @Test func aWindowThatDoesNotReachTheDesktopIsReplaced() async throws {
-    _ = NSApplication.shared
-    let panel = PillPanel(position: .bottom, reduceMotion: { true }, onDesktop: { _ in false })
-    let first = panel.window
+    let panel = PillPanel(position: .bottom) { true }
     panel.open()
+    let first = panel.window
     let frame = first.frame
-    for _ in 0..<250 where panel.window === first { try await Task.sleep(for: .milliseconds(20)) }
-    #expect(panel.window !== first && panel.window.isVisible && !first.isVisible)
-    #expect(panel.window.frame == frame)
-    #expect(panel.window.collectionBehavior.contains(.canJoinAllSpaces))
+    // Saying something on an open pill keeps its window.
+    panel.say(.inserted)
+    #expect(panel.window === first)
+    panel.close()
+    panel.open()
+    #expect(panel.window !== first)
+    #expect(!first.isVisible && panel.window.isVisible)
+    // Not an empty window that is then moved: the pill would fly in from its corner.
+    #expect(panel.window.frame == frame && panel.window.contentView?.frame.size == frame.size)
     panel.close()
 }
