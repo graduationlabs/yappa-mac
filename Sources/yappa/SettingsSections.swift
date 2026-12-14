@@ -158,7 +158,7 @@ struct UninstallSection: View {
                     Text("Prepare for uninstallation")
                     Text(
                         done
-                            ? "Data removed. You can now quit Yappa and move it to the Trash."
+                            ? "All files are purged. You can now move Yappa to the Trash, or run brew uninstall."
                             : "Deletes downloaded models, configuration, and stats."
                     )
                     .font(.subheadline)
@@ -173,7 +173,6 @@ struct UninstallSection: View {
         }
         .alert("Prepare for Uninstallation?", isPresented: $confirming) {
             Button("Delete Data", role: .destructive) {
-                try? Disable().run()
                 _ = try? UninstallCleanup.removeAll()
                 done = true
             }
