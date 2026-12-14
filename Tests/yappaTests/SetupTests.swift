@@ -49,11 +49,12 @@ private final class Script: SetupScreen {
 
 @Test func answersChangeTheConfigAndBadOnesAreAskedAgain() {
     let screen = Script([
-        "Apple", "yes", "Type", "nonsense", "control+space", nil, "Tap", "yes", "no", "Bottom",
+        "Apple", "yes", "Apple's", "Type", "nonsense", "control+space", nil, "Tap", "yes", "no", "Bottom",
         "Pastel Sienna", "-1", "70",
     ])
     let result = SetupFlow(screen).run(SetupFlow.Part.allCases, on: Config())
     #expect(result.speech.model == .apple)
+    #expect(result.cleanup.model == .apple)
     #expect(result.cleanup.enabled && result.review && !result.numbers)
     #expect(result.shortcut.key == "control+space" && result.shortcut.mode == .tap)
     #expect(result.pill.position == .bottom && result.pill.color == .pastelSienna)

@@ -36,6 +36,9 @@ struct SettingsView: View {
                     .labelsHidden()
                     .fixedSize()
                 }
+                if let status = model.speechStatus, status.isNews {
+                    ModelStatusView(status: status)
+                }
                 Toggle(isOn: model.binding(\.cleanup.enabled)) {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Cleanup")
@@ -51,11 +54,18 @@ struct SettingsView: View {
                     Spacer()
                     Picker("Cleanup Model", selection: model.binding(\.cleanup.model)) {
                         Text("S1-mini").tag(Config.Cleanup.Model.s1Mini)
-                        Text("Apple").tag(Config.Cleanup.Model.apple)
+                        if WalkthroughView.offersApple(model.config) {
+                            Text("Apple").tag(Config.Cleanup.Model.apple)
+                        }
                     }
                     .selector()
                     .labelsHidden()
                     .fixedSize()
+                }
+                if model.config.cleanup.enabled, model.config.cleanup.model == .s1Mini,
+                    let status = model.cleanupStatus, status.isNews
+                {
+                    ModelStatusView(status: status)
                 }
                 Toggle(isOn: model.binding(\.review)) {
                     HStack(alignment: .firstTextBaseline) {

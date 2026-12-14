@@ -20,6 +20,8 @@ final class MenuModel {
     private(set) var recording: WritableKeyPath<Config, String>?
     @ObservationIgnored private var capture = KeyCapture()
     var loaded = false
+    var speechStatus: ModelStatus?
+    var cleanupStatus: ModelStatus?
     @ObservationIgnored var onChange: (Config) -> Void = { _ in }
     @ObservationIgnored var pasteLast: () -> Void = {}
     @ObservationIgnored var playWelcome: () -> Void = {}
@@ -39,12 +41,18 @@ final class MenuModel {
 
     var indicator: Color {
         if broken || !listening { return .orange }
-        return loaded ? .green : .yellow
+        return loaded && speechStatus?.isNews != true ? .green : .yellow
     }
 
     var status: String {
         if broken { return "The config file has a mistake" }
         if !listening { return "Waiting for Accessibility permission" }
+        if let speech = speechStatus, speech.isNews { return "Speech model: \(speech.text)" }
+        if config.cleanup.enabled, config.cleanup.model == .s1Mini, let cleanup = cleanupStatus,
+            cleanup.isNews
+        {
+            return "S1-mini: \(cleanup.text)"
+        }
         return loaded ? "Yappa is ready" : "Loading the speech model…"
     }
 

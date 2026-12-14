@@ -111,26 +111,55 @@ extension S1MiniCleanup {
     }
 
     /// The real model.
-    static func installed(log: @escaping @Sendable (String) -> Void) -> S1MiniCleanup {
+    static func installed(
+        log: @escaping @Sendable (String) -> Void,
+        status: @escaping @Sendable (ModelStatus) -> Void = { _ in }
+    ) -> S1MiniCleanup {
         S1MiniCleanup(
             isDownloaded: { FileManager.default.fileExists(atPath: verified.path) },
-            download: { try await fetch(log: log) },
-            open: { try await open(folder) },
+            download: { try await telling(status) { try await fetch(log: log, status: status) } },
+            open: {
+                try await telling(status) {
+                    status(.preparing)
+                    let model = try await open(folder)
+                    status(.ready)
+                    return model
+                }
+            },
             release: { Memory.clearCache() })
     }
 
-    private static func fetch(log: @escaping @Sendable (String) -> Void) async throws {
+    private static func telling<T: Sendable>(
+        _ status: @Sendable (ModelStatus) -> Void, _ work: () async throws -> T
+    ) async throws -> T {
+        do {
+            return try await work()
+        } catch {
+            status(.failed)
+            throw error
+        }
+    }
+
+    private static func fetch(
+        log: @escaping @Sendable (String) -> Void,
+        status: @escaping @Sendable (ModelStatus) -> Void
+    ) async throws {
         log("downloading S1-mini by Superwhisper, 645 MB")
         // No second copy in a shared cache. Not offline on a network that macOS calls expensive.
         let hub = HubApi(downloadBase: models, cache: nil, useOfflineMode: false)
-        let tenths = Tenths()
+        status(.downloading(0))
+        // The small files first, then the weights alone, whose own progress is then that of the download.
         _ = try await hub.snapshot(
             from: S1Mini.repository, revision: S1Mini.revision,
-            matching: ["*.json", "*.safetensors", "*.jinja", "README.md"]
+            matching: ["*.json", "*.jinja", "README.md"])
+        let tenths = Tenths()
+        _ = try await hub.snapshot(
+            from: S1Mini.repository, revision: S1Mini.revision, matching: [S1Mini.weights]
         ) { progress in
-            // By files, of which the weights are nearly all the bytes.
+            status(.downloading(progress.fractionCompleted))
             if let tenth = tenths.next(progress.fractionCompleted) { log("S1-mini: \(tenth * 10)%") }
         }
+        status(.preparing)
         let weights = folder.appending(path: S1Mini.weights)
         guard try checksum(of: weights) == S1Mini.checksum else {
             try FileManager.default.removeItem(at: folder)

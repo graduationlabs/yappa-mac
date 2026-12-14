@@ -50,6 +50,7 @@ final class Dictation {
     private var cleanupModel: Config.Cleanup.Model
     private let cleanupModels: (@MainActor (Config.Cleanup.Model) -> any CleanupModel)?
     private let cleanupLimit: Duration?
+    private let speechStatus: @MainActor (ModelStatus) -> Void
     private let player: @MainActor (Sound) -> Void
     private let record: @MainActor (StatsEntry) -> Void
     private let frontApp: @MainActor () -> String?
@@ -78,6 +79,7 @@ final class Dictation {
         microphone: any Listening = Microphone(), engine: (any SpeechEngine)? = nil,
         cleanupModels: (@MainActor (Config.Cleanup.Model) -> any CleanupModel)? = nil,
         cleanupLimit: Duration? = nil,
+        speechStatus: @escaping @MainActor (ModelStatus) -> Void = { _ in },
         record: @escaping @MainActor (StatsEntry) -> Void = { _ in },
         names: @escaping @MainActor () -> NameDictionary = { NameDictionary() },
         frontApp: @escaping @MainActor () -> String? = {
@@ -112,7 +114,8 @@ final class Dictation {
         self.frontApp = frontApp
         router = try KeyRouter(config: config)
         timeout = TimeInterval(config.shortcut.silenceTimeout)
-        self.engine = engine ?? makeSpeechEngine(config.speech.model)
+        self.speechStatus = speechStatus
+        self.engine = engine ?? makeSpeechEngine(config.speech.model, status: Self.onMain(speechStatus))
     }
 
     /// Takes on settings changed while running.
@@ -135,7 +138,7 @@ final class Dictation {
         pill.move(to: config.pill.position, palette: config.pill.color, shortcut: config.shortcut)
         if config.speech.model != speechModel, !router.isRecording {
             speechModel = config.speech.model
-            engine = makeSpeechEngine(speechModel)
+            engine = makeSpeechEngine(speechModel, status: Self.onMain(speechStatus))
             Task { await loadEngine() }
         }
     }
@@ -166,10 +169,19 @@ final class Dictation {
     private func loadEngine() async {
         do {
             try await engine.load()
+            speechStatus(.ready)
             log("speech model ready")
         } catch {
+            speechStatus(.failed)
             log("speech model failed to download or load: \(error)")
         }
+    }
+
+    /// For what models report from elsewhere, in the order they report it.
+    static func onMain(_ report: @escaping @MainActor (ModelStatus) -> Void)
+        -> @Sendable (ModelStatus) -> Void
+    {
+        { status in DispatchQueue.main.async { MainActor.assumeIsolated { report(status) } } }
     }
 
     var isRecording: Bool { router.isRecording }
@@ -268,6 +280,7 @@ final class Dictation {
                 try await engine.start { text in
                     Task { @MainActor in
                         guard self.session === session else { return }
+                        self.speechStatus(.ready)
                         self.pill.hear(text)
                     }
                 }

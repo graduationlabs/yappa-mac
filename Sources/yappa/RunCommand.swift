@@ -39,10 +39,12 @@ struct Run: ParsableCommand {
                 FileHandle.standardError.write(Data("\(error)\n".utf8))
             }
         }
+        let menu = MenuModel(config: config)
         // One of each, so that switching back and forth does not load or download twice.
-        let s1Mini = S1MiniCleanup.installed { message in
-            FileHandle.standardError.write(Data("\(Date.now.formatted(.iso8601)) \(message)\n".utf8))
-        }
+        let s1Mini = S1MiniCleanup.installed(
+            log: { message in
+                FileHandle.standardError.write(Data("\(Date.now.formatted(.iso8601)) \(message)\n".utf8))
+            }, status: Dictation.onMain { menu.cleanupStatus = $0 })
         let dictation = try Dictation(
             config: config, pill: pill,
             cleanupModels: { model in
@@ -50,7 +52,7 @@ struct Run: ParsableCommand {
                 case .apple: AppleCleanup()
                 case .s1Mini: s1Mini
                 }
-            }, record: record,
+            }, speechStatus: { menu.speechStatus = $0 }, record: record,
             names: {
                 do {
                     return try NameDictionary.load()
@@ -61,7 +63,6 @@ struct Run: ParsableCommand {
             }, remember: rememberFocus, learner: Learner(),
             play: { speaker.play($0) })
         Task { await pill.rehearse() }
-        let menu = MenuModel(config: config)
         var startsAtLogin = config.app.startAtLogin
         menu.onChange = { config in
             dictation.apply(config)

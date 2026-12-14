@@ -96,14 +96,15 @@ struct WalkthroughView: View {
                 }
                 Section {
                     LabeledContent {
-                        if model.loaded {
-                            Text("Ready").foregroundStyle(.green)
-                        } else {
-                            ProgressView().controlSize(.small)
+                        if model.speechStatus == .ready {
+                            ModelStatusView(status: .ready)
                         }
                     } label: {
                         Text("Speech Model")
-                        if !model.loaded { Text("Downloading or loading; you can carry on") }
+                        if model.speechStatus != .ready { Text("You can carry on meanwhile") }
+                    }
+                    if model.speechStatus != .ready {
+                        ModelStatusView(status: model.speechStatus ?? .preparing)
                     }
                 }
             }
@@ -190,7 +191,24 @@ struct WalkthroughView: View {
                             Text("Cleanup")
                             KeyHint(key: model.config.shortcut.cleanupKey)
                         }
-                        Text("Removes fillers and tidies English, with Apple's on-device model")
+                        Text("Removes fillers and tidies English, on this Mac")
+                    }
+                    if model.config.cleanup.enabled {
+                        row("Cleanup Model", "S1-mini by Superwhisper is a 645 MB download") {
+                            Picker("Cleanup Model", selection: model.binding(\.cleanup.model)) {
+                                Text("S1-mini").tag(Config.Cleanup.Model.s1Mini)
+                                if Self.offersApple(model.config) {
+                                    Text("Apple").tag(Config.Cleanup.Model.apple)
+                                }
+                            }
+                            .selector()
+                            .labelsHidden()
+                            .fixedSize()
+                        }
+                        if model.config.cleanup.model == .s1Mini, let status = model.cleanupStatus {
+                            ModelStatusView(status: status)
+                            if status.isNews { waiting("Until then your words are typed as you say them.") }
+                        }
                     }
                     Toggle(isOn: model.binding(\.review)) {
                         HStack(alignment: .firstTextBaseline) {
@@ -227,6 +245,19 @@ struct WalkthroughView: View {
                 "Click into the box, press \(MenuContent.label(for: model.config.shortcut)) and say something."
             )
             form {
+                if model.speechStatus != .ready {
+                    Section {
+                        Text("Your speech model is not ready yet. You can try it when this is done.")
+                        ModelStatusView(status: model.speechStatus ?? .preparing)
+                    }
+                } else if model.config.cleanup.enabled, model.config.cleanup.model == .s1Mini,
+                    let status = model.cleanupStatus, status.isNews
+                {
+                    Section {
+                        Text("S1-mini is not ready yet, so your words are typed as you say them.")
+                        ModelStatusView(status: status)
+                    }
+                }
                 Section {
                     TextEditor(text: $tried).font(.system(size: 14)).frame(height: 110)
                         .scrollContentBackground(.hidden)
@@ -240,6 +271,15 @@ struct WalkthroughView: View {
                 }
             }
         }
+    }
+
+    private func waiting(_ text: String) -> some View {
+        Text(text).font(.subheadline).foregroundStyle(.secondary)
+    }
+
+    /// Not offered without Apple Intelligence, unless the config already names it.
+    static func offersApple(_ config: Config) -> Bool {
+        config.cleanup.model == .apple || AppleCleanup().unavailable == nil
     }
 
     private func permission(_ name: String, _ why: String, granted: Bool, pane: String) -> some View {

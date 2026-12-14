@@ -13,11 +13,13 @@ protocol SpeechEngine: Actor {
     func cancel() async
 }
 
-func makeSpeechEngine(_ model: Config.Speech.Model) -> any SpeechEngine {
+func makeSpeechEngine(
+    _ model: Config.Speech.Model, status: @escaping @Sendable (ModelStatus) -> Void = { _ in }
+) -> any SpeechEngine {
     switch model {
     // Not the smaller Redux download: on the Neural Engine it took 1.8 GB of memory and 11 s to load.
-    case .parakeet: Parakeet(version: .ultra)
-    case .apple: AppleSpeech()
+    case .parakeet: Parakeet(version: .ultra, status: status)
+    case .apple: AppleSpeech(status: status)
     }
 }
 
@@ -32,8 +34,17 @@ actor Parakeet: SpeechEngine {
     private var samples: [Float] = []
     private var preview: Task<Void, Never>?
 
-    init(version: AsrModelVersion) {
-        download = { try await AsrModels.downloadAndLoad(version: version) }
+    init(version: AsrModelVersion, status: @escaping @Sendable (ModelStatus) -> Void = { _ in }) {
+        download = {
+            try await AsrModels.downloadAndLoad(version: version) { progress in
+                // The library counts the download as the first half and the compiling as the second.
+                switch progress.phase {
+                case .listing: status(.downloading(0))
+                case .downloading: status(.downloading(progress.fractionCompleted * 2))
+                case .compiling: status(.preparing)
+                }
+            }
+        }
     }
 
     init(download: @escaping Loader) {
@@ -118,6 +129,11 @@ actor AppleSpeech: SpeechEngine {
     private var results: Task<String, any Error>?
     private var converter: AVAudioConverter?
     private var sampleCount = 0
+    private let status: @Sendable (ModelStatus) -> Void
+
+    init(status: @escaping @Sendable (ModelStatus) -> Void = { _ in }) {
+        self.status = status
+    }
 
     private let source = AVAudioFormat(
         commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
@@ -140,6 +156,11 @@ actor AppleSpeech: SpeechEngine {
     func load() async throws {
         let transcriber = try await makeTranscriber()
         if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
+            let status = self.status
+            let watch = request.progress.observe(\.fractionCompleted, options: .initial) { progress, _ in
+                status(.downloading(progress.fractionCompleted))
+            }
+            defer { watch.invalidate() }
             try await request.downloadAndInstall()
         }
     }

@@ -81,8 +81,16 @@ public struct SetupFlow {
             case .cleanup:
                 config.cleanup.enabled = screen.confirm(
                     "Cleanup", "Clean up what you say?",
-                    note: "Removes fillers and tidies English sentences, with Apple's on-device model.",
+                    note: "Removes fillers and tidies English sentences, on this Mac.",
                     current: config.cleanup.enabled)
+                if config.cleanup.enabled {
+                    config.cleanup.model = pick(
+                        "Cleanup", "Which model should clean it up?",
+                        [
+                            (.s1Mini, "S1-mini by Superwhisper (recommended, 645 MB download)"),
+                            (.apple, "Apple's, built into macOS; needs Apple Intelligence"),
+                        ], current: config.cleanup.model)
+                }
             case .shortcut:
                 config = shortcut(config)
             case .mode:
