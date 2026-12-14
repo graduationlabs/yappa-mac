@@ -28,4 +28,19 @@ struct UninstallCleanupTests {
         #expect(!fm.fileExists(atPath: configDir.path))
         #expect(!fm.fileExists(atPath: logFile.path))
     }
+
+    @Test func clearsWalkthroughShownInUserDefaults() throws {
+        let defaults = UserDefaults.standard
+        defaults.set(true, forKey: "walkthrough.shown")
+        defer { defaults.removeObject(forKey: "walkthrough.shown") }
+
+        let fm = FileManager.default
+        let home = fm.homeDirectoryForCurrentUser
+        let tempAppSupport = fm.temporaryDirectory.appending(path: "yappa-ud-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: tempAppSupport) }
+
+        _ = try UninstallCleanup.removeAll(home: home, appSupport: tempAppSupport)
+
+        #expect(defaults.bool(forKey: "walkthrough.shown") == false)
+    }
 }
