@@ -1,0 +1,34 @@
+import Foundation
+
+/// Removes Yappa's user data, configuration, logs, and downloaded models stored outside the app bundle.
+public enum UninstallCleanup {
+    /// All directories and files created by Yappa outside the app bundle.
+    public static func targets(
+        home: URL = FileManager.default.homeDirectoryForCurrentUser,
+        appSupport: URL = URL.applicationSupportDirectory
+    ) -> [URL] {
+        [
+            appSupport.appending(path: "yappa"),
+            appSupport.appending(path: "Yappa"),
+            appSupport.appending(path: "FluidAudio"),
+            home.appending(path: ".config/yappa"),
+            home.appending(path: "Library/Logs/yappa.log"),
+        ]
+    }
+
+    /// Deletes all existing target paths and returns the ones that were removed.
+    @discardableResult
+    public static func removeAll(
+        home: URL = FileManager.default.homeDirectoryForCurrentUser,
+        appSupport: URL = URL.applicationSupportDirectory
+    ) throws -> [URL] {
+        let fm = FileManager.default
+        var removed: [URL] = []
+        for url in targets(home: home, appSupport: appSupport) {
+            guard fm.fileExists(atPath: url.path) else { continue }
+            try fm.removeItem(at: url)
+            removed.append(url)
+        }
+        return removed
+    }
+}

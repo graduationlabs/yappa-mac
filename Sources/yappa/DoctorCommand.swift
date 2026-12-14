@@ -24,9 +24,7 @@ struct Doctor: ParsableCommand {
             systemShortcuts: systemShortcuts(),
             speechModelDownloaded: isDownloaded,
             detectorDownloaded: {
-                FileManager.default.fileExists(
-                    atPath: MLModelConfigurationUtils.defaultModelsDirectory(for: .vad)
-                        .appending(path: ModelNames.VAD.sileroVadFile).path)
+                SpeechDetector.isDownloaded
             })
     }
 
@@ -34,7 +32,7 @@ struct Doctor: ParsableCommand {
         switch model {
         case .parakeet:
             return AsrModels.modelsExist(
-                at: AsrModels.defaultCacheDirectory(for: .ultra), version: .ultra)
+                at: ModelStorage.parakeetDirectory, version: .ultra)
         case .apple:
             // macOS only answers this asynchronously.
             let done = DispatchSemaphore(value: 0)

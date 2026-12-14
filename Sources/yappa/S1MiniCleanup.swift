@@ -110,7 +110,7 @@ actor S1MiniCleanup: CleanupModel {
 
 extension S1MiniCleanup {
     private static var models: URL {
-        URL.applicationSupportDirectory.appending(path: "yappa/models")
+        ModelStorage.root
     }
 
     private static var folder: URL {
