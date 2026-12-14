@@ -22,6 +22,9 @@ struct SettingsView: View {
             }
             Section("Dictation Pill") {
                 PillChoices(model: model)
+                Slider(value: model.binding(\.pill.glassOpacity), in: 0...1) {
+                    Text("Pill Transparency")
+                }
             }
             Section {
                 // A form's own row would line the name up with the selector's top.
