@@ -10,6 +10,10 @@ let package = Package(
         .package(url: "https://github.com/jpsim/Yams", from: "6.0.0"),
         .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.18.6", traits: []),
         .package(url: "https://github.com/tuist/Noora", .upToNextMinor(from: "0.57.9")),
+        // Runs S1-mini. Its default traits bring in model downloaders and a tokenizer that are not used.
+        .package(
+            url: "https://github.com/ml-explore/mlx-swift-lm", .upToNextMinor(from: "3.33.0"), traits: []),
+        .package(url: "https://github.com/huggingface/swift-transformers", .upToNextMinor(from: "1.4.0")),
     ],
     targets: [
         // The number converter, built by numbers/build.sh and kept on a release of this repository.
@@ -26,6 +30,10 @@ let package = Package(
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "FluidAudio", package: "FluidAudio"),
                 .product(name: "Noora", package: "Noora"),
+                .product(name: "MLXLLM", package: "mlx-swift-lm"),
+                .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
+                .product(name: "Hub", package: "swift-transformers"),
+                .product(name: "Tokenizers", package: "swift-transformers"),
             ],
             exclude: ["Info.plist"],
             // A bare program has no Info.plist of its own, and macOS kills one that opens the microphone

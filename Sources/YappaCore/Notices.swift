@@ -77,10 +77,75 @@ public enum Notices {
             license: "MIT",
             link: "https://github.com/jpsim/Yams"),
         Notice(
-            name: "MLX, mlx-swift and mlx-swift-lm",
+            name: "MLX",
             author: "Apple and ml-explore",
             license: "MIT",
             link: "https://github.com/ml-explore/mlx"),
+        Notice(
+            name: "Code inside MLX: PocketFFT, metal-cpp, nlohmann json, fmt, mlx-c, gguf-tools",
+            author: "Max-Planck-Society, Apple, Niels Lohmann, Victor Zverovich, ml-explore, Georgi Gerganov",
+            license: "BSD 3-Clause, Apache 2.0, MIT",
+            link: "https://github.com/ml-explore/mlx/blob/main/ACKNOWLEDGMENTS.md"),
+        Notice(
+            name: "mlx-swift",
+            author: "Apple and ml-explore",
+            license: "MIT",
+            link: "https://github.com/ml-explore/mlx-swift"),
+        Notice(
+            name: "mlx-swift-lm",
+            author: "Apple and ml-explore",
+            license: "MIT",
+            link: "https://github.com/ml-explore/mlx-swift-lm"),
+        Notice(
+            name: "swift-transformers",
+            author: "Hugging Face",
+            license: "Apache 2.0",
+            link: "https://github.com/huggingface/swift-transformers"),
+        Notice(
+            name: "swift-huggingface",
+            author: "Hugging Face",
+            license: "Apache 2.0",
+            link: "https://github.com/huggingface/swift-huggingface"),
+        Notice(
+            name: "swift-jinja",
+            author: "Hugging Face",
+            license: "Apache 2.0",
+            link: "https://github.com/huggingface/swift-jinja"),
+        Notice(
+            name: "EventSource",
+            author: "Mattt",
+            license: "MIT",
+            link: "https://github.com/mattt/EventSource"),
+        Notice(
+            name: "yyjson",
+            author: "YaoYuan",
+            license: "MIT",
+            link: "https://github.com/ibireme/yyjson"),
+        Notice(
+            name: "swift-crypto",
+            author: "Apple",
+            license: "Apache 2.0",
+            link: "https://github.com/apple/swift-crypto"),
+        Notice(
+            name: "swift-asn1",
+            author: "Apple",
+            license: "Apache 2.0",
+            link: "https://github.com/apple/swift-asn1"),
+        Notice(
+            name: "swift-collections",
+            author: "Apple",
+            license: "Apache 2.0",
+            link: "https://github.com/apple/swift-collections"),
+        Notice(
+            name: "swift-numerics",
+            author: "Apple",
+            license: "Apache 2.0",
+            link: "https://github.com/apple/swift-numerics"),
+        Notice(
+            name: "swift-syntax",
+            author: "Apple",
+            license: "Apache 2.0",
+            link: "https://github.com/swiftlang/swift-syntax"),
     ]
 
     public static var text: String {
