@@ -64,8 +64,6 @@ final class Dictation {
     /// Nil learns nothing.
     private let learner: Learner?
     private let selection: SelectionReader
-    /// Asks whether to add a name.
-    private let asker: @MainActor (String) async -> Bool
     private var detector: SpeechDetector?
     private var session: Session?
     /// The newest dictation, which alone may say something in the pill.
@@ -92,7 +90,6 @@ final class Dictation {
         review: (@MainActor (String) async -> String?)? = nil,
         remember: @escaping @MainActor () -> @MainActor () async -> Void = { {} },
         learner: Learner? = nil, selection: SelectionReader = SelectionReader(),
-        ask: (@MainActor (String) async -> Bool)? = nil,
         play: @escaping @MainActor (Sound) -> Void
     ) throws {
         reviews = config.review
@@ -100,7 +97,6 @@ final class Dictation {
         self.remember = remember
         self.learner = learner
         self.selection = selection
-        asker = ask ?? { await pill.ask($0) }
         self.pill = pill
         self.inserter = inserter
         self.microphone = microphone
@@ -277,7 +273,7 @@ final class Dictation {
 
     private func start() {
         // One at a time: the key brings the keyboard back to the words that are waiting.
-        if pill.isWaiting || latest?.awaitsReview == true {
+        if pill.isReviewing || latest?.awaitsReview == true {
             router.reset()
             pill.focusReview()
             return
@@ -411,7 +407,6 @@ final class Dictation {
                 return
             }
             written = edited
-            await learn(from: shown, to: edited)
             await session.goBack()
         } else {
             // After cleanup, which may have changed a spelling.
@@ -434,32 +429,17 @@ final class Dictation {
         Numbers.written(text)
     }
 
-    /// Counts the names put right in review, and asks about one that was put right before.
-    private func learn(from shown: String, to edited: String) async {
-        guard let learner else { return }
-        let found = WordLearning.corrections(from: shown, to: edited, isOrdinary: learner.isOrdinary)
-        do {
-            guard let correction = try learner.corrections.note(found) else { return }
-            let add = await asker(correction.spelled)
-            if add { try self.add(correction.spelled, heard: correction.heard, to: learner) }
-            try learner.corrections.answer(correction, add: add)
-        } catch {
-            // Not the error's description, which may quote what was said.
-            log("could not learn from the review: \((error as NSError).domain) \((error as NSError).code)")
-        }
-    }
-
-    private func add(_ name: String, heard: String?, to learner: Learner) throws {
+    private func add(_ names: [WordLearning.Learned], to learner: Learner) throws {
         // A file that cannot be read is left alone, not written over.
         var dictionary = try NameDictionary.load(from: learner.dictionary)
-        dictionary.add(name, heard: heard)
+        for name in names { dictionary.add(name.spelled, heard: name.heard) }
         try dictionary.save(to: learner.dictionary)
-        log("added a name to the dictionary")
+        log("added \(names.count) to the name dictionary")
     }
 
-    /// Adds the selected word, matched to what sounded like it in the last dictation.
+    /// Adds the selected name, or the names put right in a selected sentence, matched to the last dictation.
     func addWord() {
-        if pill.isWaiting { return pill.focusReview() }
+        if pill.isReviewing { return pill.focusReview() }
         guard let learner else { return }
         if inserter.target() == .password {
             pill.say(.password)
@@ -471,26 +451,34 @@ final class Dictation {
         work = Task {
             // A dictation that is still on its way is the last one.
             await previous?.value
-            let selected = await selection.read()
-            guard let name = selected.flatMap(WordLearning.name(from:)) else {
+            let selected = await selection.read() ?? ""
+            let names = WordLearning.learned(
+                from: selected, after: lastText ?? "", isOrdinary: learner.isOrdinary)
+            guard let first = names.first else {
                 log("no name selected")
-                if !router.isRecording { pill.say(.selectWord) }
+                // More than a name was selected and held nothing new. A copied line means nothing was selected.
+                let read = !selected.isEmpty && selected.last?.isNewline != true
+                let message: PillContent.Message =
+                    read && WordLearning.name(from: selected) == nil ? .noNames : .selectWord
+                if !router.isRecording { pill.say(message) }
                 return
             }
-            let heard = lastText.flatMap { WordLearning.heard(as: name, in: $0) }
             do {
-                try add(name, heard: heard, to: learner)
+                try add(names, to: learner)
             } catch {
                 log("could not save the name dictionary")
                 play(.alert)
                 return
             }
-            if !router.isRecording { pill.say(.added(name, heard: heard)) }
+            guard !router.isRecording else { return }
+            pill.say(
+                names.count == 1
+                    ? .added(first.spelled, heard: first.heard) : .addedSeveral(names.map(\.spelled)))
         }
     }
 
     func pasteLast() {
-        if pill.isWaiting { return pill.focusReview() }
+        if pill.isReviewing { return pill.focusReview() }
         if inserter.target() == .password {
             pill.say(.password)
             play(.alert)

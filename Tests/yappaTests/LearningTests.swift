@@ -55,30 +55,41 @@ func aLineOrASentenceIsNotAName(selection: String) {
     #expect(WordLearning.name(from: selection) == nil)
 }
 
-private func corrections(_ shown: String, _ edited: String) -> [WordLearning.Correction] {
-    WordLearning.corrections(from: shown, to: edited) { ordinary.contains($0) }
+private func learned(_ selection: String, after text: String) -> [WordLearning.Learned] {
+    WordLearning.learned(from: selection, after: text) { ordinary.contains($0) }
 }
 
-@Test func aNamePutRightIsACorrection() {
+@Test func aCorrectedSentenceGivesEveryName() {
     #expect(
-        corrections("Send it to Priyanker, then ship.", "Send it to Priyanka, then ship.")
-            == [.init(heard: "Priyanker", spelled: "Priyanka")])
-    #expect(
-        corrections("run cube control now", "run kubectl now")
-            == [.init(heard: "cube control", spelled: "kubectl")])
-    #expect(
-        corrections("Priyanker and Aditya", "Priyanka and Aadhithya").map(\.spelled).sorted()
-            == ["Aadhithya", "Priyanka"])
+        learned(
+            "Send Priyanka's report to Aadhithya, then ship kubectl.",
+            after: "Send Priyanker's report to Aditya, then ship cube control.")
+            == [
+                .init("Priyanka", heard: "Priyanker"), .init("Aadhithya", heard: "Aditya"),
+                .init("kubectl", heard: "cube control"),
+            ])
 }
 
-@Test(arguments: [
-    // Grammar, capitals, punctuation, a rewrite, words only added or only taken out, and no change.
-    ("better then that", "better than that"), ("at graduation labs", "at Graduation Labs"),
-    ("see you", "see you."), ("see you Monday", "the report is about the release"),
-    ("see you", "see you Friday"), ("see you now", "see you"), ("see you", "see you"),
-])
-func otherEditsAreNot(shown: String, edited: String) {
-    #expect(corrections(shown, edited).isEmpty)
+@Test func onlyPartOfTheDictationNeedsToBeSelected() {
+    #expect(
+        learned("to Priyanka and Aadhithya", after: "we should send it to Priyanker and Aditya on Monday")
+            .map(\.spelled) == ["Priyanka", "Aadhithya"])
+}
+
+@Test func wordsThatAreNewOrOrdinaryOrRightAlreadyAreNotLearned() {
+    // Zyxel was never dictated, "there" is in any dictionary, and Priyanka was heard right.
+    #expect(
+        learned(
+            "we should ship it there to Priyanka and Zyxel now",
+            after: "we should ship it their to Priyanka now please"
+        ).isEmpty)
+}
+
+@Test func oneNameStillWorksAsBefore() {
+    #expect(learned("Priyanka", after: "send it to Priyanker") == [.init("Priyanka", heard: "Priyanker")])
+    #expect(learned("Graduation Labs", after: "") == [.init("Graduation Labs")])
+    #expect(learned("let total = 0\n", after: "let total").isEmpty)
+    #expect(learned("", after: "send it").isEmpty)
 }
 
 @MainActor @Test func theMacsDictionaryTellsNamesFromWords() {
@@ -90,29 +101,10 @@ private func folder() -> URL {
     FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
 }
 
-private let priyanka = WordLearning.Correction(heard: "Priyanker", spelled: "Priyanka")
-
-@Test func theSecondTimeIsAskedAbout() throws {
-    let log = CorrectionLog(file: folder().appending(path: "corrections.yaml"))
-    #expect(try log.note([priyanka]) == nil)
-    // Kept in the file, so that a restart does not forget.
-    #expect(try CorrectionLog(file: log.file).note([priyanka]) == priyanka)
-}
-
-@Test func aNoIsNotAskedAgain() throws {
-    let log = CorrectionLog(file: folder().appending(path: "corrections.yaml"))
-    _ = try log.note([priyanka])
-    _ = try log.note([priyanka])
-    try log.answer(priyanka, add: false)
-    #expect(try log.note([priyanka]) == nil)
-    #expect(try log.note([priyanka]) == nil)
-}
-
 private func learner() -> Learner {
     let folder = folder()
     return Learner(
         dictionary: folder.appending(path: "words.yaml"),
-        corrections: CorrectionLog(file: folder.appending(path: "corrections.yaml")),
         isOrdinary: { ordinary.contains($0) })
 }
 
@@ -120,45 +112,37 @@ private func entries(_ learner: Learner) throws -> [NameDictionary.Entry] {
     try NameDictionary.load(from: learner.dictionary).entries
 }
 
-/// Dictates, and fixes the name in review.
 @MainActor private func dictate(_ rig: Rig) async {
     rig.tap()
     rig.tap()
     await rig.done()
 }
 
-@MainActor private func fixing(_ learner: Learner, adds: Bool) throws -> Rig {
-    try Rig(
-        hears: "send it to Priyanker", reviews: true,
-        answer: { $0.replacingOccurrences(of: "Priyanker", with: "Priyanka") }, learner: learner, adds: adds)
-}
-
-@MainActor @Test func theSecondFixAsksAndAYesIsUsedFromThenOn() async throws {
+@MainActor @Test func aKnownNameIsPutRightBeforeTheReview() async throws {
     let learner = learner()
-    let rig = try fixing(learner, adds: true)
+    try NameDictionary([.init("Priyanka", heard: "Priyanker")]).save(to: learner.dictionary)
+    let rig = try Rig(hears: "send it to Priyanker", reviews: true, learner: learner)
     await dictate(rig)
-    #expect(rig.asked.isEmpty)
-    await dictate(rig)
-    #expect(rig.asked == ["Priyanka"])
-    #expect(try entries(learner) == [.init("Priyanka", heard: "Priyanker")])
-    #expect(rig.lastText == "send it to Priyanka")
-    // Now it is right before the review opens.
-    await dictate(rig)
-    #expect(rig.shown.last == "send it to Priyanka")
-    #expect(rig.asked.count == 1)
-}
-
-@MainActor @Test func afterANoNothingIsAddedOrAskedAgain() async throws {
-    let learner = learner()
-    let rig = try fixing(learner, adds: false)
-    for _ in 1...4 { await dictate(rig) }
-    #expect(rig.asked == ["Priyanka"])
-    #expect(try entries(learner).isEmpty)
-    #expect(rig.lastText == "send it to Priyanka")
+    #expect(rig.shown == ["send it to Priyanka"])
 }
 
 @MainActor private func selected(_ text: String?) -> SelectionReader {
     SelectionReader(pasteboard: NSPasteboard(name: .init(UUID().uuidString)), selected: { text }, copy: {})
+}
+
+@MainActor @Test func aSelectedSentenceAddsEveryName() async throws {
+    let learner = learner()
+    let rig = try Rig(
+        hears: "send it to Priyanker and Aditya", learner: learner,
+        selection: selected("send it to Priyanka and Aadhithya"))
+    await dictate(rig)
+    rig.addWordKey()
+    await rig.finished()
+    #expect(
+        try entries(learner) == [
+            .init("Priyanka", heard: "Priyanker"), .init("Aadhithya", heard: "Aditya"),
+        ])
+    #expect(rig.panel.message == .addedSeveral(["Priyanka", "Aadhithya"]))
 }
 
 @MainActor @Test func theSelectedNameIsAddedWithWhatWasHeard() async throws {
@@ -229,27 +213,4 @@ func theClipboardIsAsItWasAfterReadingASelection(word: String?) async {
     #expect(await copying(word, on: pasteboard).read() == word)
     #expect(pasteboard.string(forType: .string) == "kept")
     pasteboard.releaseGlobally()
-}
-
-private func key(_ code: UInt16, in window: NSWindow) throws -> NSEvent {
-    try #require(
-        NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
-            windowNumber: window.windowNumber, context: nil, characters: "",
-            charactersIgnoringModifiers: "", isARepeat: false, keyCode: code))
-}
-
-@MainActor @Test(arguments: [(36, true), (76, true), (53, false)] as [(UInt16, Bool)])
-func returnSaysYesAndEscSaysNo(code: UInt16, yes: Bool) async throws {
-    _ = NSApplication.shared
-    let panel = PillPanel(position: .bottom, reduceMotion: { true }, dock: { nil })
-    let answer = Task { await panel.ask("Priyanka") }
-    while !panel.isWaiting { await Task.yield() }
-    #expect(panel.content.question == "Priyanka")
-    // Another key is not an answer.
-    panel.window.sendEvent(try key(0, in: panel.window))
-    #expect(panel.isWaiting)
-    panel.window.sendEvent(try key(code, in: panel.window))
-    #expect(await answer.value == yes)
-    #expect(!panel.isWaiting && !panel.window.isVisible)
 }

@@ -271,11 +271,10 @@ It uses [text-processing-rs](https://github.com/FluidInference/text-processing-r
 
 In the first version. A list of names and terms, stored as a readable file on the Mac, separate from history. Nobody needs to edit it by hand.
 
-Words are added in three ways:
+Words are added in two ways:
 
-1. **Select and add:** select the correctly spelled word in any app and press Control+Command+W. Yappa adds it, matched to the word or phrase most like it in the last dictation, and the pill shows both. Where an app does not say what is selected, the selection is copied and the clipboard put back. Only a selection of up to four words on one line counts.
-2. **From review edits:** when a correction looks like the word it replaced, is not an ordinary dictionary word and has been made twice, the pill asks "Always write it?" before the text is inserted. Return adds it, Esc says no for good. The corrected pairs and their counts are kept in `corrections.yaml` beside the dictionary. Names already known are put right before the review opens.
-3. **A command:** `yappa words add`, `list` and `remove`.
+1. **Select and add:** select the correctly spelled name in any app and press Control+Command+W. Yappa adds it, matched to the word or phrase most like it in the last dictation, and the pill shows both. A selected sentence, up to 1,000 characters, adds every name put right in it: the words no dictionary has that something in the last dictation is like. Where an app does not say what is selected, the selection is copied and the clipboard put back.
+2. **A command:** `yappa words add`, `list` and `remove`.
 
 Known misspellings are replaced by Yappa itself, with cleanup on or off. S1-mini takes no word list, so cleanup is not given one. No name tagging is used: Apple's `NLTagger` missed most names in a small test.
 

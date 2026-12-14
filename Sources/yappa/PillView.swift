@@ -137,9 +137,6 @@ private struct PillBody: View, Animatable {
                     } else if let message = model.content.message {
                         placed(MessageView(message: message), below: notch)
                             .transition(fade)
-                    } else if let name = model.content.question {
-                        placed(question(name), below: notch)
-                            .transition(fade)
                     } else if model.content.isReviewing {
                         placed(review, below: notch)
                             .transition(fade)
@@ -190,28 +187,6 @@ private struct PillBody: View, Animatable {
             .foregroundStyle(Self.dim)
             .frame(width: model.textWidth, height: PillLayout.hintHeight, alignment: .bottomTrailing)
         }
-    }
-
-    private func question(_ name: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Always write “\(name)”?")
-                .lineLimit(1)
-                .frame(width: model.textWidth, height: PillLayout.lineHeight, alignment: .leading)
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                PillKey("add") {
-                    KeyCap {
-                        Text(" ").overlay { Image(systemName: "return").imageScale(.small) }.frame(width: 12)
-                    }
-                }
-                .accessibilityLabel("Return adds it")
-                PillKey("no") { KeyCap { Text("esc") } }
-            }
-            .font(Font(PillModel.smallFont))
-            .foregroundStyle(Self.dim)
-            .frame(width: model.textWidth, height: PillLayout.hintHeight, alignment: .bottomTrailing)
-        }
-        .font(Font(PillModel.font))
-        .foregroundStyle(Self.white)
     }
 
     private var words: some View {
@@ -369,8 +344,8 @@ private struct MessageIcon: View {
         case .inserted: ("checkmark", Color(red: 0.44, green: 0.86, blue: 0.55))
         case .copied: ("doc.on.doc", Color(red: 0.54, green: 0.71, blue: 1))
         case .password: ("lock.fill", Color(red: 1, green: 0.54, blue: 0.5))
-        case .added: ("checkmark", Color(red: 0.44, green: 0.86, blue: 0.55))
-        case .selectWord: ("text.cursor", Color(red: 1, green: 0.54, blue: 0.5))
+        case .added, .addedSeveral: ("checkmark", Color(red: 0.44, green: 0.86, blue: 0.55))
+        case .selectWord, .noNames: ("text.cursor", Color(red: 1, green: 0.54, blue: 0.5))
         case .noModel: ("arrow.down.circle", Color(red: 1, green: 0.78, blue: 0.4))
         // Shown as a spinner instead.
         case .cleaning: ("", .clear)

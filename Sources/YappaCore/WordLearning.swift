@@ -1,11 +1,10 @@
 import Foundation
-import Yams
 
-/// Learning spellings from what the user selects and from what they change in review.
+/// Learning spellings from what the user selects.
 public enum WordLearning {
     /// How alike two words or phrases must be for one to be taken as a mishearing of the other.
     static let alike = 0.65
-    /// A selection or a correction longer than this is a sentence, not a name.
+    /// A selection longer than this is a sentence, not a name.
     static let words = 4
     static let characters = 60
 
@@ -61,129 +60,48 @@ public enum WordLearning {
         return best?.words
     }
 
-    public struct Correction: Codable, Hashable, Sendable {
-        public var heard: String
+    /// A spelling to keep, with what the speech model wrote for it if that is known.
+    public struct Learned: Equatable, Sendable {
         public var spelled: String
+        public var heard: String?
 
-        public init(heard: String, spelled: String) {
-            self.heard = heard
+        public init(_ spelled: String, heard: String? = nil) {
             self.spelled = spelled
+            self.heard = heard
         }
     }
 
-    /// The names that were put right between the text as shown and as edited. `isOrdinary` says whether a
-    /// word is one any dictionary has: such a change is wording or grammar, not a name.
-    public static func corrections(
-        from shown: String, to edited: String, isOrdinary: (String) -> Bool
-    ) -> [Correction] {
-        let (before, after) = (split(shown), split(edited))
-        var removed: Set<Int> = []
-        var inserted: Set<Int> = []
-        for change in after.difference(from: before) {
-            switch change {
-            case .remove(let offset, _, _): removed.insert(offset)
-            case .insert(let offset, _, _): inserted.insert(offset)
-            }
-        }
-        // Walks both texts together, so that each run of removed words meets what took its place.
-        var found: [Correction] = []
-        var (i, j) = (0, 0)
-        while i < before.count || j < after.count {
-            var old: [String] = []
-            var new: [String] = []
-            while i < before.count, removed.contains(i) {
-                old.append(before[i])
-                i += 1
-            }
-            while j < after.count, inserted.contains(j) {
-                new.append(after[j])
-                j += 1
-            }
-            if old.isEmpty && new.isEmpty {
-                i += 1
-                j += 1
-                continue
-            }
-            let heard = old.joined(separator: " ")
-            guard (1...words).contains(old.count), let spelled = name(from: new.joined(separator: " ")),
-                bare(heard) != bare(spelled), likeness(heard, spelled) >= alike,
-                !split(spelled).allSatisfy({ isOrdinary($0.lowercased()) })
+    /// The most that is read from a selection: a few paragraphs.
+    static let longest = 1_000
+
+    /// What to learn from a selection, given the last dictation. A selection with several names put right, such
+    /// as a corrected sentence, gives each of them: the words that no dictionary has and that something in the
+    /// dictation is like. Otherwise a short selection is one name. `isOrdinary` says whether a word is one any
+    /// dictionary has.
+    public static func learned(
+        from selection: String, after text: String, isOrdinary: (String) -> Bool
+    ) -> [Learned] {
+        // A copy of a whole line ends in a new line, as when nothing was selected in a code editor.
+        guard selection.count <= longest, selection.last?.isNewline != true else { return [] }
+        let selected = split(selection).map(withoutPossessive)
+        let dictated = split(text).map(withoutPossessive).joined(separator: " ")
+        var found: [Learned] = []
+        for word in selected
+        where word.contains(where: \.isLetter) && !isOrdinary(word.lowercased())
+            && !found.contains(where: { $0.spelled == word })
+        {
+            guard let heard = heard(as: word, in: dictated),
+                // A word that is still in the selection was not a mistake.
+                !selected.contains(where: { $0.caseInsensitiveCompare(heard) == .orderedSame })
             else { continue }
-            found.append(Correction(heard: heard, spelled: spelled))
+            found.append(Learned(word, heard: heard))
         }
+        if found.count > 1 { return found }
+        if let name = name(from: selection) { return [Learned(name, heard: heard(as: name, in: text))] }
         return found
     }
-}
 
-/// How often each correction was made in review, kept in a file beside the name dictionary.
-public struct CorrectionLog {
-    struct Entry: Codable, Equatable {
-        var heard: String
-        var spelled: String
-        var times: Int
-        var declined: Bool
-    }
-
-    /// Old corrections that never came up again make way for new ones.
-    private static let most = 200
-
-    public let file: URL
-
-    public static var defaultFile: URL {
-        NameDictionary.defaultFile.deletingLastPathComponent().appending(path: "corrections.yaml")
-    }
-
-    public init(file: URL = defaultFile) {
-        self.file = file
-    }
-
-    private func entries() throws -> [Entry] {
-        guard FileManager.default.fileExists(atPath: file.path) else { return [] }
-        let text = try String(contentsOf: file, encoding: .utf8)
-        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return [] }
-        return try YAMLDecoder().decode([Entry].self, from: text)
-    }
-
-    private func save(_ entries: [Entry]) throws {
-        try FileManager.default.createDirectory(
-            at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try YAMLEncoder().encode(Array(entries.suffix(Self.most)))
-            .write(to: file, atomically: true, encoding: .utf8)
-    }
-
-    private func matches(_ entry: Entry, _ correction: WordLearning.Correction) -> Bool {
-        entry.heard.caseInsensitiveCompare(correction.heard) == .orderedSame
-            && entry.spelled == correction.spelled
-    }
-
-    /// Counts one review's corrections, and returns the one to ask about: made before, and never declined.
-    public func note(_ corrections: [WordLearning.Correction]) throws -> WordLearning.Correction? {
-        guard !corrections.isEmpty else { return nil }
-        var entries = try entries()
-        var ask: WordLearning.Correction?
-        for correction in Set(corrections).sorted(by: { $0.heard < $1.heard }) {
-            var entry =
-                entries.first { matches($0, correction) }
-                ?? Entry(heard: correction.heard, spelled: correction.spelled, times: 0, declined: false)
-            entry.times += 1
-            entries.removeAll { matches($0, correction) }
-            entries.append(entry)
-            if entry.times >= 2 && !entry.declined && ask == nil { ask = correction }
-        }
-        try save(entries)
-        return ask
-    }
-
-    /// Keeps the answer: a yes is in the dictionary from now on, and a no is not asked again.
-    public func answer(_ correction: WordLearning.Correction, add: Bool) throws {
-        var entries = try entries()
-        if add {
-            entries.removeAll { matches($0, correction) }
-        } else {
-            for index in entries.indices where matches(entries[index], correction) {
-                entries[index].declined = true
-            }
-        }
-        try save(entries)
+    private static func withoutPossessive(_ word: String) -> String {
+        word.hasSuffix("'s") || word.hasSuffix("’s") ? String(word.dropLast(2)) : word
     }
 }
