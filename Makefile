@@ -9,11 +9,14 @@ hooks:
 
 APP = .build/Yappa.app
 
-# The app is a release build: S1-mini is about eight times slower in a debug one.
+# The app is a release build: S1-mini is about eight times slower in a debug one. Only the newer build
+# system compiles MLX's GPU shaders, and before Xcode 27 it has to be asked for.
+RELEASE = $(SWIFTFLAGS) -c release --build-system swiftbuild
+
 build:
-	swift build $(SWIFTFLAGS) -c release
-	scripts/sign.sh .build/release/yappa
-	scripts/bundle.sh .build/release/yappa $(APP)
+	swift build $(RELEASE)
+	bin=$$(swift build $(RELEASE) --show-bin-path) && \
+		scripts/sign.sh "$$bin/yappa" && scripts/bundle.sh "$$bin/yappa" $(APP)
 
 # Arguments go in ARGS, for example: make br ARGS=--help
 run:
