@@ -48,6 +48,37 @@ func caretRect() -> CGRect? {
     return CGRect(x: found.minX, y: first.frame.maxY - found.maxY, width: 1, height: found.height)
 }
 
+/// The frame of the window that has the keyboard, in screen coordinates that start at the bottom left.
+/// Nil when the app does not say.
+@MainActor
+func activeWindowRect() -> CGRect? {
+    let system = AXUIElementCreateSystemWide()
+    AXUIElementSetMessagingTimeout(system, 0.2)
+    func element(_ from: AXUIElement, _ attribute: String) -> AXUIElement? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(from, attribute as CFString, &value) == .success, let value,
+            CFGetTypeID(value) == AXUIElementGetTypeID()
+        else { return nil }
+        return (value as! AXUIElement)
+    }
+    guard let app = element(system, kAXFocusedApplicationAttribute),
+        let window = element(app, kAXFocusedWindowAttribute)
+    else { return nil }
+    var position: CFTypeRef?
+    var size: CFTypeRef?
+    var rect = CGRect.zero
+    guard AXUIElementCopyAttributeValue(window, kAXPositionAttribute as CFString, &position) == .success,
+        AXUIElementCopyAttributeValue(window, kAXSizeAttribute as CFString, &size) == .success,
+        let position, CFGetTypeID(position) == AXValueGetTypeID(),
+        let size, CFGetTypeID(size) == AXValueGetTypeID(),
+        AXValueGetValue(position as! AXValue, .cgPoint, &rect.origin),
+        AXValueGetValue(size as! AXValue, .cgSize, &rect.size),
+        let first = NSScreen.screens.first
+    else { return nil }
+    rect.origin.y = first.frame.maxY - rect.maxY
+    return rect
+}
+
 /// Notes which app and field have the keyboard, and returns a way back to them.
 @MainActor
 func rememberFocus() -> @MainActor () async -> Void {

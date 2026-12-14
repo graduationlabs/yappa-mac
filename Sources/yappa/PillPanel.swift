@@ -21,6 +21,8 @@ final class PillPanel {
     private let model = PillModel()
     private var position: Config.Pill.Position
     private let caret: @MainActor () -> CGRect?
+    private let activeWindow: @MainActor () -> CGRect?
+    private let pointer: @MainActor () -> CGPoint?
     private let dock: @MainActor () -> CGRect?
     /// Counts openings and closings, so that an old closing never hides a newer pill.
     private var moves = 0
@@ -37,10 +39,14 @@ final class PillPanel {
         shortcut: Config.Shortcut = Config().shortcut,
         reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
         caret: @escaping @MainActor () -> CGRect? = caretRect,
+        activeWindow: @escaping @MainActor () -> CGRect? = activeWindowRect,
+        pointer: @escaping @MainActor () -> CGPoint? = { NSEvent.mouseLocation },
         dock: @escaping @MainActor () -> CGRect? = dockRect
     ) {
         self.position = position
         self.caret = caret
+        self.activeWindow = activeWindow
+        self.pointer = pointer
         self.dock = dock
         model.position = position
         model.palette = palette
@@ -169,13 +175,16 @@ final class PillPanel {
         window.alphaValue = 1
     }
 
-    /// Opens on the screen that has the keyboard.
+    /// Opens on the screen with the active window, or else the mouse pointer.
     func open() {
         show(nil)
     }
 
     private func show(_ message: PillContent.Message?) {
-        guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
+        let screens = NSScreen.screens
+        let picked = PillLayout.screen(
+            with: activeWindow(), pointer: pointer(), among: screens.map(\.frame))
+        guard let screen = picked.map({ screens[$0] }) ?? NSScreen.main ?? screens.first else { return }
         // A real pill takes over from the unseen one, and opens from closed like any other.
         if rehearsing { endRehearsal() }
         moves += 1

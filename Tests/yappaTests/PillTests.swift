@@ -213,7 +213,9 @@ private let beside = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
     let dock = FakeDock()
     let hidden = CGRect(x: screen.frame.midX - 300, y: top - screen.frame.minY, width: 600, height: 150)
     dock.rect = hidden
-    let panel = PillPanel(position: .bottom, reduceMotion: { true }, dock: { dock.rect })
+    let panel = PillPanel(
+        position: .bottom, reduceMotion: { true }, activeWindow: { screen.frame }, pointer: { nil },
+        dock: { dock.rect })
     panel.open()
     let low = panel.window.frame.minY
     // A Dock whose top is well above anything the screen reserves already.
@@ -258,4 +260,25 @@ private let beside = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
         try await Task.sleep(for: .milliseconds(20))
     }
     #expect(old.dropLast().allSatisfy { $0() == nil })
+}
+
+@Test func theScreenWithMostOfTheActiveWindowOrPointerIsChosen() {
+    let main = CGRect(x: 0, y: 0, width: 1512, height: 982)
+    let external = CGRect(x: 1512, y: 0, width: 2560, height: 1440)
+    let screens = [main, external]
+
+    // Mostly on the external display.
+    let mostlyExternal = CGRect(x: 1400, y: 100, width: 1000, height: 800)
+    #expect(PillLayout.screen(with: mostlyExternal, pointer: CGPoint(x: 100, y: 100), among: screens) == 1)
+
+    // No window reported: falls back to the pointer's screen.
+    #expect(PillLayout.screen(with: nil, pointer: CGPoint(x: 2000, y: 500), among: screens) == 1)
+    #expect(PillLayout.screen(with: nil, pointer: CGPoint(x: 200, y: 200), among: screens) == 0)
+
+    // Off-screen window: falls back to the pointer's screen.
+    let offscreen = CGRect(x: 9000, y: 9000, width: 400, height: 400)
+    #expect(PillLayout.screen(with: offscreen, pointer: CGPoint(x: 2000, y: 500), among: screens) == 1)
+
+    // Neither matches any screen.
+    #expect(PillLayout.screen(with: nil, pointer: CGPoint(x: -500, y: -500), among: screens) == nil)
 }
