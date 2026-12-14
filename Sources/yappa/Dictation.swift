@@ -206,6 +206,11 @@ final class Dictation {
     private func loadEngine() async {
         do {
             try await engine.load()
+            guard SpeechDetector.isDownloaded else {
+                speechMissing = true
+                speechStatus(.needed)
+                return
+            }
             speechMissing = false
             speechStatus(.ready)
             log("speech model ready")

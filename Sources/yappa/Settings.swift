@@ -39,7 +39,9 @@ struct SettingsView: View {
                 if let status = model.speechStatus, status.isNews {
                     ModelStatusView(
                         status: status, size: model.speechSize, download: model.downloadSpeech,
-                        name: "the speech model")
+                        name: "the speech model"
+                    )
+                    .padding(.leading, 16)
                 }
                 Toggle(isOn: model.binding(\.cleanup.enabled)) {
                     HStack(alignment: .firstTextBaseline) {
