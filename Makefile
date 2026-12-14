@@ -1,4 +1,4 @@
-.PHONY: hooks build run br clean test lint fmt check numbers-library
+.PHONY: hooks build run br start clean test lint fmt check numbers-library
 
 # Public dependencies need no login, so never ask the keychain for one.
 SWIFTFLAGS = --disable-keychain
@@ -24,6 +24,11 @@ run:
 	$(APP)/Contents/MacOS/yappa $(ARGS)
 
 br: build run
+
+# Build, stop any running service, and start the new build.
+start: build
+	-$(APP)/Contents/MacOS/yappa stop
+	$(APP)/Contents/MacOS/yappa start
 
 clean:
 	rm -rf .build
