@@ -287,7 +287,7 @@ final class PillPanel {
     private func grow() {
         guard model.content.isOpen, model.content.message == nil, !isReviewing else { return }
         let height = PillLayout.height(lines: model.lines.count)
-        if height != model.height {
+        if height > model.height {
             withAnimation(motion(.easeOut(duration: 0.15))) { model.height = height }
         }
     }
