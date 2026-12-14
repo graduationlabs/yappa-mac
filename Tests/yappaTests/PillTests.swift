@@ -224,3 +224,38 @@ private let beside = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
     try await settle(panel, at: low)
     panel.close()
 }
+
+@MainActor @Test func everyOpeningHasAWindowOfItsOwnAtItsFinalSize() {
+    _ = NSApplication.shared
+    let panel = PillPanel(position: .bottom) { true }
+    panel.open()
+    let first = panel.window
+    let frame = first.frame
+    // Saying something on an open pill keeps its window.
+    panel.say(.inserted)
+    #expect(panel.window === first)
+    panel.close()
+    panel.open()
+    #expect(panel.window !== first)
+    #expect(!first.isVisible && panel.window.isVisible)
+    // Not an empty window that is then moved: the pill would fly in from its corner.
+    #expect(panel.window.frame == frame && panel.window.contentView?.frame.size == frame.size)
+    panel.close()
+}
+
+@MainActor @Test func oldWindowsDoNotPileUp() async throws {
+    _ = NSApplication.shared
+    let panel = PillPanel(position: .bottom) { true }
+    var old: [() -> NSWindow?] = []
+    for _ in 1...5 {
+        panel.open()
+        weak let window = panel.window
+        old.append { window }
+        panel.close()
+    }
+    // macOS lets go of a window on a later turn of the main loop.
+    for _ in 0..<100 where old.dropLast().contains(where: { $0() != nil }) {
+        try await Task.sleep(for: .milliseconds(20))
+    }
+    #expect(old.dropLast().allSatisfy { $0() == nil })
+}

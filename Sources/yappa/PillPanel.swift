@@ -15,7 +15,9 @@ final class PillPanel {
         override func constrainFrameRect(_ rect: NSRect, to screen: NSScreen?) -> NSRect { rect }
     }
 
-    let window: NSPanel
+    /// A new one for every opening. A window that is used again can stop showing, above all over another app in
+    /// full screen, and nothing inside the app can be trusted to tell.
+    private(set) var window: NSPanel
     /// Waits for what the user does with the words in review.
     private var answer: CheckedContinuation<String?, Never>?
     private let model = PillModel()
@@ -46,8 +48,12 @@ final class PillPanel {
         model.palette = palette
         model.shortcut = shortcut
         self.reduceMotion = reduceMotion
-        window = Window(
-            contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
+        window = Self.makeWindow(model, frame: .zero)
+    }
+
+    private static func makeWindow(_ model: PillModel, frame: CGRect) -> NSPanel {
+        let window = Window(
+            contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
             defer: false)
         window.level = .statusBar
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
@@ -60,8 +66,9 @@ final class PillPanel {
         let view = NSHostingView(rootView: PillView(model: model))
         view.sizingOptions = []
         window.contentView = view
-        // Draws the closed pill once, so that the first opening has something to move from.
+        // Draws the closed pill at its size and place, so that the opening has something to move from.
         view.layoutSubtreeIfNeeded()
+        return window
     }
 
     var message: PillContent.Message? { model.content.message }
@@ -192,12 +199,16 @@ final class PillPanel {
             if let message { model.content.say(message) }
             fit(message)
         }
-        window.setFrame(
+        let frame =
             beside?.window
-                ?? PillLayout.window(
-                    model.position, screen: screen.frame, visible: aboveDock(screen),
-                    notch: model.notch.height),
-            display: true)
+            ?? PillLayout.window(
+                model.position, screen: screen.frame, visible: aboveDock(screen), notch: model.notch.height)
+        if wasOpen {
+            window.setFrame(frame, display: true)
+        } else {
+            window.orderOut(nil)
+            window = Self.makeWindow(model, frame: frame)
+        }
         window.orderFrontRegardless()
         if model.position == .bottom { followDock(on: screen) }
         withAnimation(motion(.linear(duration: PillMotion.duration))) { model.progress = 1 }
