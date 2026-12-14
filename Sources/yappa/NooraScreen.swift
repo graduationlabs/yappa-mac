@@ -25,7 +25,8 @@ struct NooraScreen: SetupScreen {
             .alert(
                 "Yappa is set up and running",
                 takeaways: [
-                    "It lives in the menu bar.", "Press \(config.shortcut.key) anywhere and talk.",
+                    "It lives in the menu bar.",
+                    "Press \(config.shortcut.key)\(config.shortcut.startsOnSecondPress ? " twice" : "") anywhere and talk.",
                 ]))
     }
 

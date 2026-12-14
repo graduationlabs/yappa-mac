@@ -73,8 +73,8 @@ private final class Script: SetupScreen {
     var tested: [KeyCombo] = []
     let mac = SetupFlow.Mac(
         canReadKeys: true, capture: { left.removeFirst() },
-        pressed: {
-            tested.append($0)
+        pressed: { combo, _ in
+            tested.append(combo)
             return true
         })
     // Press one, another app reacts; press another, nothing does.
@@ -111,4 +111,17 @@ private final class Script: SetupScreen {
     #expect(shortcut.autoStopNote == "You stop it yourself")
     shortcut.mode = .hold
     #expect(shortcut.autoStopNote == "Not used: letting go stops")
+}
+
+@Test func aModifierKeyCanBeSetToPressTwice() {
+    var tested: [Bool] = []
+    let mac = SetupFlow.Mac(
+        canReadKeys: true,
+        pressed: { _, twice in
+            tested.append(twice)
+            return true
+        })
+    let result = SetupFlow(Script([nil, "yes", "no"]), mac: mac).run([.shortcut], on: Config())
+    #expect(result.shortcut.pressTwice && result.shortcut.startsOnSecondPress)
+    #expect(tested == [true])
 }

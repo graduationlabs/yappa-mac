@@ -47,6 +47,8 @@ public struct KeyRouter: Sendable {
     private let cleanupCode: Int?
     private let reviewCode: Int?
     private var recording: Recording
+    private let startsOnSecondPress: Bool
+    private var twice = DoublePress()
     /// Keys whose press was hidden, so that their release is hidden too.
     private var hidden: Set<Int> = []
 
@@ -56,6 +58,7 @@ public struct KeyRouter: Sendable {
         cleanupCode = KeyCombo.code(for: config.shortcut.cleanupKey)
         reviewCode = KeyCombo.code(for: config.shortcut.reviewKey)
         recording = Recording(mode: config.shortcut.mode)
+        startsOnSecondPress = config.shortcut.startsOnSecondPress
     }
 
     public var isRecording: Bool { recording.isRecording }
@@ -71,6 +74,11 @@ public struct KeyRouter: Sendable {
     }
 
     public mutating func handle(_ input: KeyInput, at time: TimeInterval) -> Result {
+        // Only starting takes two presses; a recording is stopped with one.
+        if startsOnSecondPress, !recording.isRecording {
+            let second = twice.handle(input, key: shortcut.code, at: time)
+            if input.kind == .modifiersChanged && !second { return Result() }
+        }
         switch input.kind {
         case .modifiersChanged:
             guard shortcut.isModifierKey, input.code == shortcut.code else { return Result() }

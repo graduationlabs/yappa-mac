@@ -75,7 +75,7 @@ struct Setup: ParsableCommand {
                 guard case .captured(let combo) = outcome else { return nil }
                 return combo
             },
-            pressed: { wanted in
+            pressed: { wanted, twice in
                 // Stopped for the test, so that pressing the shortcut does not start a dictation.
                 let service = Service()
                 let wasRunning = (try? service.stop()) == true
@@ -89,9 +89,12 @@ struct Setup: ParsableCommand {
                 }
                 var capture = KeyCapture()
                 var seen: Bool?
+                var double = DoublePress()
                 readKeys(until: { seen != nil }) { input in
+                    let time = input.time ?? ProcessInfo.processInfo.systemUptime
+                    if twice, double.handle(input, key: wanted.code, at: time) { seen = true }
                     switch capture.handle(input).outcome {
-                    case .captured(let combo) where combo == wanted: seen = true
+                    case .captured(let combo) where combo == wanted && !twice: seen = true
                     case .cancelled: seen = false
                     case .captured: capture = KeyCapture()
                     case .waiting: break

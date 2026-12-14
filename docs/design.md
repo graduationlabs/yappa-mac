@@ -74,6 +74,7 @@ A section command changes only its own settings, and the running service picks t
 ## Shortcut
 
 - Any single key or combination.
+- A modifier key on its own can be set to start only when pressed twice (`press_twice`, off by default), for keys that other apps use too. Hold the second press to talk, or let go to keep recording; one press stops.
 - There is only one dictation shortcut. A new one replaces the old everywhere, and the running service picks it up at once.
 - A second shortcut, Control+Command+V (`paste_last_key`), puts the last dictation in again, for when the words did not arrive. It does not paste while recording, does nothing before the first dictation and is refused in a password field. Only the newest dictation is kept, in memory: it is never written to disk or logged, and a restart forgets it.
 - Clashes with macOS shortcuts are flagged. Setup tests the shortcut and asks whether anything else reacted, because other apps' shortcuts cannot all be detected.
@@ -362,6 +363,7 @@ YAML. All values below are defaults.
 ```yaml
 shortcut:
   key: right_option
+  press_twice: false    # a modifier key only: start on the second of two quick presses
   mode: auto            # hold | tap | auto
   silence_timeout: 7    # seconds, 0 = off
   cleanup_key: c        # while recording

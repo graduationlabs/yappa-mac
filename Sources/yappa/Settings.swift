@@ -104,8 +104,14 @@ struct SettingsView: View {
     private var shortcuts: some View {
         Section("Shortcuts") {
             shortcut("Dictation", \.shortcut.key)
+            if model.config.shortcut.canPressTwice {
+                Toggle(isOn: model.binding(\.shortcut.pressTwice)) {
+                    Text("Press Twice to Start")
+                    Text("For a key that other apps use too. A single press stops.")
+                }
+            }
             Picker("Recording Mode", selection: model.binding(\.shortcut.mode)) {
-                Text("Automatic: hold, or tap twice").tag(Config.Shortcut.Mode.auto)
+                Text("Automatic: hold, or tap on and off").tag(Config.Shortcut.Mode.auto)
                 Text("Hold to talk").tag(Config.Shortcut.Mode.hold)
                 Text("Tap to start and stop").tag(Config.Shortcut.Mode.tap)
             }

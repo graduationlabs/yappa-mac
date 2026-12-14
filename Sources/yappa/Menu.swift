@@ -248,7 +248,7 @@ struct MenuContent: View {
                 Circle().fill(model.indicator).frame(width: 8, height: 8).accessibilityHidden(true)
                 Text(model.status).font(.headline)
             }
-            Text("Press \(Self.label(for: model.config.shortcut.key)) and talk")
+            Text("Press \(Self.label(for: model.config.shortcut)) and talk")
                 .font(.subheadline).foregroundStyle(.secondary)
                 .padding(.leading, 16)
         }
@@ -315,6 +315,11 @@ struct MenuContent: View {
     static func label(for shortcut: String) -> String {
         if shortcut.contains("+") { return symbols(for: shortcut) }
         return shortcut.replacingOccurrences(of: "_", with: " ").capitalized
+    }
+
+    /// The dictation shortcut, saying so when it takes two presses.
+    static func label(for shortcut: Config.Shortcut) -> String {
+        label(for: shortcut.key) + (shortcut.startsOnSecondPress ? " twice" : "")
     }
 
     /// "control+command+v" as macOS writes it in menus: "⌃⌘V".
