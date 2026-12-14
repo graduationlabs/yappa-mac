@@ -20,9 +20,15 @@ for key in CFBundleShortVersionString CFBundleVersion; do
 done
 # Compiles the Icon Composer file into the app's icon, with its default and dark appearances.
 info=$(mktemp)
-xcrun actool Resources/yappa.icon --compile "$app/Contents/Resources" --app-icon yappa \
+# Full paths: actool hands the work to a helper that stays running, and a relative path there is read from
+# whichever folder first started it. The build then succeeds and the app has no icon.
+resources=$(cd "$app/Contents/Resources" && pwd)
+xcrun actool "$PWD/Resources/yappa.icon" --compile "$resources" --app-icon yappa \
     --platform macosx --minimum-deployment-target 26.0 --output-partial-info-plist "$info" \
     --errors --warnings --output-format human-readable-text >/dev/null
 /usr/libexec/PlistBuddy -c "Merge $info" "$app/Contents/Info.plist" >/dev/null
 rm "$info"
+for file in yappa.icns Assets.car; do
+    [ -f "$resources/$file" ] || { echo "the app icon was not built: $file is missing" >&2; exit 1; }
+done
 exec scripts/sign.sh "$app"
