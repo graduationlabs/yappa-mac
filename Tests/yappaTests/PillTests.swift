@@ -196,6 +196,12 @@ private let beside = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
     var rect: CGRect?
 }
 
+/// Waits for the panel to get there, however busy the other tests keep the main actor.
+@MainActor private func settle(_ panel: PillPanel, at y: CGFloat) async throws {
+    for _ in 0..<250 where panel.window.frame.minY != y { try await Task.sleep(for: .milliseconds(20)) }
+    #expect(panel.window.frame.minY == y)
+}
+
 @MainActor @Test func theBottomPillMovesWithTheDock() async throws {
     _ = NSApplication.shared
     let screen = try #require(NSScreen.main)
@@ -207,10 +213,8 @@ private let beside = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
     // A Dock whose top is well above anything the screen reserves already.
     dock.rect = CGRect(
         x: screen.frame.midX - 300, y: top - screen.frame.minY - 150, width: 600, height: 150)
-    try await Task.sleep(for: .milliseconds(500))
-    #expect(panel.window.frame.minY == screen.frame.minY + 150 + PillLayout.margin)
+    try await settle(panel, at: screen.frame.minY + 150 + PillLayout.margin)
     dock.rect = nil
-    try await Task.sleep(for: .milliseconds(500))
-    #expect(panel.window.frame.minY == low)
+    try await settle(panel, at: low)
     panel.close()
 }
