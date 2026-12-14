@@ -36,10 +36,12 @@ struct ModelStatusView: View {
                     .controlSize(.large)
                     // Nothing is downloaded without a yes.
                     .alert("Download \(name)?", isPresented: $asking) {
-                        Button("OK", action: download)
+                        Button("Download", action: download)
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        Text(size.isEmpty ? "This downloads the model." : "This is a download of \(size).")
+                        Text(
+                            (size.isEmpty ? "macOS downloads it." : "It's a \(size) download.")
+                                + " Once it's on your Mac, it works offline.")
                     }
             }
         }
