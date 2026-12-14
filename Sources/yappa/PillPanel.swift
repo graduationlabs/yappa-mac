@@ -182,9 +182,16 @@ final class PillPanel {
 
     private func show(_ message: PillContent.Message?) {
         let screens = NSScreen.screens
+        let windowRect = activeWindow()
+        let pointerPoint = pointer()
         let picked = PillLayout.screen(
-            with: activeWindow(), pointer: pointer(), among: screens.map(\.frame))
+            with: windowRect, pointer: pointerPoint, among: screens.map(\.frame))
         guard let screen = picked.map({ screens[$0] }) ?? NSScreen.main ?? screens.first else { return }
+        let line =
+            "\(Date.now.formatted(.iso8601)) pill screen: \(screen.localizedName) \(screen.frame) "
+            + "window=\(windowRect.map { "\($0)" } ?? "nil") pointer=\(pointerPoint.map { "\($0)" } ?? "nil") "
+            + "picked=\(picked.map(String.init) ?? "nil")\n"
+        FileHandle.standardError.write(Data(line.utf8))
         // A real pill takes over from the unseen one, and opens from closed like any other.
         if rehearsing { endRehearsal() }
         moves += 1

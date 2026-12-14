@@ -98,7 +98,7 @@ private final class Script: SetupScreen {
     // Registered values stay in memory, so the test leaves no settings file behind.
     let defaults = try #require(UserDefaults(suiteName: "yappa-tests"))
     #expect(WalkthroughView.isNeeded(defaults))
-    defaults.register(defaults: ["walkthrough.shown": true])
+    WalkthroughView.markShown(defaults)
     #expect(!WalkthroughView.isNeeded(defaults))
 }
 
