@@ -48,7 +48,7 @@ struct Run: ParsableCommand {
                     FileHandle.standardError.write(Data("the name dictionary could not be read\n".utf8))
                     return NameDictionary()
                 }
-            }, remember: rememberFocus,
+            }, remember: rememberFocus, learner: Learner(),
             play: { speaker.play($0) })
         Task { await pill.rehearse() }
         let menu = MenuModel(config: config)

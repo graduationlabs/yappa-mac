@@ -77,6 +77,7 @@ A section command changes only its own settings, and the running service picks t
 - A modifier key on its own can be set to start only when pressed twice (`press_twice`, off by default), for keys that other apps use too. Hold the second press to talk, or let go to keep recording; one press stops.
 - There is only one dictation shortcut. A new one replaces the old everywhere, and the running service picks it up at once.
 - A second shortcut, Control+Command+V (`paste_last_key`), puts the last dictation in again, for when the words did not arrive. It does not paste while recording, does nothing before the first dictation and is refused in a password field. Only the newest dictation is kept, in memory: it is never written to disk or logged, and a restart forgets it.
+- A third, Control+Command+W (`add_word_key`), adds the selected word to the [name dictionary](#name-dictionary).
 - Clashes with macOS shortcuts are flagged. Setup tests the shortcut and asks whether anything else reacted, because other apps' shortcuts cannot all be detected.
 
 | Mode | Behavior |
@@ -146,7 +147,7 @@ The pill is a small black panel over other apps. It shows what is being said and
 | Position | Where | How it opens |
 | --- | --- | --- |
 | `top` (default) | From the notch, or from the top edge on a Mac without one. | Grows out of the notch and stays attached. |
-| `bottom` | Above the bottom edge of the screen. | Opens from a line. |
+| `bottom` | Above the bottom edge of the screen, or above the Dock while it shows; it moves as a Dock that hides itself slides in and out. | Opens from a line. |
 | `floating` | Just below the text cursor, or above it when the longest dictation would not fit below. | Opens from a line. |
 
 A floating pill stays where it opened. It is 340 points wide, narrower than elsewhere, to cover less of what is being written. Where the app does not say where its text cursor is (VS Code, for one), the pill opens at the bottom, as with `bottom`.
@@ -270,8 +271,8 @@ In the first version. A list of names and terms, stored as a readable file on th
 
 Words are added in three ways:
 
-1. **Select and add:** select the correctly spelled word in any app and press a shortcut. Yappa adds it and matches it to the similar-sounding word in the last dictation.
-2. **From review edits:** when a correction sounds or looks like the word it replaced, and has been made twice, the pill asks before adding it.
+1. **Select and add:** select the correctly spelled word in any app and press Control+Command+W. Yappa adds it, matched to the word or phrase most like it in the last dictation, and the pill shows both. Where an app does not say what is selected, the selection is copied and the clipboard put back. Only a selection of up to four words on one line counts.
+2. **From review edits:** when a correction looks like the word it replaced, is not an ordinary dictionary word and has been made twice, the pill asks "Always write it?" before the text is inserted. Return adds it, Esc says no for good. The corrected pairs and their counts are kept in `corrections.yaml` beside the dictionary. Names already known are put right before the review opens.
 3. **A command:** `yappa words add`, `list` and `remove`.
 
 Known misspellings are replaced by Yappa itself, with cleanup on or off. S1-mini takes no word list, so cleanup is not given one. No name tagging is used: Apple's `NLTagger` missed most names in a small test.
@@ -369,6 +370,7 @@ shortcut:
   cleanup_key: c        # while recording
   review_key: r         # while recording
   paste_last_key: control+command+v
+  add_word_key: control+command+w
 
 app:
   start_at_login: true

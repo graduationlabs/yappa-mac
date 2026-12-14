@@ -34,16 +34,23 @@ public struct KeyRouter: Sendable {
         public var swallow: Bool
         /// The last dictation is wanted again.
         public var pasteLast: Bool
+        /// The selected word is to go in the name dictionary.
+        public var addWord: Bool
 
-        public init(action: Recording.Action? = nil, swallow: Bool = false, pasteLast: Bool = false) {
+        public init(
+            action: Recording.Action? = nil, swallow: Bool = false, pasteLast: Bool = false,
+            addWord: Bool = false
+        ) {
             self.action = action
             self.swallow = swallow
             self.pasteLast = pasteLast
+            self.addWord = addWord
         }
     }
 
     private let shortcut: KeyCombo
     private let pasteLast: KeyCombo
+    private let addWord: KeyCombo
     private let cleanupCode: Int?
     private let reviewCode: Int?
     private var recording: Recording
@@ -55,6 +62,7 @@ public struct KeyRouter: Sendable {
     public init(config: Config) throws {
         shortcut = try KeyCombo(config.shortcut.key)
         pasteLast = try KeyCombo(config.shortcut.pasteLastKey)
+        addWord = try KeyCombo(config.shortcut.addWordKey)
         cleanupCode = KeyCombo.code(for: config.shortcut.cleanupKey)
         reviewCode = KeyCombo.code(for: config.shortcut.reviewKey)
         recording = Recording(mode: config.shortcut.mode)
@@ -95,6 +103,10 @@ public struct KeyRouter: Sendable {
             if !recording.isRecording, input.code == pasteLast.code, input.modifiers == pasteLast.modifiers {
                 hidden.insert(input.code)
                 return Result(swallow: true, pasteLast: true)
+            }
+            if !recording.isRecording, input.code == addWord.code, input.modifiers == addWord.modifiers {
+                hidden.insert(input.code)
+                return Result(swallow: true, addWord: true)
             }
             if !shortcut.isModifierKey, input.code == shortcut.code, input.modifiers == shortcut.modifiers {
                 hidden.insert(input.code)
