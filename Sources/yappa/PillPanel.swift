@@ -21,6 +21,8 @@ final class PillPanel {
         override func constrainFrameRect(_ rect: NSRect, to screen: NSScreen?) -> NSRect { rect }
     }
 
+    /// A new one for every opening. A window that is used again can stop showing, above all over another app in
+    /// full screen, and nothing inside the app can be trusted to tell.
     private(set) var window: NSPanel
     /// Waits for what the user does with the words in review.
     private var answer: CheckedContinuation<String?, Never>?
@@ -29,8 +31,6 @@ final class PillPanel {
     private var position: Config.Pill.Position
     private let caret: @MainActor () -> CGRect?
     private let dock: @MainActor () -> CGRect?
-    /// Whether the window is on the desktop now being looked at.
-    private let onDesktop: @MainActor (NSWindow) -> Bool
     /// Counts openings and closings, so that an old closing never hides a newer pill.
     private var moves = 0
     /// Count dictations shown and cleanup switches, so that an old note never changes a newer one.
@@ -46,23 +46,21 @@ final class PillPanel {
         shortcut: Config.Shortcut = Config().shortcut,
         reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
         caret: @escaping @MainActor () -> CGRect? = caretRect,
-        dock: @escaping @MainActor () -> CGRect? = dockRect,
-        onDesktop: @escaping @MainActor (NSWindow) -> Bool = { $0.isOnActiveSpace }
+        dock: @escaping @MainActor () -> CGRect? = dockRect
     ) {
         self.position = position
         self.caret = caret
         self.dock = dock
-        self.onDesktop = onDesktop
         model.position = position
         model.palette = palette
         model.shortcut = shortcut
         self.reduceMotion = reduceMotion
-        window = Self.makeWindow(model)
+        window = Self.makeWindow(model, frame: .zero)
     }
 
-    private static func makeWindow(_ model: PillModel) -> NSPanel {
+    private static func makeWindow(_ model: PillModel, frame: CGRect) -> NSPanel {
         let window = Window(
-            contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
+            contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
             defer: false)
         window.level = .statusBar
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
@@ -75,7 +73,7 @@ final class PillPanel {
         let view = NSHostingView(rootView: PillView(model: model))
         view.sizingOptions = []
         window.contentView = view
-        // Draws the closed pill once, so that the first opening has something to move from.
+        // Draws the closed pill at its size and place, so that the opening has something to move from.
         view.layoutSubtreeIfNeeded()
         return window
     }
@@ -246,43 +244,20 @@ final class PillPanel {
             if let message { model.content.say(message) }
             fit(message)
         }
-        window.setFrame(
+        let frame =
             beside?.window
-                ?? PillLayout.window(
-                    model.position, screen: screen.frame, visible: aboveDock(screen),
-                    notch: model.notch.height),
-            display: true)
-        // macOS can stop putting the window on every desktop, above all over another app in full screen.
-        // Setting this again asks it to, and leaves the window and its animation as they were.
-        if !wasOpen {
-            let behavior = window.collectionBehavior
-            window.collectionBehavior = []
-            window.collectionBehavior = behavior
+            ?? PillLayout.window(
+                model.position, screen: screen.frame, visible: aboveDock(screen), notch: model.notch.height)
+        if wasOpen {
+            window.setFrame(frame, display: true)
+        } else {
+            window.orderOut(nil)
+            window = Self.makeWindow(model, frame: frame)
         }
         window.orderFrontRegardless()
-        makeSureItShows()
         if model.position == .bottom { followDock(on: screen) }
         withAnimation(motion(.linear(duration: PillMotion.duration))) { model.progress = 1 }
         if message == nil { fadeKeys() }
-    }
-
-    /// The last resort: a window that is still not on the desktop is replaced, as a restart would.
-    private func makeSureItShows() {
-        let opening = openings
-        Task {
-            try? await Task.sleep(for: .milliseconds(300))
-            guard openings == opening, model.content.isOpen, !onDesktop(window) else { return }
-            FileHandle.standardError.write(
-                Data(
-                    "\(Date.now.formatted(.iso8601)) the pill was not on the desktop, so it has a new window\n"
-                        .utf8))
-            let old = window
-            window = Self.makeWindow(model)
-            window.setFrame(old.frame, display: true)
-            window.alphaValue = old.alphaValue
-            old.orderOut(nil)
-            window.orderFrontRegardless()
-        }
     }
 
     private func aboveDock(_ screen: NSScreen) -> CGRect {
