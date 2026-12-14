@@ -114,6 +114,7 @@ struct SettingsView: View {
             }
             checks
             CommandsSection()
+            UninstallSection()
             about
             Section {
                 Signature()

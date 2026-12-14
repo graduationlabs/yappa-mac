@@ -9,6 +9,7 @@ struct Yappa: ParsableCommand {
         version: Version.current,
         subcommands: [
             Setup.self, Start.self, Stop.self, Status.self, Doctor.self, Disable.self,
+            Uninstall.self,
             Shortcut.self, Words.self, History.self, Stats.self, About.self,
             Notices.self,
             Run.self,

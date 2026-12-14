@@ -42,14 +42,14 @@ actor Parakeet: SpeechEngine {
     private var preview: Task<Void, Never>?
 
     init(version: AsrModelVersion, status: @escaping @Sendable (ModelStatus) -> Void = { _ in }) {
-        let folder = AsrModels.defaultCacheDirectory(for: version)
+        let folder = ModelStorage.parakeetDirectory
         loader = {
             guard AsrModels.modelsExist(at: folder, version: version) else { throw ModelNotDownloaded() }
-            return try await AsrModels.downloadAndLoad(version: version)
+            return try await AsrModels.load(from: folder, version: version)
         }
         fetch = {
             status(.downloading(0))
-            _ = try await AsrModels.download(version: version) { progress in
+            _ = try await AsrModels.download(to: folder, version: version) { progress in
                 switch progress.phase {
                 case .listing: status(.downloading(0))
                 case .downloading: status(.downloading(progress.fractionCompleted))

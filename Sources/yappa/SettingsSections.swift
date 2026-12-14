@@ -95,6 +95,7 @@ struct CommandsSection: View {
         ("yappa stats", "Your dictation numbers"),
         ("yappa words list", "The name dictionary"),
         ("yappa shortcut", "Change the dictation shortcut"),
+        ("yappa uninstall", "Remove downloaded models, config, and stats"),
     ]
 
     private var executable: String? { Bundle.main.executableURL?.resolvingSymlinksInPath().path }
@@ -142,6 +143,45 @@ struct CommandsSection: View {
                 link.path.contains("/.local/bin/") ? "Add ~/.local/bin to your PATH to use it." : nil
         } catch {
             problem = "\(error)"
+        }
+    }
+}
+
+struct UninstallSection: View {
+    @State private var confirming = false
+    @State private var done = false
+
+    var body: some View {
+        Section("Uninstall") {
+            HStack {
+                VStack(alignment: .leading) {
+                    Text("Prepare for uninstallation")
+                    Text(
+                        done
+                            ? "Data removed. You can now quit Yappa and move it to the Trash."
+                            : "Deletes downloaded models, configuration, and stats."
+                    )
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Prepare for Uninstallation…", role: .destructive) {
+                    confirming = true
+                }
+                .disabled(done)
+            }
+        }
+        .alert("Prepare for Uninstallation?", isPresented: $confirming) {
+            Button("Delete Data", role: .destructive) {
+                try? Disable().run()
+                _ = try? UninstallCleanup.removeAll()
+                done = true
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(
+                "All downloaded models, configuration, and stats will be permanently deleted. This cannot be undone."
+            )
         }
     }
 }
