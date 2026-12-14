@@ -42,6 +42,21 @@ struct SettingsView: View {
                         KeyHint(key: model.config.shortcut.cleanupKey)
                     }
                 }
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text("Cleanup Model")
+                        Text("S1-mini by Superwhisper is a 645 MB download.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Picker("Cleanup Model", selection: model.binding(\.cleanup.model)) {
+                        Text("S1-mini").tag(Config.Cleanup.Model.s1Mini)
+                        Text("Apple").tag(Config.Cleanup.Model.apple)
+                    }
+                    .selector()
+                    .labelsHidden()
+                    .fixedSize()
+                }
                 Toggle(isOn: model.binding(\.review)) {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Review Before Inserting")

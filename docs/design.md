@@ -4,7 +4,7 @@ A small, local-first dictation tool for macOS: press a shortcut, talk, and the t
 
 Status: agreed. The open points at the end are decided as we build.
 
-**Cleanup so far:** S1-mini is chosen in the config file, with `model: s1-mini`; Settings and setup do not offer it yet. Until they do, cleanup is off by default and the default model is `apple`. It becomes on by default, with `s1-mini`, after that.
+**Cleanup so far:** S1-mini is chosen in Settings or in the config file, with `model: s1-mini`; setup does not offer it yet. Until it does, cleanup is off by default and the default model is `apple`. It becomes on by default, with `s1-mini`, after that.
 
 ## Shape
 
