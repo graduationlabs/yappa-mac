@@ -134,7 +134,8 @@ private struct PillBody: View, Animatable {
             .overlay(alignment: .bottom) {
                 if frame.wordsOpacity > 0, model.content.message == nil {
                     GlowView(
-                        palette: palette, level: model.still ? Glow.still : model.level, still: model.still
+                        palette: palette, level: model.still ? Glow.still : model.level,
+                        still: model.still, glassOpacity: model.glassOpacity
                     )
                     .frame(width: frame.width)
                     .opacity(frame.wordsOpacity)
