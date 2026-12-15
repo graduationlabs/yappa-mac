@@ -6,7 +6,7 @@ import YappaCore
 @testable import yappa
 
 private let commands = [
-    "setup", "start", "stop", "status", "doctor", "disable",
+    "setup", "start", "stop", "status", "doctor", "disable", "uninstall",
     "shortcut", "words", "history", "stats", "about",
     "notices",
 ]

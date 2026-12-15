@@ -3,4 +3,8 @@
 # Uses SIGN_IDENTITY, else the first "Apple Development" certificate, else an ad-hoc signature.
 identity=${SIGN_IDENTITY:-$(security find-identity -v -p codesigning |
     awk '/"Apple Development/ { print $2; exit }')}
-exec codesign --force --identifier co.graduationlabs.yappa --sign "${identity:--}" "$1"
+if [ -n "$identity" ]; then
+    exec codesign --force --options runtime --timestamp --identifier co.graduationlabs.yappa --sign "$identity" "$1"
+else
+    exec codesign --force --identifier co.graduationlabs.yappa --sign - "$1"
+fi

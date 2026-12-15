@@ -9,3 +9,10 @@ __pycache__/
 
 # Local model evaluation: code, downloaded data and results
 eval/
+
+# Signing certificates and keys
+certs/
+*.p12
+*.p8
+
+.vscode/
