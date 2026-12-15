@@ -46,7 +46,7 @@ extension Config.Pill.Palette {
     /// The two colours of the gradient, as 0xRRGGBB.
     public var gradient: (UInt32, UInt32) {
         switch self {
-        case .glBlue: (0x3B5998, 0x5C7FD6)
+        case .pastelGreen: (0xA3AD78, 0x828C5C)
         case .pastelBlue: (0x9DB5F2, 0x6F92E6)
         case .pastelOchre: (0xF2DFB4, 0xE6C68C)
         case .pastelSienna: (0xEE9672, 0xD36F4C)
@@ -56,7 +56,7 @@ extension Config.Pill.Palette {
     /// How opaque the glow is at its brightest. Paler colours show more on black, so they get less.
     public var strength: Double {
         switch self {
-        case .glBlue: 0.6
+        case .pastelGreen: 0.45
         case .pastelBlue: 0.5
         case .pastelOchre: 0.35
         case .pastelSienna: 0.4

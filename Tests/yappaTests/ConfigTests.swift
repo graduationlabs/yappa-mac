@@ -20,7 +20,7 @@ import YappaCore
     #expect(!config.review)
     #expect(config.sounds)
     #expect(config.pill.position == .top)
-    #expect(config.pill.color == .glBlue)
+    #expect(config.pill.color == .pastelGreen)
     #expect(!config.history.enabled)
     #expect(config.history.keepDays == 30)
     #expect(config.stats.enabled)
@@ -42,7 +42,7 @@ import YappaCore
     ("cleanup:\n  model: gpt", "not one of: apple, s1-mini"),
     ("review: perhaps", "'review'"),
     ("pill:\n  position: left", "not one of: top, bottom"),
-    ("pill:\n  color: red", "not one of: gl-blue, pastel-blue, pastel-ochre, pastel-sienna"),
+    ("pill:\n  color: red", "not one of: pastel-green, pastel-blue, pastel-ochre, pastel-sienna"),
     ("stats:\n  typing_wpm: fast", "'stats.typing_wpm'"),
     ("stats:\n  typing_wpm: 0", "more than 0"),
     ("history:\n  keep_days: -1", "0 or more"),

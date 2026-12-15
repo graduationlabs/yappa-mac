@@ -77,7 +77,7 @@ public struct Config: Codable, Equatable, Sendable {
         public enum Position: String, Choice { case top, bottom, floating }
         /// The colours of the glow.
         public enum Palette: String, Choice {
-            case glBlue = "gl-blue"
+            case pastelGreen = "pastel-green"
             case pastelBlue = "pastel-blue"
             case pastelOchre = "pastel-ochre"
             case pastelSienna = "pastel-sienna"
@@ -85,7 +85,7 @@ public struct Config: Codable, Equatable, Sendable {
 
         public var position = Position.top
         public var glassOpacity = 0.0
-        public var color = Palette.glBlue
+        public var color = Palette.pastelGreen
 
         enum CodingKeys: String, CodingKey {
             case position, color
