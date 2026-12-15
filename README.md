@@ -54,3 +54,12 @@ Want to build from source or contribute? See [docs/development.md](docs/developm
 ## License
 
 [MIT](LICENSE), except the Graduation Labs marks in [Resources/brand](Resources/brand/README.md).
+
+---
+
+<p align="center">
+  <a href="https://graduationlabs.co">
+    <img src="Resources/brand/wordmark-white.svg" alt="Graduation Labs" width="140">
+  </a><br>
+  <sub>a graduation labs production, 2026.</sub>
+</p>
