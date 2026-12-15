@@ -128,6 +128,24 @@ jobs:
             gh release upload "$TAG" "$ARCHIVE" SHA256SUMS.txt --clobber
           fi
 
+      - name: Update Homebrew tap
+        if: inputs.dry_run != true
+        env:
+          TAP_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          TAG: ${{ needs.release.outputs.tag_name }}
+        run: |
+          VERSION="${TAG#v}"
+          SHA256=$(awk '{ print $1 }' SHA256SUMS.txt)
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/graduationlabs/homebrew-tap.git" "$RUNNER_TEMP/homebrew-tap"
+          cd "$RUNNER_TEMP/homebrew-tap"
+          sed -i '' "s/version \".*\"/version \"$VERSION\"/" Casks/yappa.rb
+          sed -i '' "s/sha256 .*/sha256 \"$SHA256\"/" Casks/yappa.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/yappa.rb
+          git commit -m "chore: bump yappa to $VERSION"
+          git push origin main
+
       - name: Clean up keychain
         if: always()
         run: |

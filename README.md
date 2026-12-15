@@ -26,6 +26,14 @@ Requires **macOS 26 or later** on **Apple Silicon**.
 
 ## Install
 
+**Homebrew:**
+
+```sh
+brew install --cask graduationlabs/tap/yappa
+```
+
+**Manual:**
+
 1. Download the latest `Yappa-*-arm64.zip` from [GitHub Releases](https://github.com/graduationlabs/yappa-mac/releases).
 2. Unzip and drag **Yappa.app** into **Applications**.
 3. Open **Yappa**—a five-step walkthrough guides you through permissions (Microphone and Accessibility), your shortcut, cleanup, review mode, and where the dictation pill sits.
