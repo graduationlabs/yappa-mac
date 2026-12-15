@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Resources/brand/lockup-white.svg" alt="Graduation Labs" width="180">
+  <img src="docs/assets/icon.png" alt="Yappa" width="128">
 </p>
 
 <h1 align="center">Yappa</h1>
