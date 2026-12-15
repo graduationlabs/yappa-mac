@@ -197,7 +197,7 @@ public struct StatsStore: Sendable {
     }
 
     private func withDatabase<T>(_ body: (OpaquePointer) throws -> T) throws -> T {
-        let isNew = try create()
+        _ = try create()
         var handle: OpaquePointer?
         let result = sqlite3_open(file.path, &handle)
         defer { sqlite3_close(handle) }
@@ -205,16 +205,14 @@ public struct StatsStore: Sendable {
             throw StatsError(description: "Cannot open \(file.path)")
         }
         sqlite3_busy_timeout(database, 1_000)
-        if isNew {
-            let table = """
-                CREATE TABLE IF NOT EXISTS daily (
-                    date TEXT NOT NULL, app_type TEXT NOT NULL, yappa_version TEXT NOT NULL,
-                    dictations INTEGER NOT NULL, seconds_spoken REAL NOT NULL, words INTEGER NOT NULL,
-                    cancelled INTEGER NOT NULL, cleanup_runs INTEGER NOT NULL, cleanup_failures INTEGER NOT NULL,
-                    PRIMARY KEY (date, app_type, yappa_version))
-                """
-            guard sqlite3_exec(database, table, nil, nil, nil) == SQLITE_OK else { throw failure(database) }
-        }
+        let table = """
+            CREATE TABLE IF NOT EXISTS daily (
+                date TEXT NOT NULL, app_type TEXT NOT NULL, yappa_version TEXT NOT NULL,
+                dictations INTEGER NOT NULL, seconds_spoken REAL NOT NULL, words INTEGER NOT NULL,
+                cancelled INTEGER NOT NULL, cleanup_runs INTEGER NOT NULL, cleanup_failures INTEGER NOT NULL,
+                PRIMARY KEY (date, app_type, yappa_version))
+            """
+        guard sqlite3_exec(database, table, nil, nil, nil) == SQLITE_OK else { throw failure(database) }
         return try body(database)
     }
 
