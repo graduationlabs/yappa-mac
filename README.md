@@ -59,7 +59,7 @@ Want to build from source or contribute? See [docs/development.md](docs/developm
 
 <p align="center">
   <a href="https://graduationlabs.co">
-    <img src="Resources/brand/wordmark-white.svg" alt="Graduation Labs" width="140">
+    <img src="Resources/brand/lockup-white.svg" alt="Graduation Labs" width="180">
   </a><br>
   <sub>a graduation labs production, 2026.</sub>
 </p>
