@@ -13,7 +13,7 @@ struct PillChoices: View {
                 card(.floating, "Floating", "Under your text cursor")
             }
             HStack(spacing: 22) {
-                swatch(.glBlue, "[gl.] blue")
+                swatch(.pastelGreen, "Pastel Green")
                 swatch(.pastelBlue, "Pastel Blue")
                 swatch(.pastelOchre, "Pastel Ochre")
                 swatch(.pastelSienna, "Pastel Sienna")
@@ -96,7 +96,7 @@ struct PillPreview: View {
             drawing(progress: reduceMotion ? 1 : Self.progress(at: time), at: time)
         }
         .frame(width: Self.screen.width, height: Self.screen.height)
-        .background(Color(hex: 0x3A4666))
+        .background(Color(hex: 0x25281C))
         .clipShape(.rect(cornerRadius: 9))
     }
 

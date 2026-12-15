@@ -6,7 +6,7 @@ import YappaCore
 @Observable @MainActor
 final class PillModel {
     var content = PillContent()
-    var palette = Config.Pill.Palette.glBlue
+    var palette = Config.Pill.Palette.pastelGreen
     var glassOpacity = 0.0
     /// The words being edited in review, and the lines they take.
     var draft = ""

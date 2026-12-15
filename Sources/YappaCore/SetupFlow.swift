@@ -119,7 +119,8 @@ public struct SetupFlow {
                     ], current: config.pill.position)
             case .colors:
                 let names: [(Config.Pill.Palette, String)] = [
-                    (.glBlue, "[gl.] blue"), (.pastelBlue, "Pastel Blue"), (.pastelOchre, "Pastel Ochre"),
+                    (.pastelGreen, "Pastel Green"), (.pastelBlue, "Pastel Blue"),
+                    (.pastelOchre, "Pastel Ochre"),
                     (.pastelSienna, "Pastel Sienna"),
                 ]
                 config.pill.color = pick(
