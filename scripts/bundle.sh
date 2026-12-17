@@ -14,7 +14,7 @@ cp "$binary" "$app/Contents/MacOS/yappa"
 xcrun strip -x "$app/Contents/MacOS/yappa"
 # SwiftPM records the oldest macOS we run on as the SDK the program was built with, and macOS then draws it
 # with that version's controls. This records the SDK that was really used.
-xcrun vtool -set-build-version macos 26.0 "$(xcrun --show-sdk-version)" -replace \
+xcrun vtool -set-build-version macos 26.0 "$(xcrun --sdk macosx --show-sdk-version)" -replace \
     -output "$app/Contents/MacOS/yappa" "$app/Contents/MacOS/yappa"
 # What the libraries load at run time, such as MLX's compiled GPU shaders.
 cp -R "$(dirname "$binary")"/*.bundle "$app/Contents/Resources/"
