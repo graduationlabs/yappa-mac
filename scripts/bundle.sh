@@ -24,9 +24,9 @@ cp -R "$(dirname "$binary")"/*.bundle "$app/Contents/Resources/"
 }
 cp Sources/yappa/Info.plist "$app/Contents/Info.plist"
 cp Resources/brand/lockup-white.svg Resources/brand/bear.svg Resources/brand/wordmark-white.svg Resources/menubar.svg "$app/Contents/Resources/"
-for key in CFBundleShortVersionString CFBundleVersion; do
-    /usr/libexec/PlistBuddy -c "Add :$key string $version" "$app/Contents/Info.plist"
-done
+bundle_version=${version%%-*}
+/usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string $version" "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $bundle_version" "$app/Contents/Info.plist"
 # Compiles the Icon Composer file into the app's icon, with its default and dark appearances.
 info=$(mktemp)
 # Full paths: actool hands the work to a helper that stays running, and a relative path there is read from
