@@ -64,7 +64,7 @@ private struct Resolved: Decodable {
 
 @Test func privacyTextCoversLocalOnlyAndWarranty() {
     for part in [
-        "Privacy", "no telemetry", "Hugging Face", "https://graduationlabs.co/privacy",
+        "Privacy", "no telemetry", "Hugging Face", "https://graduationlabs.co/datenschutz",
         "THE SOFTWARE IS PROVIDED \"AS IS\"", "WITHOUT WARRANTY OF ANY KIND", "MIT License",
     ] {
         #expect(About.privacyText.contains(part))

@@ -45,7 +45,7 @@ public struct Diagnosis: Equatable, Sendable {
         }
         checks += Self.service(service, logPath: logPath)
 
-        let download = "Run `yappa start`, which downloads it. If that fails, see \(logPath)."
+        let download = "Download it in Settings or run `yappa setup`. If that fails, see \(logPath)."
         checks.append(
             detectorDownloaded()
                 ? Check("The speech detection model is downloaded")

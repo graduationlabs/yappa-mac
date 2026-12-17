@@ -19,7 +19,7 @@ public enum About {
 
         No internet connection is required, except when you choose to download speech or cleanup models (for example, from Hugging Face).
 
-        Full policy: https://graduationlabs.co/privacy
+        Full policy: https://graduationlabs.co/datenschutz
 
         Warranty & Liability (MIT License)
 
