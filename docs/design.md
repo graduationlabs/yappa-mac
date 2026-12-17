@@ -14,7 +14,7 @@ Status: agreed. The open points at the end are decided as we build.
 
 ## App
 
-Status: agreed from mockups. The bundle, the menu, the settings page and the walkthrough are built. Not built: adding names by selection and from review edits.
+Status: agreed from mockups. The bundle, the menu, the settings page and the walkthrough are built. Not built: learning names from review edits.
 
 - **Native components only.** SwiftUI's own menu panel, forms, switches, pickers and buttons, with the system's Liquid Glass, unrestyled, and no new UI dependency. Only the pill, the walkthrough's glow, the pill previews, its color swatches and the highlight of the menu panel's rows are drawn by Yappa.
 - **Menu bar only:** no Dock icon and no main window. While the settings window or the walkthrough is open the icon is in the Dock; closing it removes the icon. Settings can be resized and maximized; the walkthrough keeps one size. Neither goes full screen.
@@ -142,7 +142,7 @@ The microphone picks up the start sound, and the speech model then writes "Hmm."
 
 ## Pill
 
-The pill is a small black panel over other apps. It shows what is being said and never takes the cursor away from the field.
+The pill is a small dark panel (optionally translucent with Liquid Glass via `pill.glass_opacity`) over other apps. It shows what is being said and never takes the cursor away from the field.
 
 **Position.** The user picks one of three:
 
@@ -187,7 +187,7 @@ Built: all of this.
 
 | Name | Setting | Gradient | Strength |
 | --- | --- | --- | --- |
-| [gl.] blue (default), after [Graduation Labs](https://graduationlabs.co) | `gl-blue` | `#3B5998` to `#5C7FD6` | 0.60 |
+| pastel green (default) | `pastel-green` | `#A3AD78` to `#828C5C` | 0.45 |
 | pastel blue | `pastel-blue` | `#9DB5F2` to `#6F92E6` | 0.50 |
 | pastel ochre | `pastel-ochre` | `#F2DFB4` to `#E6C68C` | 0.35 |
 | pastel sienna | `pastel-sienna` | `#EE9672` to `#D36F4C` | 0.40 |
@@ -313,10 +313,11 @@ Apple's speech and cleanup models are part of macOS and need no entry. A new pac
 
 Off unless the user turns it on. Text only, never audio. `keep_days` defaults to 30, and `0` keeps everything.
 
-- Records are encrypted with a public key, so saving never prompts.
-- Reading needs Touch ID or the Mac login password, which unlocks the private key in the Secure Enclave. This needs testing with app signing.
-- `yappa history` shows entries. `yappa history clear` deletes them.
-- `yappa history export` and `import` move history between Macs. The export file is protected by a one-time password, with plain JSON only on explicit request.
+- Records are encrypted with AES-GCM (`history.enc`) using a symmetric key stored in the Keychain.
+- Exporting or clearing requires Touch ID or the Mac login password.
+- `yappa history` shows whether history is enabled, retention days, and whether entries are stored.
+- `yappa history export` exports decrypted JSON to stdout or `--output <file>`.
+- `yappa history clear` deletes the encrypted history file.
 
 One record, after unlocking:
 
@@ -391,7 +392,8 @@ numbers: true         # spoken numbers as digits: English, German, Spanish and F
 
 pill:
   position: top         # top | bottom | floating
-  color: gl-blue        # gl-blue | pastel-blue | pastel-ochre | pastel-sienna
+  color: pastel-green   # pastel-green | pastel-blue | pastel-ochre | pastel-sienna
+  glass_opacity: 0.0    # 0.0 = solid dark, > 0.0 = Liquid Glass translucency
 
 history:
   enabled: false
@@ -415,7 +417,7 @@ stats:
 
 ## Release
 
-- Signed and notarized, published on GitHub Releases with Homebrew. Not the App Store.
+- Signed and notarized, published on GitHub Releases with Homebrew via the manual `release` workflow (`release-please`, with `dry_run` support). Not the App Store.
 - Install numbers come from GitHub download counts.
 
 ## Still to decide

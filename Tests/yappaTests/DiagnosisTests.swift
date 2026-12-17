@@ -57,8 +57,15 @@ func serviceNotRunning(state: Service.State?) {
 }
 
 @Test func missingModels() {
-    #expect(problems(diagnose(speech: false)) == ["The parakeet speech model is not downloaded"])
-    #expect(problems(diagnose(detector: false)) == ["The speech detection model is not downloaded"])
+    let speech = diagnose(speech: false)
+    #expect(problems(speech) == ["The parakeet speech model is not downloaded"])
+    #expect(speech.report.contains("Settings"))
+    #expect(speech.report.contains("`yappa setup`"))
+
+    let detector = diagnose(detector: false)
+    #expect(problems(detector) == ["The speech detection model is not downloaded"])
+    #expect(detector.report.contains("Settings"))
+    #expect(detector.report.contains("`yappa setup`"))
 }
 
 @Test func shortcutsThatMacOSUses() throws {
