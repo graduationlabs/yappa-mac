@@ -11,4 +11,18 @@ public enum About {
         Repository: \(repository)
         Graduation Labs: \(website)
         """
+
+    public static let privacyText = """
+        Privacy
+
+        Yappa runs locally on your Mac. Nothing you say or record leaves your device — there are no accounts, no telemetry, and no analytics.
+
+        No internet connection is required, except when you choose to download speech or cleanup models (for example, from Hugging Face).
+
+        Full policy: https://graduationlabs.co/privacy
+
+        Warranty & Liability (MIT License)
+
+        THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+        """
 }

@@ -61,3 +61,12 @@ private struct Resolved: Decodable {
         #expect(SignOff.appended(to: text, terminal: false) == text)
     }
 }
+
+@Test func privacyTextCoversLocalOnlyAndWarranty() {
+    for part in [
+        "Privacy", "no telemetry", "Hugging Face", "https://graduationlabs.co/privacy",
+        "THE SOFTWARE IS PROVIDED \"AS IS\"", "WITHOUT WARRANTY OF ANY KIND", "MIT License",
+    ] {
+        #expect(About.privacyText.contains(part))
+    }
+}

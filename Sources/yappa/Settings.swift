@@ -9,6 +9,7 @@ struct SettingsView: View {
     @State private var failures: [Diagnosis.Check] = []
     @State private var checking = true
     @State private var noticesShown = false
+    @State private var privacyShown = false
     @State private var namesShown = false
     @State private var nameCount = 0
 
@@ -137,6 +138,9 @@ struct SettingsView: View {
         .onDisappear { model.stopRecording() }
         .task { await check() }
         .sheet(isPresented: $noticesShown) { notices }
+        .sheet(isPresented: $privacyShown) {
+            textSheet(YappaCore.About.privacyText, isPresented: $privacyShown)
+        }
         .sheet(isPresented: $namesShown, onDismiss: countNames) { NamesSheet() }
         .onAppear(perform: countNames)
     }
@@ -233,16 +237,25 @@ struct SettingsView: View {
                 Spacer()
                 Button("Notices…") { noticesShown = true }
             }
+            HStack {
+                Text("Privacy & Terms")
+                Spacer()
+                Button("View…") { privacyShown = true }
+            }
         }
     }
 
     private var notices: some View {
+        textSheet(YappaCore.Notices.text, isPresented: $noticesShown)
+    }
+
+    private func textSheet(_ content: String, isPresented: Binding<Bool>) -> some View {
         VStack(alignment: .trailing) {
             ScrollView {
-                Text(YappaCore.Notices.text).textSelection(.enabled)
+                Text(content).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Button("Done") { noticesShown = false }
+            Button("Done") { isPresented.wrappedValue = false }
                 .buttonStyle(.glass)
                 .buttonBorderShape(.capsule)
                 .keyboardShortcut(.defaultAction)
