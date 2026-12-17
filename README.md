@@ -32,6 +32,12 @@ Requires **macOS 26 or later** on **Apple Silicon**.
 brew install --cask graduationlabs/tap/yappa
 ```
 
+For beta pre-releases:
+
+```sh
+brew install --cask graduationlabs/tap/yappa@beta
+```
+
 **Manual:**
 
 1. Download the latest `Yappa-*-arm64.zip` from [GitHub Releases](https://github.com/graduationlabs/yappa-mac/releases).
