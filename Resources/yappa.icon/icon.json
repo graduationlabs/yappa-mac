@@ -3,8 +3,8 @@
     {
       "value" : {
         "linear-gradient" : [
-          "display-p3:0.29020,0.40392,0.65882,1.00000",
-          "srgb:0.18431,0.27059,0.47843,1.00000"
+          "display-p3:0.93333,0.58824,0.44706,1.00000",
+          "srgb:0.82745,0.43529,0.29804,1.00000"
         ]
       }
     },
@@ -12,8 +12,8 @@
       "appearance" : "dark",
       "value" : {
         "linear-gradient" : [
-          "display-p3:0.12157,0.14118,0.18824,1.00000",
-          "srgb:0.06275,0.07059,0.09412,1.00000"
+          "display-p3:0.11373,0.13333,0.09020,1.00000",
+          "srgb:0.07843,0.09020,0.06275,1.00000"
         ]
       }
     }
@@ -27,15 +27,51 @@
           "name" : "wave-solid"
         },
         {
-          "blend-mode" : "screen",
-          "fill" : {
-            "automatic-gradient" : "srgb:1.00000,1.00000,1.00000,1.00000"
-          },
+          "blend-mode" : "normal",
+          "fill-specializations" : [
+            {
+              "value" : {
+                "linear-gradient" : [
+                  "display-p3:0.63922,0.67843,0.47059,1.00000",
+                  "srgb:0.47843,0.52157,0.31373,1.00000"
+                ],
+                "orientation" : {
+                  "start" : {
+                    "x" : 0.5,
+                    "y" : 1
+                  },
+                  "stop" : {
+                    "x" : 0.5,
+                    "y" : 0
+                  }
+                }
+              }
+            },
+            {
+              "appearance" : "dark",
+              "value" : {
+                "linear-gradient" : [
+                  "display-p3:0.98039,0.95294,0.87843,1.00000",
+                  "srgb:0.94902,0.87451,0.70588,1.00000"
+                ],
+                "orientation" : {
+                  "start" : {
+                    "x" : 0.5,
+                    "y" : 1
+                  },
+                  "stop" : {
+                    "x" : 0.5,
+                    "y" : 0
+                  }
+                }
+              }
+            }
+          ],
           "glass" : true,
           "hidden" : false,
           "image-name" : "wave-short.svg",
           "name" : "wave-short",
-          "opacity" : 0.9,
+          "opacity" : 0.75,
           "position" : {
             "scale" : 1.5,
             "translation-in-points" : [
@@ -45,28 +81,51 @@
           }
         },
         {
-          "blend-mode" : "screen",
-          "fill" : {
-            "linear-gradient" : [
-              "display-p3:1.00000,1.00000,1.00000,1.00000",
-              "srgb:0.86275,0.89020,0.96078,1.00000"
-            ],
-            "orientation" : {
-              "start" : {
-                "x" : 0.5,
-                "y" : 1
-              },
-              "stop" : {
-                "x" : 0.5,
-                "y" : 0
+          "blend-mode" : "normal",
+          "fill-specializations" : [
+            {
+              "value" : {
+                "linear-gradient" : [
+                  "display-p3:0.63922,0.67843,0.47059,1.00000",
+                  "srgb:0.47843,0.52157,0.31373,1.00000"
+                ],
+                "orientation" : {
+                  "start" : {
+                    "x" : 0.5,
+                    "y" : 1
+                  },
+                  "stop" : {
+                    "x" : 0.5,
+                    "y" : 0
+                  }
+                }
+              }
+            },
+            {
+              "appearance" : "dark",
+              "value" : {
+                "linear-gradient" : [
+                  "display-p3:0.98039,0.95294,0.87843,1.00000",
+                  "srgb:0.94902,0.87451,0.70588,1.00000"
+                ],
+                "orientation" : {
+                  "start" : {
+                    "x" : 0.5,
+                    "y" : 1
+                  },
+                  "stop" : {
+                    "x" : 0.5,
+                    "y" : 0
+                  }
+                }
               }
             }
-          },
+          ],
           "glass" : true,
           "hidden" : false,
           "image-name" : "wave-long.svg",
           "name" : "wave-long",
-          "opacity" : 0.9,
+          "opacity" : 0.75,
           "position" : {
             "scale" : 1.5,
             "translation-in-points" : [
@@ -81,8 +140,8 @@
             {
               "value" : {
                 "linear-gradient" : [
-                  "display-p3:0.10980,0.12549,0.18824,1.00000",
-                  "srgb:0.06275,0.07059,0.09412,1.00000"
+                  "display-p3:0.98039,0.95294,0.87843,1.00000",
+                  "srgb:0.94902,0.87451,0.70588,1.00000"
                 ]
               }
             },
@@ -90,8 +149,8 @@
               "appearance" : "dark",
               "value" : {
                 "linear-gradient" : [
-                  "display-p3:0.29020,0.40392,0.65882,1.00000",
-                  "srgb:0.18431,0.27059,0.47843,1.00000"
+                  "display-p3:0.93333,0.58824,0.44706,1.00000",
+                  "srgb:0.82745,0.43529,0.29804,1.00000"
                 ]
               }
             }

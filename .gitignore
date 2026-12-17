@@ -16,3 +16,5 @@ certs/
 *.p8
 
 .vscode/
+.agents/
+assets/pill/
