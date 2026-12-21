@@ -23,3 +23,40 @@ func codeChangesRunTheTests(file: String) throws {
 func otherChangesSkipTheTests(file: String) throws {
     #expect(try !needsTests(file))
 }
+
+private struct ReleasePleaseConfig: Decodable {
+    struct Package: Decodable {
+        let extraFiles: [String]
+
+        enum CodingKeys: String, CodingKey {
+            case extraFiles = "extra-files"
+        }
+    }
+
+    let prerelease: Bool?
+    let prereleaseType: String?
+    let packages: [String: Package]
+
+    enum CodingKeys: String, CodingKey {
+        case prerelease
+        case prereleaseType = "prerelease-type"
+        case packages
+    }
+}
+
+@Test func releasePleaseConfigsMatchChannels() throws {
+    let root = URL(filePath: #filePath).appending(path: "../../..").standardized
+    let decoder = JSONDecoder()
+
+    let stable = try decoder.decode(
+        ReleasePleaseConfig.self, from: Data(contentsOf: root.appending(path: "release-please-config.json")))
+    let beta = try decoder.decode(
+        ReleasePleaseConfig.self,
+        from: Data(contentsOf: root.appending(path: "release-please-beta-config.json")))
+
+    #expect(stable.prerelease != true)
+    #expect(beta.prerelease == true)
+    #expect(beta.prereleaseType == "beta")
+    #expect(stable.packages["."]?.extraFiles == ["Sources/YappaCore/Version.swift"])
+    #expect(beta.packages["."]?.extraFiles == ["Sources/YappaCore/Version.swift"])
+}
