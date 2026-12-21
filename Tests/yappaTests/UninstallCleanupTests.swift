@@ -31,16 +31,18 @@ struct UninstallCleanupTests {
     }
 
     @Test func clearsWalkthroughShownInUserDefaults() throws {
-        let defaults = UserDefaults.standard
+        let suiteName = "yappa-uninstall-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.set(true, forKey: "walkthrough.shown")
-        defer { defaults.removeObject(forKey: "walkthrough.shown") }
+        defer { defaults.removePersistentDomain(forName: suiteName) }
 
         let fm = FileManager.default
-        let home = fm.homeDirectoryForCurrentUser
-        let tempAppSupport = fm.temporaryDirectory.appending(path: "yappa-ud-\(UUID().uuidString)")
-        defer { try? fm.removeItem(at: tempAppSupport) }
+        let temp = fm.temporaryDirectory.appending(path: "yappa-ud-\(UUID().uuidString)")
+        let home = temp.appending(path: "home")
+        let appSupport = home.appending(path: "Library/Application Support")
+        defer { try? fm.removeItem(at: temp) }
 
-        _ = try UninstallCleanup.removeAll(home: home, appSupport: tempAppSupport)
+        _ = try UninstallCleanup.removeAll(home: home, appSupport: appSupport, defaults: defaults)
 
         #expect(defaults.bool(forKey: "walkthrough.shown") == false)
     }

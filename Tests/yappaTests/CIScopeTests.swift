@@ -69,4 +69,17 @@ private struct ReleasePleaseConfig: Decodable {
     #expect(workflow.contains("runs-on: xcode-27"))
     #expect(!workflow.contains("runs-on: macos-26"))
     #expect(workflow.contains("vtool -show-build .build/Yappa.app/Contents/MacOS/yappa"))
+    #expect(workflow.contains("com.apple.security.device.audio-input"))
+}
+
+@Test func signingUsesAudioInputEntitlement() throws {
+    let root = URL(filePath: #filePath).appending(path: "../../..").standardized
+    let entitlementsData = try Data(contentsOf: root.appending(path: "Sources/yappa/Yappa.entitlements"))
+    let plist = try #require(
+        try PropertyListSerialization.propertyList(from: entitlementsData, format: nil) as? [String: Any])
+    #expect(plist["com.apple.security.device.audio-input"] as? Bool == true)
+
+    let signScript = try String(contentsOf: root.appending(path: "scripts/sign.sh"), encoding: .utf8)
+    #expect(signScript.contains("--entitlements"))
+    #expect(signScript.contains("Yappa.entitlements"))
 }

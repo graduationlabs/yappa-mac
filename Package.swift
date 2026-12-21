@@ -37,7 +37,7 @@ let package = Package(
                 .product(name: "Hub", package: "swift-transformers"),
                 .product(name: "Tokenizers", package: "swift-transformers"),
             ],
-            exclude: ["Info.plist"],
+            exclude: ["Info.plist", "Yappa.entitlements"],
             // A bare program has no Info.plist of its own, and macOS kills one that opens the microphone
             // without saying why.
             linkerSettings: [

@@ -119,6 +119,11 @@ jobs:
             echo "Expected macOS SDK 27 or newer, got ${sdk:-unknown}" >&2
             exit 1
           fi
+          entitlements=$(codesign -d --entitlements :- .build/Yappa.app 2>/dev/null)
+          echo "$entitlements" | grep -q "com.apple.security.device.audio-input" || {
+            echo "Missing com.apple.security.device.audio-input entitlement on .build/Yappa.app" >&2
+            exit 1
+          }
 
       - name: Notarize and staple
         env:
