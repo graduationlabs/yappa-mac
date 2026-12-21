@@ -60,3 +60,13 @@ private struct ReleasePleaseConfig: Decodable {
     #expect(stable.packages["."]?.extraFiles == ["Sources/YappaCore/Version.swift"])
     #expect(beta.packages["."]?.extraFiles == ["Sources/YappaCore/Version.swift"])
 }
+
+@Test func releaseWorkflowUsesXcode27AndChecksSDK() throws {
+    let root = URL(filePath: #filePath).appending(path: "../../..").standardized
+    let workflow = try String(
+        contentsOf: root.appending(path: ".github/workflows/release.yml"), encoding: .utf8)
+
+    #expect(workflow.contains("runs-on: xcode-27"))
+    #expect(!workflow.contains("runs-on: macos-26"))
+    #expect(workflow.contains("vtool -show-build .build/Yappa.app/Contents/MacOS/yappa"))
+}

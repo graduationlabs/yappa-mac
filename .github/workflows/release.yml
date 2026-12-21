@@ -78,7 +78,7 @@ jobs:
         (github.event_name == 'workflow_dispatch' && inputs.dry_run) ||
         (needs.release.result == 'success' && needs.release.outputs.release_created == 'true')
       )
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7
         with:
@@ -110,7 +110,15 @@ jobs:
           echo "SIGN_IDENTITY=$SIGN_IDENTITY" >> "$GITHUB_ENV"
 
       - name: Build and sign
-        run: make build
+        run: |
+          make build
+          sdk=$(vtool -show-build .build/Yappa.app/Contents/MacOS/yappa | awk '$1 == "sdk" { print $2; exit }')
+          echo "Built with macOS SDK: $sdk"
+          major=${sdk%%.*}
+          if [ -z "$major" ] || [ "$major" -lt 27 ]; then
+            echo "Expected macOS SDK 27 or newer, got ${sdk:-unknown}" >&2
+            exit 1
+          fi
 
       - name: Notarize and staple
         env:
