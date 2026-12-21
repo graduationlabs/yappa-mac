@@ -287,3 +287,7 @@ private let beside = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
     // Neither matches any screen.
     #expect(PillLayout.screen(with: nil, pointer: CGPoint(x: -500, y: -500), among: screens) == nil)
 }
+
+@Test func pillPreviewUsesHighContrastPewterBackground() {
+    #expect(PillPreview.screenBackgroundHex == 0x52565E)
+}

@@ -81,6 +81,7 @@ struct PillPreview: View {
     private static let width: CGFloat = 250
     private static let notch = CGSize(width: 100, height: 22)
     static let loop = 4.5
+    static let screenBackgroundHex: UInt32 = 0x52565E
 
     /// How far open the pill is at this point of the loop: opening, listening, closing, gone.
     static func progress(at time: TimeInterval) -> Double {
@@ -96,7 +97,7 @@ struct PillPreview: View {
             drawing(progress: reduceMotion ? 1 : Self.progress(at: time), at: time)
         }
         .frame(width: Self.screen.width, height: Self.screen.height)
-        .background(Color(hex: 0x25281C))
+        .background(Color(hex: Self.screenBackgroundHex))
         .clipShape(.rect(cornerRadius: 9))
     }
 
