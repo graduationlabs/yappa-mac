@@ -96,10 +96,15 @@ private final class Script: SetupScreen {
 }
 
 @MainActor @Test func theWalkthroughOpensAtFirstRunOnly() throws {
-    let name = "yappa-tests"
+    let name = "yappa-tests-\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: name))
     defaults.removePersistentDomain(forName: name)
-    defer { defaults.removePersistentDomain(forName: name) }
+    defer {
+        defaults.removePersistentDomain(forName: name)
+        let plist = FileManager.default.homeDirectoryForCurrentUser
+            .appending(path: "Library/Preferences/\(name).plist")
+        try? FileManager.default.removeItem(at: plist)
+    }
     #expect(WalkthroughView.isNeeded(defaults))
     WalkthroughView.markShown(defaults)
     #expect(!WalkthroughView.isNeeded(defaults))

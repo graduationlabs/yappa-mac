@@ -291,3 +291,10 @@ private let beside = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
 @Test func pillPreviewUsesHighContrastPewterBackground() {
     #expect(PillPreview.screenBackgroundHex == 0x52565E)
 }
+
+@MainActor @Test func pillPanelUsesInjectedGlassOpacity() {
+    let panel = PillPanel(position: .bottom, glassOpacity: 0.42) { true }
+    #expect(panel.glassOpacity == 0.42)
+    panel.move(to: .top, palette: .pastelBlue, shortcut: Config().shortcut, glassOpacity: 0.75)
+    #expect(panel.glassOpacity == 0.75)
+}

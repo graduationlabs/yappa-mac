@@ -38,6 +38,7 @@ final class PillPanel {
     /// `reduceMotion` is asked each time, so that a change in System Settings applies at once.
     init(
         position: Config.Pill.Position, palette: Config.Pill.Palette = Config().pill.color,
+        glassOpacity: Double = 0,
         shortcut: Config.Shortcut = Config().shortcut,
         reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
         caret: @escaping @MainActor () -> CGRect? = caretRect,
@@ -52,8 +53,7 @@ final class PillPanel {
         self.dock = dock
         model.position = position
         model.palette = palette
-        let pillConfig = ((try? Config.load()) ?? Config()).pill
-        model.glassOpacity = pillConfig.glassOpacity
+        model.glassOpacity = glassOpacity
         model.shortcut = shortcut
         self.reduceMotion = reduceMotion
         window = Self.makeWindow(model, frame: .zero)
@@ -80,12 +80,15 @@ final class PillPanel {
     }
 
     var message: PillContent.Message? { model.content.message }
+    var glassOpacity: Double { model.glassOpacity }
 
     /// Takes on a new position, color and keys, from the next opening.
-    func move(to position: Config.Pill.Position, palette: Config.Pill.Palette, shortcut: Config.Shortcut) {
+    func move(
+        to position: Config.Pill.Position, palette: Config.Pill.Palette,
+        shortcut: Config.Shortcut, glassOpacity: Double = 0
+    ) {
         model.palette = palette
-        let pillConfig = ((try? Config.load()) ?? Config()).pill
-        model.glassOpacity = pillConfig.glassOpacity
+        model.glassOpacity = glassOpacity
         model.shortcut = shortcut
         guard position != self.position else { return }
         self.position = position

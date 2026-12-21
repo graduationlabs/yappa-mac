@@ -30,11 +30,20 @@ struct Run: ParsableCommand {
         app.appearance = NSAppearance(named: .darkAqua)
         let speaker = Speaker()
         let pill = PillPanel(
-            position: config.pill.position, palette: config.pill.color, shortcut: config.shortcut)
+            position: config.pill.position, palette: config.pill.color,
+            glassOpacity: config.pill.glassOpacity, shortcut: config.shortcut)
         let stats = config.stats.enabled ? StatsStore() : nil
         let record: @MainActor (StatsEntry) -> Void = { entry in
             do {
                 try stats?.record(entry)
+            } catch {
+                FileHandle.standardError.write(Data("\(error)\n".utf8))
+            }
+        }
+        let historyStore = HistoryStore()
+        let recordHistory: @MainActor (HistoryEntry, Int) -> Void = { entry, keepDays in
+            do {
+                try historyStore.append(entry, retentionDays: keepDays)
             } catch {
                 FileHandle.standardError.write(Data("\(error)\n".utf8))
             }
@@ -53,7 +62,7 @@ struct Run: ParsableCommand {
                 case .s1Mini: s1Mini
                 }
             }, speechStatus: { menu.speechStatus = $0 },
-            offerDownload: { menu.showSettings() }, record: record,
+            offerDownload: { menu.showSettings() }, record: record, recordHistory: recordHistory,
             names: {
                 do {
                     return try NameDictionary.load()

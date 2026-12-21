@@ -56,6 +56,8 @@ final class Dictation {
     private var speechMissing = false
     private let player: @MainActor (Sound) -> Void
     private let record: @MainActor (StatsEntry) -> Void
+    private var history: Config.History
+    private let recordHistory: @MainActor (HistoryEntry, Int) -> Void
     private let frontApp: @MainActor () -> String?
     private let pill: PillPanel
     private var reviews: Bool
@@ -83,6 +85,7 @@ final class Dictation {
         speechStatus: @escaping @MainActor (ModelStatus) -> Void = { _ in },
         offerDownload: @escaping @MainActor () -> Void = {},
         record: @escaping @MainActor (StatsEntry) -> Void = { _ in },
+        recordHistory: @escaping @MainActor (HistoryEntry, Int) -> Void = { _, _ in },
         names: @escaping @MainActor () -> NameDictionary = { NameDictionary() },
         frontApp: @escaping @MainActor () -> String? = {
             NSWorkspace.shared.frontmostApplication?.bundleIdentifier
@@ -109,6 +112,8 @@ final class Dictation {
         cleanup = cleanupModels.map { Cleanup(model: $0(config.cleanup.model), limit: cleanupLimit) }
         player = play
         self.record = record
+        history = config.history
+        self.recordHistory = recordHistory
         self.names = names
         speechModel = config.speech.model
         self.frontApp = frontApp
@@ -133,10 +138,13 @@ final class Dictation {
             prepareCleanup()
         }
         reviews = config.review
+        history = config.history
         timeout = TimeInterval(config.shortcut.silenceTimeout)
         // Not in the middle of a dictation, whose key would then be forgotten.
         if !router.isRecording, let router = try? KeyRouter(config: config) { self.router = router }
-        pill.move(to: config.pill.position, palette: config.pill.color, shortcut: config.shortcut)
+        pill.move(
+            to: config.pill.position, palette: config.pill.color,
+            shortcut: config.shortcut, glassOpacity: config.pill.glassOpacity)
         if config.speech.model != speechModel, !router.isRecording {
             speechModel = config.speech.model
             engine = makeSpeechEngine(speechModel, status: Self.onMain(speechStatus))
@@ -420,10 +428,9 @@ final class Dictation {
         lastText = written
         entry.words = written.split(whereSeparator: \.isWhitespace).count
         record(entry)
-        let currentConfig = (try? Config.load()) ?? Config()
-        if currentConfig.history.enabled, !written.isEmpty {
+        if history.enabled, !written.isEmpty {
             let historyEntry = HistoryEntry(text: written, appType: session.app, seconds: entry.seconds)
-            try? HistoryStore().append(historyEntry, retentionDays: currentConfig.history.keepDays)
+            recordHistory(historyEntry, history.keepDays)
         }
         await insert(written, for: session, cleanupFailed: entry.cleanupFailed)
     }
