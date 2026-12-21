@@ -50,6 +50,7 @@ actor Fixed: SpeechEngine {
 final class Rig {
     var played: [Sound] = []
     var recorded: [StatsEntry] = []
+    var recordedHistory: [(HistoryEntry, Int)] = []
     /// How often the words were put up for review.
     var reviewed = 0
     /// What the review was shown.
@@ -67,7 +68,8 @@ final class Rig {
         limit: Duration = .seconds(5), reviews: Bool = false,
         answer: (@MainActor (String) -> String?)? = nil, learner: Learner? = nil,
         selection: SelectionReader = SelectionReader(selected: { nil }, copy: {}),
-        field: InsertionTarget = .textField
+        field: InsertionTarget = .textField,
+        history: Config.History = Config().history
     ) throws {
         engine = Fixed(words)
         _ = NSApplication.shared
@@ -76,6 +78,7 @@ final class Rig {
         config.numbers = numbers
         config.cleanup.enabled = cleanup
         config.review = reviews
+        config.history = history
         var models: (@MainActor (Config.Cleanup.Model) -> any CleanupModel)?
         if let model { models = { _ in model } }
         dictation = try Dictation(
@@ -83,6 +86,7 @@ final class Rig {
             microphone: Fake(seconds: seconds), engine: engine,
             cleanupModels: models, cleanupLimit: limit,
             record: { [unowned self] in recorded.append($0) },
+            recordHistory: { [unowned self] entry, keepDays in recordedHistory.append((entry, keepDays)) },
             names: {
                 learner.flatMap { try? NameDictionary.load(from: $0.dictionary) } ?? NameDictionary()
             }, frontApp: { "com.apple.mail" },
@@ -232,4 +236,22 @@ func numbersAreWrittenAsDigitsUnlessTurnedOff(numbers: Bool, written: String) as
     rig.tap()
     await rig.done()
     #expect(rig.played == [.start, .finish])
+}
+
+@MainActor @Test(arguments: [true, false])
+func historyIsRecordedOnlyWhenEnabled(enabled: Bool) async throws {
+    var history = Config().history
+    history.enabled = enabled
+    history.keepDays = 14
+    let rig = try Rig(hears: "isolated history entry", history: history)
+    rig.tap()
+    rig.tap()
+    await rig.done()
+    if enabled {
+        #expect(rig.recordedHistory.count == 1)
+        #expect(rig.recordedHistory.first?.0.text == "isolated history entry")
+        #expect(rig.recordedHistory.first?.1 == 14)
+    } else {
+        #expect(rig.recordedHistory.isEmpty)
+    }
 }
