@@ -21,16 +21,19 @@ public enum UninstallCleanup {
     @discardableResult
     public static func removeAll(
         home: URL = FileManager.default.homeDirectoryForCurrentUser,
-        appSupport: URL = URL.applicationSupportDirectory
+        appSupport: URL = URL.applicationSupportDirectory,
+        defaults: UserDefaults? = nil,
+        deleteKeychain: Bool? = nil
     ) throws -> [URL] {
         let fm = FileManager.default
+        let isRealHome = home == fm.homeDirectoryForCurrentUser
         var removed: [URL] = []
         for url in targets(home: home, appSupport: appSupport) {
             guard fm.fileExists(atPath: url.path) else { continue }
             try fm.removeItem(at: url)
             removed.append(url)
         }
-        if home == FileManager.default.homeDirectoryForCurrentUser {
+        if isRealHome {
             for link in CommandInstall.folders().map({ $0.appending(path: "yappa") }) {
                 guard let target = try? fm.destinationOfSymbolicLink(atPath: link.path),
                     target.hasSuffix("/Yappa.app/Contents/MacOS/yappa")
@@ -38,12 +41,19 @@ public enum UninstallCleanup {
                 try fm.removeItem(at: link)
                 removed.append(link)
             }
+        }
+        if let defaults {
+            defaults.removeObject(forKey: "walkthrough.shown")
+            defaults.synchronize()
+        } else if isRealHome {
             UserDefaults.standard.removeObject(forKey: "walkthrough.shown")
             UserDefaults.standard.removePersistentDomain(forName: Service.label)
             if let bundleID = Bundle.main.bundleIdentifier {
                 UserDefaults.standard.removePersistentDomain(forName: bundleID)
             }
             UserDefaults.standard.synchronize()
+        }
+        if deleteKeychain ?? isRealHome {
             KeychainKey.delete()
         }
         return removed
