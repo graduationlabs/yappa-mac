@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1-beta.1](https://github.com/graduationlabs/yappa-mac/compare/v1.0.0-beta.1...v1.0.1-beta.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* add microphone entitlement and isolate UninstallCleanup test ([#128](https://github.com/graduationlabs/yappa-mac/issues/128)) ([eca9088](https://github.com/graduationlabs/yappa-mac/commit/eca908845b70ceb84042ef1fde2a28affe7b0736))
+* isolate tests from real config, history, and preferences ([#130](https://github.com/graduationlabs/yappa-mac/issues/130)) ([d81f82b](https://github.com/graduationlabs/yappa-mac/commit/d81f82be08f8c20895de4b284d4e4f36507a06d5))
+
 ## 1.0.0-beta.1 (2026-12-21)
 
 
